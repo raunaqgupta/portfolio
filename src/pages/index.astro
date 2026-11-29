@@ -6,6 +6,7 @@ import Showcase from "@components/showcase.astro";
 import ResumeFill from "@components/resumeFill.astro";
 import BlogTimeline from "@components/blogTimeline.astro";
 import PageHeader from "@components/pageHeader.astro";
+import ProjectModal from "@components/projectModal.astro";
 import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { SITE_URL } from "../constants";
@@ -75,6 +76,7 @@ const description =
 
       <BlogTimeline id="blog" curve={CURVE} />
     </main>
+    <ProjectModal />
   </body>
 </BaseLayout>
 

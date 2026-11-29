@@ -1,0 +1,237 @@
+---
+import type { render } from "astro:content";
+import Button from "@components/button.astro";
+import Heading from "@components/Heading.astro";
+import Hero from "@components/hero.astro";
+import Prose from "@components/Prose.astro";
+import Imgmdx from "@components/img.mdx.astro";
+import Ulmdx from "@components/ul.mdx.astro";
+import Codemdx from "@components/Code.mdx.astro";
+import Cross from "@icons/cross.svg";
+import { SITE_NAME } from "../constants";
+
+interface Props {
+  projects: Array<{
+    href: string;
+    title: string;
+    hero?: string;
+    Content: Awaited<ReturnType<typeof render>>["Content"];
+  }>;
+}
+
+const { projects } = Astro.props;
+---
+
+{
+  /* Each project's page body, rendered at build time so it carries the same
+     components and styles as /portfolio/[slug]. Templates stay inert (no
+     image requests) until one is cloned into the dialog. */
+  projects.map(({ href, title, hero, Content }) => (
+    <template
+      data-project={href}
+      data-title={title}
+      data-document-title={`${SITE_NAME} / ${title}`}
+    >
+      <Heading title={title} />
+      <Hero imageUrl={hero} />
+      <Prose>
+        <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />
+      </Prose>
+    </template>
+  ))
+}
+
+<dialog class="project-modal">
+  <div class="inner">
+    <div class="bar">
+      <Button class="close" label="Close" preIcon={Cross} />
+    </div>
+    <div class="body"></div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>(
+    "dialog.project-modal",
+  );
+  const body = dialog?.querySelector<HTMLElement>(".body");
+  const closeBtn = dialog?.querySelector<HTMLButtonElement>("button.close");
+
+  const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
+
+  const templates = new Map(
+    Array.from(
+      document.querySelectorAll<HTMLTemplateElement>("template[data-project]"),
+    ).map((template) => [normalize(template.dataset.project!), template]),
+  );
+
+  const listTitle = document.title;
+  let opener: HTMLElement | null = null;
+
+  function projectPath(link: HTMLAnchorElement) {
+    if (link.origin !== location.origin) return null;
+    const path = normalize(link.pathname);
+    return templates.has(path) ? path : null;
+  }
+
+  function open(path: string) {
+    const template = templates.get(path);
+    if (!dialog || !body || !template) return;
+
+    body.replaceChildren(template.content.cloneNode(true));
+    dialog.setAttribute("aria-label", template.dataset.title ?? "");
+    document.title = template.dataset.documentTitle ?? listTitle;
+    opener =
+      Array.from(
+        document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
+      ).find((link) => !dialog.contains(link) && projectPath(link) === path) ??
+      null;
+
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    closeBtn?.focus();
+  }
+
+  // Plain clicks on a project link open it in place; modified clicks, middle
+  // clicks and links without JS keep their default navigation.
+  document.addEventListener("click", (e) => {
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    )
+      return;
+
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!link || link.target || link.hasAttribute("download")) return;
+
+    // In-page anchors inside the modal (e.g. a table of contents) scroll the
+    // modal without adding history entries, so Back still closes it.
+    if (dialog?.contains(link) && link.getAttribute("href")!.startsWith("#")) {
+      const id = decodeURIComponent(link.hash.slice(1));
+      const target = id && document.getElementById(id);
+      if (target && dialog.contains(target)) {
+        e.preventDefault();
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      }
+      return;
+    }
+
+    const path = projectPath(link);
+    if (!path) return;
+
+    e.preventDefault();
+    const state = { projectModal: path };
+    if (dialog?.open) {
+      history.replaceState(state, "", link.href);
+    } else {
+      history.pushState(state, "", link.href);
+    }
+    open(path);
+  });
+
+  window.addEventListener("popstate", () => {
+    const path = normalize(location.pathname);
+    if (templates.has(path)) {
+      open(path);
+    } else if (dialog?.open) {
+      dialog.close();
+    }
+  });
+
+  closeBtn?.addEventListener("click", () => dialog?.close());
+
+  // Runs for the close button, Escape and Back alike.
+  dialog?.addEventListener("close", () => {
+    body?.replaceChildren();
+    dialog.removeAttribute("aria-label");
+    document.title = listTitle;
+    opener?.focus();
+    opener = null;
+
+    // Closed from inside the modal while still on the project URL: step back
+    // to the portfolio entry instead of leaving the project URL in place.
+    if (
+      history.state?.projectModal &&
+      templates.has(normalize(location.pathname))
+    ) {
+      history.back();
+    }
+  });
+</script>
+
+<style>
+  :global(html:has(dialog.project-modal[open])) {
+    overflow: hidden;
+  }
+
+  dialog {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-bg);
+    color: var(--color-body-primary);
+  }
+
+  dialog::backdrop {
+    background-color: var(--color-bg);
+  }
+
+  /* Mirrors WideLayout's body and main so the project reads as it does on its
+     own page. */
+  .inner {
+    box-sizing: border-box;
+    max-width: 120ch;
+    margin: 0 auto;
+    padding: var(--space-4) 4em;
+  }
+
+  .bar {
+    position: sticky;
+    top: var(--space-2);
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: var(--space-4);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] {
+      animation: project-modal-in 200ms ease-out;
+    }
+  }
+
+  @keyframes project-modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @media only screen and (max-width: 1024px) {
+    .inner {
+      padding: 4em 4em var(--space-4);
+    }
+  }
+
+  @media only screen and (max-width: 700px) {
+    .inner {
+      padding: 2em 1.5em var(--space-4);
+    }
+  }
+</style>

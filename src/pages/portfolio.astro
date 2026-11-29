@@ -1,6 +1,7 @@
 ---
-import { getCollection } from "astro:content";
+import { getCollection, render } from "astro:content";
 import Grid from "../components/grid.portfolio.astro";
+import ProjectModal from "../components/projectModal.astro";
 import WideLayout from "../layouts/WideLayout.astro";
 import { ROUTES, SITE_URL } from "../constants";
 
@@ -17,10 +18,20 @@ const newProducts = caseStudies.map(({ id, ...rest }) => ({
   id: `${ROUTES.PORTFOLIO}/` + id,
   ...rest,
 }));
+
+const projects = await Promise.all(
+  caseStudies.map(async (entry) => ({
+    href: `${ROUTES.PORTFOLIO}/` + entry.id,
+    title: entry.data.title,
+    hero: entry.data.hero,
+    Content: (await render(entry)).Content,
+  })),
+);
 ---
 
 <WideLayout title="Portfolio" canonicalUrl={`${SITE_URL}${ROUTES.PORTFOLIO}`}>
   <Grid collection={newProducts} />
+  <ProjectModal projects={projects} />
 </WideLayout>
 
 <style>

@@ -1,6 +1,8 @@
 // The posts listed on the blog: published articles outside the categories
-// that have pages of their own, newest first. Shared by /blog and the blog
-// section on the home page.
+// that have pages of their own, newest first. Shared by the blog section on
+// the home page and the article modal that opens its posts. Each post keeps
+// its collection entry (so it can still be rendered) and adds `href`, the
+// path of its own page at /blog/[slug].
 import { getCollection } from "astro:content";
 import { CATEGORIES, ROUTES } from "./constants";
 
@@ -24,6 +26,6 @@ export async function getBlogPosts() {
   }
 
   return posts
-    .map(({ id, ...rest }) => ({ id: `${ROUTES.BLOG}/` + id, ...rest }))
-    .sort((a, b) => b.data.date.getTime() - a.data.date.getTime());
+    .map((entry) => ({ entry, href: `${ROUTES.BLOG}/${entry.id}` }))
+    .sort((a, b) => b.entry.data.date.getTime() - a.entry.data.date.getTime());
 }

@@ -9,6 +9,11 @@ import sentry from "@sentry/astro";
 export default defineConfig({
   site: "https://www.raunaqgupta.com",
   prefetch: true,
+  // The portfolio list is now the home page's portfolio section; each
+  // project keeps its own page at /portfolio/[slug].
+  redirects: {
+    "/portfolio": "/#portfolio",
+  },
   integrations: [
     mdx(),
     sitemap(),

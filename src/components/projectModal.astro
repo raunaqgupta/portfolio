@@ -1,5 +1,9 @@
 ---
-import type { render } from "astro:content";
+// Every published portfolio project, opened in a full-viewport dialog when its
+// card is clicked on the home page's portfolio section. The project's own page
+// at /portfolio/[slug] stays the target for direct links, modified clicks and
+// visits without JavaScript.
+import { getCollection, render } from "astro:content";
 import Button from "@components/button.astro";
 import Heading from "@components/Heading.astro";
 import Hero from "@components/hero.astro";
@@ -8,18 +12,20 @@ import Imgmdx from "@components/img.mdx.astro";
 import Ulmdx from "@components/ul.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
 import Cross from "@icons/cross.svg";
-import { SITE_NAME } from "../constants";
+import { ROUTES, SITE_NAME } from "../constants";
 
-interface Props {
-  projects: Array<{
-    href: string;
-    title: string;
-    hero?: string;
-    Content: Awaited<ReturnType<typeof render>>["Content"];
-  }>;
-}
+const entries = await getCollection("articles", ({ data }) => {
+  return data.published !== false && data.category === "portfolio";
+});
 
-const { projects } = Astro.props;
+const projects = await Promise.all(
+  entries.map(async (entry) => ({
+    href: `${ROUTES.PORTFOLIO}/${entry.id}`,
+    title: entry.data.title,
+    hero: entry.data.hero,
+    Content: (await render(entry)).Content,
+  })),
+);
 ---
 
 {
@@ -67,6 +73,9 @@ const { projects } = Astro.props;
 
   const listTitle = document.title;
   let opener: HTMLElement | null = null;
+  // The page's scroll position when the modal opened; the page can't scroll
+  // while it's open, so this is where closing returns to.
+  let pageScrollY = 0;
 
   function projectPath(link: HTMLAnchorElement) {
     if (link.origin !== location.origin) return null;
@@ -81,13 +90,18 @@ const { projects } = Astro.props;
     body.replaceChildren(template.content.cloneNode(true));
     dialog.setAttribute("aria-label", template.dataset.title ?? "");
     document.title = template.dataset.documentTitle ?? listTitle;
-    opener =
-      Array.from(
-        document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
-      ).find((link) => !dialog.contains(link) && projectPath(link) === path) ??
-      null;
-
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      // Focus returns to the card that opened the modal, even after a link
+      // inside it has swapped in another project.
+      opener =
+        Array.from(
+          document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
+        ).find(
+          (link) => !dialog.contains(link) && projectPath(link) === path,
+        ) ?? null;
+      pageScrollY = window.scrollY;
+      dialog.showModal();
+    }
     dialog.scrollTop = 0;
     closeBtn?.focus();
   }
@@ -129,9 +143,18 @@ const { projects } = Astro.props;
     if (dialog?.open) {
       history.replaceState(state, "", link.href);
     } else {
+      // The page doesn't scroll while the modal is open, so moving between
+      // the page's entry and the project's should leave the scroll alone.
+      // Left on auto, the browser can jump to the URL's #section instead.
+      history.scrollRestoration = "manual";
       history.pushState(state, "", link.href);
     }
     open(path);
+  });
+
+  // Coming back to the page from elsewhere still restores its scroll.
+  window.addEventListener("pagehide", () => {
+    history.scrollRestoration = "auto";
   });
 
   window.addEventListener("popstate", () => {
@@ -150,11 +173,16 @@ const { projects } = Astro.props;
     body?.replaceChildren();
     dialog.removeAttribute("aria-label");
     document.title = listTitle;
-    opener?.focus();
+    // Focusing the card can scroll the page (the home page's showcase centres
+    // a focused card), so put the page back where it was.
+    opener?.focus({ preventScroll: true });
     opener = null;
+    if (window.scrollY !== pageScrollY) {
+      window.scrollTo({ top: pageScrollY, behavior: "instant" });
+    }
 
     // Closed from inside the modal while still on the project URL: step back
-    // to the portfolio entry instead of leaving the project URL in place.
+    // to the page it opened from instead of leaving the project URL in place.
     if (
       history.state?.projectModal &&
       templates.has(normalize(location.pathname))

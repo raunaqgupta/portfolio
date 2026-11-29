@@ -1,40 +1,53 @@
 ---
-// Every published portfolio project, opened in a full-viewport dialog when its
-// card is clicked on the home page's portfolio section. The project's own page
-// at /portfolio/[slug] stays the target for direct links, modified clicks and
-// visits without JavaScript.
+// Every published portfolio project and blog post, opened in a full-viewport
+// dialog when its card or timeline link is clicked on the home page. Each
+// one's own page at /portfolio/[slug] or /blog/[slug] stays the target for
+// direct links, modified clicks and visits without JavaScript, and the modal
+// shows that URL while it's open so a post can still be shared.
 import { getCollection, render } from "astro:content";
 import Button from "@components/button.astro";
 import Heading from "@components/Heading.astro";
 import Hero from "@components/hero.astro";
+import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Ulmdx from "@components/ul.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
 import Cross from "@icons/cross.svg";
+import { getBlogPosts } from "../blogPosts";
 import { ROUTES, SITE_NAME } from "../constants";
+import { formatDate } from "../utils";
 
-const entries = await getCollection("articles", ({ data }) => {
+const projectEntries = await getCollection("articles", ({ data }) => {
   return data.published !== false && data.category === "portfolio";
 });
 
 const projects = await Promise.all(
-  entries.map(async (entry) => ({
+  projectEntries.map(async (entry) => ({
     href: `${ROUTES.PORTFOLIO}/${entry.id}`,
     title: entry.data.title,
     hero: entry.data.hero,
     Content: (await render(entry)).Content,
   })),
 );
+
+const posts = await Promise.all(
+  (await getBlogPosts()).map(async ({ entry, href }) => ({
+    href,
+    title: entry.data.title,
+    date: entry.data.date,
+    Content: (await render(entry)).Content,
+  })),
+);
 ---
 
 {
-  /* Each project's page body, rendered at build time so it carries the same
-     components and styles as /portfolio/[slug]. Templates stay inert (no
-     image requests) until one is cloned into the dialog. */
+  /* Each article's page body, rendered at build time so it carries the same
+     components and styles as its own page. Templates stay inert (no image
+     requests) until one is cloned into the dialog. */
   projects.map(({ href, title, hero, Content }) => (
     <template
-      data-project={href}
+      data-article={href}
       data-title={title}
       data-document-title={`${SITE_NAME} / ${title}`}
     >
@@ -47,7 +60,28 @@ const projects = await Promise.all(
   ))
 }
 
-<dialog class="project-modal">
+{
+  /* Mirrors /blog/[slug]'s NarrowLayout: the date, the title, the post. */
+  posts.map(({ href, title, date, Content }) => (
+    <template
+      data-article={href}
+      data-title={title}
+      data-document-title={`${SITE_NAME} / ${title}`}
+    >
+      <article class="post">
+        <PostDetails>
+          <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        </PostDetails>
+        <Heading title={title} />
+        <Prose>
+          <Content components={{ img: Imgmdx, pre: Codemdx }} />
+        </Prose>
+      </article>
+    </template>
+  ))
+}
+
+<dialog class="article-modal">
   <div class="inner">
     <div class="bar">
       <Button class="close" label="Close" preIcon={Cross} />
@@ -58,7 +92,7 @@ const projects = await Promise.all(
 
 <script>
   const dialog = document.querySelector<HTMLDialogElement>(
-    "dialog.project-modal",
+    "dialog.article-modal",
   );
   const body = dialog?.querySelector<HTMLElement>(".body");
   const closeBtn = dialog?.querySelector<HTMLButtonElement>("button.close");
@@ -67,8 +101,8 @@ const projects = await Promise.all(
 
   const templates = new Map(
     Array.from(
-      document.querySelectorAll<HTMLTemplateElement>("template[data-project]"),
-    ).map((template) => [normalize(template.dataset.project!), template]),
+      document.querySelectorAll<HTMLTemplateElement>("template[data-article]"),
+    ).map((template) => [normalize(template.dataset.article!), template]),
   );
 
   const listTitle = document.title;
@@ -77,7 +111,7 @@ const projects = await Promise.all(
   // while it's open, so this is where closing returns to.
   let pageScrollY = 0;
 
-  function projectPath(link: HTMLAnchorElement) {
+  function articlePath(link: HTMLAnchorElement) {
     if (link.origin !== location.origin) return null;
     const path = normalize(link.pathname);
     return templates.has(path) ? path : null;
@@ -92,12 +126,12 @@ const projects = await Promise.all(
     document.title = template.dataset.documentTitle ?? listTitle;
     if (!dialog.open) {
       // Focus returns to the card that opened the modal, even after a link
-      // inside it has swapped in another project.
+      // inside it has swapped in another article.
       opener =
         Array.from(
           document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
         ).find(
-          (link) => !dialog.contains(link) && projectPath(link) === path,
+          (link) => !dialog.contains(link) && articlePath(link) === path,
         ) ?? null;
       pageScrollY = window.scrollY;
       dialog.showModal();
@@ -106,7 +140,7 @@ const projects = await Promise.all(
     closeBtn?.focus();
   }
 
-  // Plain clicks on a project link open it in place; modified clicks, middle
+  // Plain clicks on an article link open it in place; modified clicks, middle
   // clicks and links without JS keep their default navigation.
   document.addEventListener("click", (e) => {
     if (
@@ -135,16 +169,16 @@ const projects = await Promise.all(
       return;
     }
 
-    const path = projectPath(link);
+    const path = articlePath(link);
     if (!path) return;
 
     e.preventDefault();
-    const state = { projectModal: path };
+    const state = { articleModal: path };
     if (dialog?.open) {
       history.replaceState(state, "", link.href);
     } else {
       // The page doesn't scroll while the modal is open, so moving between
-      // the page's entry and the project's should leave the scroll alone.
+      // the page's entry and the article's should leave the scroll alone.
       // Left on auto, the browser can jump to the URL's #section instead.
       history.scrollRestoration = "manual";
       history.pushState(state, "", link.href);
@@ -181,10 +215,10 @@ const projects = await Promise.all(
       window.scrollTo({ top: pageScrollY, behavior: "instant" });
     }
 
-    // Closed from inside the modal while still on the project URL: step back
-    // to the page it opened from instead of leaving the project URL in place.
+    // Closed from inside the modal while still on the article URL: step back
+    // to the page it opened from instead of leaving the article URL in place.
     if (
-      history.state?.projectModal &&
+      history.state?.articleModal &&
       templates.has(normalize(location.pathname))
     ) {
       history.back();
@@ -193,7 +227,7 @@ const projects = await Promise.all(
 </script>
 
 <style>
-  :global(html:has(dialog.project-modal[open])) {
+  :global(html:has(dialog.article-modal[open])) {
     overflow: hidden;
   }
 
@@ -220,13 +254,19 @@ const projects = await Promise.all(
     background-color: var(--color-bg);
   }
 
-  /* Mirrors WideLayout's body and main so the project reads as it does on its
+  /* Mirrors WideLayout's body and main so a project reads as it does on its
      own page. */
   .inner {
     box-sizing: border-box;
     max-width: 120ch;
     margin: 0 auto;
     padding: var(--space-4) 4em;
+  }
+
+  /* Blog posts sit in NarrowLayout's narrower column. */
+  .post {
+    max-width: 800px;
+    margin: 0 auto;
   }
 
   .bar {
@@ -240,11 +280,11 @@ const projects = await Promise.all(
 
   @media (prefers-reduced-motion: no-preference) {
     dialog[open] {
-      animation: project-modal-in 200ms ease-out;
+      animation: article-modal-in 200ms ease-out;
     }
   }
 
-  @keyframes project-modal-in {
+  @keyframes article-modal-in {
     from {
       opacity: 0;
       transform: translateY(16px);

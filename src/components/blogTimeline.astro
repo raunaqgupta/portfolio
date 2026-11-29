@@ -2,7 +2,8 @@
 // The blog, on the home page after the resume: every post, newest first, as a
 // centred column. Each post is its date in a light weight over its title, and
 // a short vertical line joins one post to the next. The section bends with
-// the grid as it arrives and leaves (a BowlCard).
+// the grid as it arrives and leaves (a BowlCard). A post opens in the article
+// modal on the home page; its link still points at its own page.
 import { getBlogPosts } from "../blogPosts";
 import BowlCard from "./bowlCard.astro";
 
@@ -29,13 +30,13 @@ const dotted = (date: Date) =>
   <div class="blog-timeline">
     <ol class="blog-timeline-list">
       {
-        posts.map((post) => (
+        posts.map(({ entry, href }) => (
           <li class="blog-timeline-item">
-            <a class="blog-timeline-link no-decoration" href={post.id}>
-              <time class="blog-timeline-date" datetime={post.data.date.toISOString()}>
-                {dotted(post.data.date)}
+            <a class="blog-timeline-link no-decoration" href={href}>
+              <time class="blog-timeline-date" datetime={entry.data.date.toISOString()}>
+                {dotted(entry.data.date)}
               </time>
-              <span class="blog-timeline-title">{post.data.title}</span>
+              <span class="blog-timeline-title">{entry.data.title}</span>
             </a>
           </li>
         ))

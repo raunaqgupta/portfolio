@@ -51,7 +51,7 @@ const data = sections ? JSON.stringify(sections) : undefined;
       for (const section of sections) {
         if (section.el.getBoundingClientRect().top <= middle) current = section;
       }
-      // While a project is open in the modal the URL is the project's, so
+      // While a project or post is open in the modal the URL is its own, so
       // leave it alone.
       if (!current || document.querySelector("dialog[open]")) return;
       if (label!.textContent !== current.label) label!.textContent = current.label;

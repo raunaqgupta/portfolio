@@ -1,6 +1,6 @@
 ---
 // A tab hanging from the top centre of the viewport that names the page:
-// Home, Portfolio, Resume or Blog. It stays in place as the page scrolls.
+// Home, Portfolio or Blog. It stays in place as the page scrolls.
 //
 // On the home page, pass the page's sections: each one's id names a section
 // on the page, and the tab follows the section that covers the middle of
@@ -17,7 +17,6 @@ const { sections } = Astro.props;
 const path = Astro.url.pathname;
 const sitePage = (() => {
   if (path.startsWith(ROUTES.PORTFOLIO) || path.startsWith("/collection")) return "Portfolio";
-  if (path.startsWith(ROUTES.RESUME)) return "Resume";
   if (path.startsWith(ROUTES.BLOG)) return "Blog";
   if (path.startsWith(ROUTES.INTERNAL)) return "Internal";
   return "Home";

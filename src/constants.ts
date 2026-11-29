@@ -16,7 +16,6 @@ export const ROUTES = {
   HOME: "/",
   PORTFOLIO: "/portfolio",
   BLOG: "/blog",
-  RESUME: "/resume",
   INTERNAL: "/internal",
   AUDIO: "/audio",
 } as const;

@@ -15,13 +15,6 @@ const currentPath = Astro.url.pathname;
       ]}>Portfolio</a
     >
     <a
-      href="/resume"
-      class:list={[
-        { active: currentPath.startsWith("/resume") },
-        "no-decoration",
-      ]}>Resume</a
-    >
-    <a
       href="/blog"
       class:list={[
         { active: currentPath.startsWith("/blog") },

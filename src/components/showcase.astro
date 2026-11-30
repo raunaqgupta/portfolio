@@ -196,6 +196,101 @@ const slides = groups.flatMap((group, g) =>
       });
     });
 
+    // On touch screens a sideways swipe across the pinned row moves it one
+    // card: left for the next, right for the previous. Vertical swipes are
+    // left to the browser, which scrolls the page (and so the row) as before.
+    // The panel only lets the browser pan vertically (touch-action), so a
+    // sideways swipe doesn't also scroll the page or go back in history.
+    const pin = section.querySelector<HTMLElement>(".showcase-pin")!;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // A swipe must travel this far, in px, along its dominant axis to count.
+    const SWIPE_MIN = 40;
+    // Movement, in px, before a gesture's axis is decided.
+    const AXIS_LOCK = 10;
+    let touch: { x: number; y: number; from: number; axis?: "x" | "y" } | null = null;
+    // Set when a touch moved far enough to be a swipe rather than a tap, so
+    // the click a browser may still send afterwards doesn't also activate or
+    // open a card.
+    let swiped = false;
+
+    // Whether the row is pinned to the viewport, rather than arriving or leaving.
+    function pinned() {
+      const rect = section.getBoundingClientRect();
+      return rect.top <= 1 && rect.bottom >= window.innerHeight - 1;
+    }
+
+    pin.addEventListener(
+      "touchstart",
+      (event) => {
+        if (event.touches.length !== 1 || count < 2 || !pinned()) {
+          touch = null;
+          return;
+        }
+        swiped = false;
+        const { clientX: x, clientY: y } = event.touches[0];
+        touch = { x, y, from: Math.round(progress()) };
+      },
+      { passive: true },
+    );
+
+    pin.addEventListener(
+      "touchmove",
+      (event) => {
+        if (!touch) return;
+        if (event.touches.length !== 1) {
+          touch = null;
+          return;
+        }
+        const dx = event.touches[0].clientX - touch.x;
+        const dy = event.touches[0].clientY - touch.y;
+        // Decide the gesture's axis once, from its first movement, so a
+        // diagonal swipe does one thing or the other, never both.
+        if (!touch.axis && Math.max(Math.abs(dx), Math.abs(dy)) >= AXIS_LOCK) {
+          touch.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        }
+        // Hold the page still while swiping sideways.
+        if (touch.axis === "x" && event.cancelable) event.preventDefault();
+      },
+      { passive: false },
+    );
+
+    pin.addEventListener("touchcancel", () => (touch = null), { passive: true });
+
+    // Swallow the click that may follow a swipe, before the cards see it.
+    pin.addEventListener(
+      "click",
+      (event) => {
+        if (!swiped) return;
+        swiped = false;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      { capture: true },
+    );
+
+    pin.addEventListener(
+      "touchend",
+      (event) => {
+        const start = touch;
+        touch = null;
+        if (start?.axis) {
+          swiped = true;
+          setTimeout(() => (swiped = false), 500);
+        }
+        if (!start || start.axis === "y") return;
+        const end = event.changedTouches[0];
+        if (!end) return;
+        const dx = end.clientX - start.x;
+        const dy = end.clientY - start.y;
+        if (Math.abs(dx) <= Math.abs(dy) || Math.abs(dx) < SWIPE_MIN) return;
+        // One card per swipe, counted from the card centred when it began.
+        const to = clamp(start.from + (dx < 0 ? 1 : -1), 0, count - 1);
+        if (to === start.from) return;
+        show(to, reduceMotion.matches ? "instant" : "smooth");
+      },
+      { passive: true },
+    );
+
     window.addEventListener("scroll", schedule, { passive: true });
     new ResizeObserver(() => {
       sizeWordmarks();
@@ -235,6 +330,12 @@ const slides = groups.flatMap((group, g) =>
     height: 100dvh;
     display: flex;
     flex-direction: column;
+  }
+
+  /* Script handles sideways swipes; the browser keeps vertical scrolling
+     and pinch zoom. Touch only, so mice and trackpads are unaffected. */
+  .is-enhanced .showcase-pin {
+    touch-action: pan-y pinch-zoom;
   }
 
   .showcase-pin > :global(.showcase-panel) {

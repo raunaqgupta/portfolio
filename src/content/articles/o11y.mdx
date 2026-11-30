@@ -19,9 +19,10 @@ import { getCollection, reference } from 'astro:content';
 export const allCaseStudies = await getCollection('articles', ({ data }) => {
   return data.category === 'portfolio';
 });
-export const referencedSlugs = frontmatter.caseStudies || [];
-export const referencedCaseStudies = allCaseStudies.filter((entry) =>
-  referencedSlugs.includes(entry.id)
+// `frontmatter` is only defined once the template renders, so resolve the
+// referenced slugs there rather than in a module-level export.
+export const caseStudiesFor = (slugs = []) => allCaseStudies.filter((entry) =>
+  slugs.includes(entry.id)
 ).map(({ id, ...rest }) => ({ id: `/portfolio/${id}`, ...rest }));
 
 I joined Cisco in 2021 to work on their ongoing efforts to build AppDynamics Cloud; a cloud-native full-stack observability platform. The project underwent an overhaul in 2023 when it was re-marketed and re-architected as Cisco Observability Platform (with the emphasis on platform). We went from designing a singular product to designing a platform experience that would deliver multiple observability products as inter-connected modules.
@@ -42,4 +43,4 @@ When you are designing effectively the same developer tool for 4 years across mu
 
 Any observability software's has two core functions for the various teams of developers and software reliability engineers that use it: **monitoring application performance**, and **troubleshooting issues**. The following case studies showcase work done in improving both facets.
 
-<Grid collection={referencedCaseStudies} />
+<Grid collection={caseStudiesFor(frontmatter.caseStudies)} />

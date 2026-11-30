@@ -1,6 +1,7 @@
 import { defineConfig, fontProviders } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
+import { unified } from "@astrojs/markdown-remark";
 import { transformerNotationHighlight } from "@shikijs/transformers";
 
 import sentry from "@sentry/astro";
@@ -9,6 +10,9 @@ import sentry from "@sentry/astro";
 export default defineConfig({
   site: "https://www.raunaqgupta.com",
   prefetch: true,
+  // Astro 7 defaults to 'jsx', which drops whitespace between inline
+  // elements; keep the Astro 6 behaviour so text and links stay spaced.
+  compressHTML: true,
   // The portfolio and blog lists are now sections of the home page; each
   // project and post keeps its own page at /portfolio/[slug] or /blog/[slug].
   redirects: {
@@ -28,6 +32,10 @@ export default defineConfig({
     layout: "constrained",
   },
   markdown: {
+    // Astro 7 defaults to the Sätteri processor, which renders highlighted code
+    // blocks as escaped text when MDX maps `pre` to a custom component. Keep
+    // the remark/rehype pipeline the site was built on.
+    processor: unified(),
     syntaxHighlight: "shiki",
     shikiConfig: {
       themes: {

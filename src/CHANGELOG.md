@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Showcase: Off-centre Cards Are Clickable
+
+**Severity:** Low  
+**Timestamp:** 2026-11-30T21:45:00Z  
+**Heading:** Interaction
+
+**Description:**  
+Clicking a visible off-centre card in the home page showcase (or pressing Enter/Space on it) now centres it, using the same scroll-driven transition as scrolling and tabbing; smooth unless the visitor prefers reduced motion. The click doesn't open the card; once centred it opens as before. Off-centre cards show a pointer cursor and are labelled "Show <title>" (#301).
+
 ## Codebase Reorganization: Moved Files from .ai to src
 
 **Severity:** Low  

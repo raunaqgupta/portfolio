@@ -55,7 +55,11 @@ const slides = groups.flatMap((group, g) =>
           {
             slides.map(({ group, name, study }) => (
               <li class="slide" data-group={group}>
-                <a class="slide-link" href={`${ROUTES.PORTFOLIO}/${study.id}`}>
+                <a
+                  class="slide-link"
+                  href={`${ROUTES.PORTFOLIO}/${study.id}`}
+                  data-show-label={`Show ${study.data.title}`}
+                >
                   <h3 class="slide-title">
                     <span class="visually-hidden">{name}: </span>
                     {study.data.title}
@@ -120,7 +124,15 @@ const slides = groups.flatMap((group, g) =>
         slide.style.setProperty("--slide-opacity", String(1 - (1 - SIDE_OPACITY) * near));
         // The title belongs to the centred card only.
         slide.style.setProperty("--title-opacity", String(clamp(1 - Math.abs(d) * 2, 0, 1)));
-        slide.classList.toggle("is-current", Math.abs(d) < 0.5);
+        const current = Math.abs(d) < 0.5;
+        slide.classList.toggle("is-current", current);
+        // An off-centre card's link brings the card to the centre rather than
+        // opening it, so it's named for that.
+        const link = slide.querySelector<HTMLAnchorElement>(".slide-link");
+        if (link && link.hasAttribute("aria-label") === current) {
+          if (current) link.removeAttribute("aria-label");
+          else link.setAttribute("aria-label", link.dataset.showLabel ?? "");
+        }
       });
       // Name the organisation of the card nearest the centre.
       const group = slides[Math.round(p)]?.dataset.group;
@@ -149,13 +161,38 @@ const slides = groups.flatMap((group, g) =>
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    // Tabbing to a card scrolls the page to where that card is centred.
+    // Centres card i by scrolling the page to its place in the row; the
+    // scroll handler moves the cards, so every way of reaching a card shares
+    // the one transition.
+    function show(i: number, behavior: ScrollBehavior = "auto") {
+      const travel = section.offsetHeight - window.innerHeight;
+      const top = section.getBoundingClientRect().top + window.scrollY;
+      const target = top + (count > 1 ? (travel * i) / (count - 1) : 0);
+      if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, behavior });
+    }
+
     slides.forEach((slide, i) => {
-      slide.addEventListener("focusin", () => {
-        const travel = section.offsetHeight - window.innerHeight;
-        const top = section.getBoundingClientRect().top + window.scrollY;
-        const target = top + (count > 1 ? (travel * i) / (count - 1) : 0);
-        if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target });
+      // Tabbing to a card centres it.
+      slide.addEventListener("focusin", () => show(i));
+
+      // Clicking an off-centre card, or pressing Enter or Space on it,
+      // centres it instead of opening it; once centred it opens as usual.
+      // A swipe or drag scrolls the page and never fires a click.
+      const activate = (event: Event) => {
+        if (slide.classList.contains("is-current")) return;
+        event.preventDefault();
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        show(i, reduce ? "instant" : "smooth");
+      };
+      // Pressing an off-centre card mustn't focus it, or the focus handler
+      // above would jump it to the centre before the click arrives.
+      slide.addEventListener("mousedown", (event) => {
+        if (!slide.classList.contains("is-current")) event.preventDefault();
+      });
+      // Enter on a link fires a click.
+      slide.addEventListener("click", activate);
+      slide.addEventListener("keydown", (event) => {
+        if (event.key === " ") activate(event);
       });
     });
 
@@ -392,9 +429,10 @@ const slides = groups.flatMap((group, g) =>
     background-color: var(--color-bg-1);
   }
 
-  /* Off-centre cards aren't links you can click by accident. */
-  .is-enhanced .slide:not(.is-current) {
-    pointer-events: none;
+  /* Off-centre cards are clicked to bring them to the centre; script stops
+     that click from opening them. */
+  .is-enhanced .slide:not(.is-current) .slide-link {
+    cursor: pointer;
   }
 
   @media only screen and (max-width: 700px) {

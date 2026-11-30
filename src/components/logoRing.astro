@@ -17,13 +17,16 @@ const RING = {
   logoGap: 16,
 };
 
-const { size } = measureRing(RING);
+const { size, canvas } = measureRing(RING);
 ---
 
-<div class="logo-ring" style={`--ring-size: ${size}px;`}>
+<div
+  class="logo-ring"
+  style={`--ring-size: ${size}px; --ring-canvas: ${canvas / size};`}
+>
   <canvas
-    width={size}
-    height={size}
+    width={canvas}
+    height={canvas}
     role="img"
     aria-label="Raunaq Gupta"
     data-ring={JSON.stringify(RING)}></canvas>
@@ -162,9 +165,17 @@ const { size } = measureRing(RING);
     display: block;
     /* Override the inline width/height Zdog writes, so the canvas stretches
        to its container (e.g. when the ring is sized to match adjacent
-       content rather than to the ring's natural measure). */
-    width: 100% !important;
-    height: 100% !important;
+       content rather than to the ring's natural measure). The canvas is a
+       little larger than the box (see measureRing): it bleeds out evenly on
+       every side, so the letters' strokes aren't clipped as they turn past
+       the edges. With the negative margin on every side its margin box is
+       exactly the box, so the ring keeps its size and place in the layout.
+       Percentage margins resolve against the box's width, which is also its
+       height. */
+    --bleed: calc((var(--ring-canvas) - 1) / 2 * -100%);
+    width: calc(var(--ring-canvas) * 100%) !important;
+    height: calc(var(--ring-canvas) * 100%) !important;
+    margin: var(--bleed);
     cursor: grab;
     touch-action: pan-y;
   }

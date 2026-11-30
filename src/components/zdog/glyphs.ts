@@ -90,6 +90,9 @@ export const GLYPHS: Record<string, Glyph> = {
       p(0.62, 0),
     ],
   },
+  // With the tracking either side, leaves the same space between words as
+  // Inter's word space does.
+  " ": { width: 0.06, path: [] },
 };
 
 /** Space between letters, in cap heights. */

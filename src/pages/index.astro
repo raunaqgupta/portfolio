@@ -32,7 +32,7 @@ const description =
     <main>
       <BowlCard curve={CURVE} class="card intro" id="home">
         <div class="intro-inner">
-          <div class="row">
+          <div class="row tilt">
             <div class="artwork">
               <LogoRing />
             </div>
@@ -73,6 +73,50 @@ const description =
 </BaseLayout>
 
 <script>
+  // The card tilts in 3D toward the cursor while hovered, after the cards in
+  // codepen.io/rawknuckles/pen/GGrWYJ: up to 3deg on each axis, the side under
+  // the cursor dipping away. Only for a mouse (or other fine pointer that
+  // can hover) and not with reduced motion; the styles below match.
+  const tiltable = window.matchMedia(
+    "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+  );
+  // The pen's 300px perspective is 1.5x its 200px tiles. The same 300px on
+  // this ~960px card would bow its near edge out by ~9%; keeping the pen's
+  // ratio to the card's longer side gives it the pen's ~2%.
+  const PERSPECTIVE = 1.5;
+
+  document.querySelectorAll<HTMLElement>(".tilt").forEach((card) => {
+    const reset = () => {
+      card.style.setProperty("--rx", "0deg");
+      card.style.setProperty("--ry", "0deg");
+    };
+
+    card.addEventListener("mouseenter", () => {
+      if (!tiltable.matches) return;
+      const size = Math.max(card.offsetWidth, card.offsetHeight);
+      card.style.setProperty("--p", `${size * PERSPECTIVE}px`);
+    });
+
+    card.addEventListener("mousemove", (event) => {
+      if (!tiltable.matches) return;
+      // The layout size, unaffected by the tilt itself; the position from the
+      // card's on-screen box, which is right whatever it's nested in.
+      const halfWidth = card.offsetWidth / 2;
+      const halfHeight = card.offsetHeight / 2;
+      const box = card.getBoundingClientRect();
+      const x = event.clientX - (box.left + box.width / 2);
+      const y = event.clientY - (box.top + box.height / 2);
+      // The pen's formula: 3deg at the edges.
+      card.style.setProperty("--ry", `${x / (halfWidth / 3)}deg`);
+      card.style.setProperty("--rx", `${-y / (halfHeight / 3)}deg`);
+    });
+
+    // mouseleave, unlike the pen's mouseout, doesn't fire when the cursor
+    // moves between the card's children.
+    card.addEventListener("mouseleave", reset);
+    tiltable.addEventListener("change", reset);
+  });
+
   // The audio button plays the recorded pronunciation, from the start each
   // time it's pressed. The clip is small, so it's preloaded with the page.
   document.querySelectorAll<HTMLElement>(".name").forEach((name) => {
@@ -150,6 +194,39 @@ const description =
     border: 1px solid var(--color-heading);
     border-radius: 0;
     box-shadow: none;
+  }
+
+  /* The hover tilt (see the script). The angles and perspective are set
+     from the cursor and the card's size; they ease over 0.25s, as in the
+     pen, and spring back flat when the cursor leaves. */
+  @media (hover: hover) and (pointer: fine) {
+    .tilt {
+      --p: 1440px;
+      --rx: 0deg;
+      --ry: 0deg;
+      transform: perspective(var(--p)) rotateY(var(--ry)) rotateX(var(--rx));
+      transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+      box-shadow: 0 0 0 0 var(--color-heading);
+    }
+
+    .tilt:hover {
+      box-shadow: 0 0 2px 0 var(--color-heading);
+    }
+
+    /* Pressed in while clicked, but not while the ring is being dragged:
+       pressing the canvas makes the card :active too. */
+    .tilt:active:not(:has(canvas:active)) {
+      transform: scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tilt,
+    .tilt:active:not(:has(canvas:active)) {
+      transform: none;
+    }
   }
 
   /* The artwork column takes the leftover width and centres the 264px ring,

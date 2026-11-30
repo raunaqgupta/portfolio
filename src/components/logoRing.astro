@@ -6,18 +6,22 @@ import { measureRing } from "./zdog/ring";
 // the logo. The ring's size follows from its text length, so the name goes
 // round twice to keep the logo a usable size.
 //
-// Text, start and the two inks follow the Figma illustration (node 72:271):
-// Inter Regular at 19.2px on a 59px radius path, starting 0.165 of the way
-// through its first quarter, magenta under cyan, the cyan turned 1.83°
-// anticlockwise. The glyphs match Inter's cap widths and spacing to within a
-// few percent, and their weight its stems (1/8 of the cap height).
+// Start and the two inks follow the Figma illustration (node 72:271): Inter
+// Regular at 19.2px on a 59px radius path, starting 0.165 of the way through
+// its first quarter, two text layers, magenta under cyan. The layers sit
+// `depth` apart in z, so they overlap exactly head on and part with parallax
+// as the ring tilts. The grey dots between the words are kept from before;
+// with the word spaces either side they leave the same 8px gap. The glyphs
+// match Inter's cap widths and spacing to within a few percent, and their
+// weight its stems (1/8 of the cap height).
 const RING = {
-  text: "* RAUNAQ * GUPTA * RAUNAQ * GUPTA",
+  text: "· RAUNAQ · GUPTA · RAUNAQ · GUPTA",
   capHeight: 11.5,
   weight: 1.45,
+  dot: 4,
   logoGap: 16,
   start: 0.165 / 4,
-  shift: -1.83,
+  depth: 4,
 };
 
 const { size, canvas } = measureRing(RING);
@@ -78,10 +82,13 @@ const { size, canvas } = measureRing(RING);
       const theme = themeColors(canvas);
       const style = getComputedStyle(canvas);
       logo.setColors(theme);
-      ring.setColors([
-        style.getPropertyValue("--ring-ink-1").trim(),
-        style.getPropertyValue("--ring-ink-2").trim(),
-      ]);
+      ring.setColors({
+        inks: [
+          style.getPropertyValue("--ring-ink-1").trim(),
+          style.getPropertyValue("--ring-ink-2").trim(),
+        ],
+        dot: style.getPropertyValue("--color-body-tertiary").trim(),
+      });
     };
     paint();
 

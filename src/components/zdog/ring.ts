@@ -2,25 +2,32 @@
 // round the logo in 3D. Geometry comes from layoutRing; the text's length is
 // known exactly because the letters are our own glyphs.
 //
-// The text is printed twice, in two inks, the second turned a touch round the
-// centre so the two don't quite line up, as in the Figma illustration.
+// The text is printed twice, in two inks, on two layers a little apart in
+// depth: magenta behind, cyan in front. Head on they line up exactly; as the
+// ring tilts, the layers part with parallax. The separator dots sit once,
+// halfway between the layers.
 
 import Zdog from "zdog";
 import type { VectorOptions } from "zdog";
-import { glyphPath, GLYPHS, TRACKING, wordWidth } from "./glyphs";
+import { glyphPath, GLYPHS, TRACKING } from "./glyphs";
 import { layoutRing, type RingLayout } from "../logoRing.layout";
 
 export interface RingOptions {
-  /** Runs once round the ring; its end meets its start after a word space. */
+  /**
+   * Runs once round the ring; its end meets its start after a word space.
+   * Each DOT in it is drawn as a separator dot.
+   */
   text: string;
   capHeight: number;
   /** Line width of the letters. */
   weight: number;
+  /** Diameter of the separator dots. */
+  dot: number;
   logoGap: number;
   /** Where the text starts, in turns clockwise from 12 o'clock. */
   start: number;
-  /** How far the second ink is turned from the first, in degrees clockwise. */
-  shift: number;
+  /** How far apart the two inks' layers sit in depth (z). */
+  depth: number;
 }
 
 export interface RingMeasure extends RingLayout {
@@ -34,23 +41,36 @@ export interface RingMeasure extends RingLayout {
   canvas: number;
 }
 
+/** Stands for a separator dot in the ring's text. */
+export const DOT = "·";
+
 /** The text with the word space that closes the loop, end to end. */
 const loop = (text: string) => `${text} `;
+
+/** Width of one character on the ring, tracking excluded. */
+function advance(char: string, options: RingOptions): number {
+  if (char === DOT) return options.dot;
+  return GLYPHS[char.toUpperCase()].width * options.capHeight;
+}
 
 export function measureRing(options: RingOptions): RingMeasure {
   const layout = layoutRing({
     // Every glyph, the last included, is followed by the tracking.
-    textWidth: (wordWidth(loop(options.text)) + TRACKING) * options.capHeight,
+    textWidth: [...loop(options.text)].reduce(
+      (sum, char) =>
+        sum + advance(char, options) + TRACKING * options.capHeight,
+      0,
+    ),
     logoGap: options.logoGap,
     textHeight: options.capHeight,
   });
 
   // The farthest any ink gets from the centre: every path point of every
-  // letter (arc corners bound their arcs) plus half the stroke. The ring and
-  // its second ink both turn about its centre, so this is the reach at any
-  // angle.
-  let reach = layout.r;
+  // letter (arc corners bound their arcs) plus half the stroke, and the dots.
+  // The ring spins about its centre, so this is the reach at any angle.
+  let reach = layout.r + options.dot / 2;
   for (const { x, y, theta, char } of placeLetters(options, layout)) {
+    if (char === DOT) continue;
     const turn = theta - Math.PI / 2;
     const cos = Math.cos(turn);
     const sin = Math.sin(turn);
@@ -77,7 +97,7 @@ function placeLetters(options: RingOptions, layout: RingLayout) {
   // quarter turn on.
   let s = (0.25 + start) * 2 * Math.PI * r;
   [...text].forEach((char) => {
-    const w = GLYPHS[char.toUpperCase()].width * capHeight;
+    const w = advance(char, options);
     const theta = (s + w / 2) / r;
     if (char !== " ") {
       placed.push({
@@ -95,8 +115,8 @@ function placeLetters(options: RingOptions, layout: RingLayout) {
 interface RingModel {
   /** Spin this about z to turn the text round the ring. */
   anchor: Zdog.Anchor;
-  /** One colour per ink; the second is drawn over the first. */
-  setColors(colors: [string, string]): void;
+  /** One colour per ink (the second is in front of the first), and the dots. */
+  setColors(colors: { inks: [string, string]; dot: string }): void;
 }
 
 export function addRing(
@@ -104,16 +124,16 @@ export function addRing(
   options: RingOptions,
   layout: RingLayout,
 ): RingModel {
-  const { capHeight, weight, shift } = options;
+  const { capHeight, weight, depth, dot } = options;
   const anchor = new Zdog.Anchor({ addTo });
   const placed = placeLetters(options, layout);
+  const letters = placed.filter(({ char }) => char !== DOT);
 
-  const inks = [0, shift].map((degrees) => {
-    const ink = new Zdog.Anchor({
-      addTo: anchor,
-      rotate: { z: (degrees * Math.PI) / 180 },
-    });
-    return placed.map(({ char, x, y, theta }) => {
+  // Magenta behind, cyan in front. Neither layer is turned relative to the
+  // other, so head on they overlap exactly.
+  const inks = [-depth / 2, depth / 2].map((z) => {
+    const ink = new Zdog.Anchor({ addTo: anchor, translate: { z } });
+    return letters.map(({ char, x, y, theta }) => {
       // Turn each letter so its top faces out from the centre.
       const letter = new Zdog.Anchor({
         addTo: ink,
@@ -129,12 +149,20 @@ export function addRing(
     });
   });
 
+  const dots = placed
+    .filter(({ char }) => char === DOT)
+    .map(
+      ({ x, y }) =>
+        new Zdog.Shape({ addTo: anchor, translate: { x, y }, stroke: dot }),
+    );
+
   return {
     anchor,
     setColors(colors) {
-      inks.forEach((letters, i) =>
-        letters.forEach((l) => (l.color = colors[i])),
+      inks.forEach((shapes, i) =>
+        shapes.forEach((l) => (l.color = colors.inks[i])),
       );
+      dots.forEach((d) => (d.color = colors.dot));
     },
   };
 }

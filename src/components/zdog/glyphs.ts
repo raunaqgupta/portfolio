@@ -90,19 +90,10 @@ export const GLYPHS: Record<string, Glyph> = {
       p(0.62, 0),
     ],
   },
-  // Five spokes hung from the cap line, as Inter's asterisk.
-  "*": { width: 0.4, path: asterisk(0.2, 0.28, 0.21) },
   // With the tracking either side, leaves the same space between words as
   // Inter's word space does.
   " ": { width: 0.06, path: [] },
 };
-
-function asterisk(cx: number, cy: number, r: number): PathCommand[] {
-  return [0, 1, 2, 3, 4].flatMap((i) => {
-    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
-    return [move(cx, cy), p(cx + r * Math.cos(a), cy + r * Math.sin(a))];
-  });
-}
 
 /** Space between letters, in cap heights. */
 export const TRACKING = 0.32;

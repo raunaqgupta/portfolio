@@ -73,35 +73,6 @@ const description =
 </BaseLayout>
 
 <script>
-  // On desktop the logo stretches to the content height (inside its
-  // padding), so both sit as one row. Flexbox can't derive the logo's width from an auto-sized cross axis
-  // through aspect-ratio alone, so track the content height and mirror it.
-  {
-    const row = document.querySelector<HTMLElement>(".row");
-    const content = row?.querySelector<HTMLElement>(".content");
-    const logo = row?.querySelector<HTMLElement>(".logo-ring");
-    if (row && content && logo) {
-      const desktop = window.matchMedia("(min-width: 701px)");
-      const apply = () => {
-        if (desktop.matches) {
-          const style = getComputedStyle(content);
-          const h =
-            content.clientHeight -
-            parseFloat(style.paddingTop) -
-            parseFloat(style.paddingBottom);
-          logo.style.width = `${h}px`;
-          logo.style.height = `${h}px`;
-        } else {
-          logo.style.width = "";
-          logo.style.height = "";
-        }
-      };
-      new ResizeObserver(apply).observe(content);
-      desktop.addEventListener("change", apply);
-      apply();
-    }
-  }
-
   // The audio button plays the recorded pronunciation, from the start each
   // time it's pressed. The clip is small, so it's preloaded with the page.
   document.querySelectorAll<HTMLElement>(".name").forEach((name) => {
@@ -159,23 +130,30 @@ const description =
     align-items: center;
     justify-content: center;
     width: 100%;
-    max-width: 80ch;
+    /* Room for the card at its Figma width: 64 + 264 + 64 + 501 + 64px,
+       plus its 1px borders. */
+    max-width: 959px;
     margin: auto;
   }
 
-  /* The card: a 1px outlined box with square corners, split into the
-     artwork column and the text column by a 1px divider. The logo stretches
-     to match the content height, so both sit as one row. */
+  /* The card (Figma "intro-card"): a 1px outlined box with square corners
+     and 64px of padding, holding the artwork column and the text column
+     64px apart. The text column's left border is the divider; it sits inside
+     the padding, so it stops short of the card's outer border. */
   .row {
+    box-sizing: border-box;
     display: flex;
     flex-direction: row;
-    align-items: stretch;
-    gap: 0;
+    align-items: center;
+    gap: 64px;
+    padding: 64px;
     border: 1px solid var(--color-heading);
     border-radius: 0;
     box-shadow: none;
   }
 
+  /* The artwork column takes the leftover width and centres the 264px ring,
+     so the padding and gap keep clear space round it. */
   .artwork {
     flex: 1 1 auto;
     display: flex;
@@ -184,19 +162,21 @@ const description =
   }
 
   .row :global(.logo-ring) {
-    align-self: stretch;
-    max-width: none;
+    width: 264px;
+    height: 264px;
+    max-width: 100%;
     max-height: none;
     aspect-ratio: 1;
   }
 
   .content {
-    flex: 0 1 600px;
+    box-sizing: border-box;
+    flex: 0 1 501px;
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding: 24px;
-    border-left: 1px solid var(--color-heading);
+    padding: 24px 24px 24px 64px;
+    border-left: 1px solid var(--color-border-1);
   }
 
   .content p {
@@ -270,19 +250,21 @@ const description =
     .row {
       flex-direction: column;
       align-items: stretch;
+      gap: 24px;
       width: 100%;
+      padding: 24px;
     }
 
     .row :global(.logo-ring) {
-      align-self: auto;
-      max-width: var(--ring-size);
-      max-height: var(--ring-size);
+      width: min(var(--ring-size), 100%);
+      height: auto;
     }
 
     .content {
       flex: none;
+      padding: 24px 0 0;
       border-left: none;
-      border-top: 1px solid var(--color-heading);
+      border-top: 1px solid var(--color-border-1);
     }
 
     h1 {

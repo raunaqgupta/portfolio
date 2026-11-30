@@ -4,6 +4,26 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Showcase: Swipe Sideways Between Cards on Touch Screens
+
+**Severity:** Low  
+**Timestamp:** 2026-11-30T23:00:00Z  
+**Heading:** Interaction
+
+**Description:**  
+On touch screens, a horizontal swipe across the pinned home page showcase moves it one card: left for the next, right for the previous. The gesture's axis locks after 10px, so a diagonal swipe moves at most one card and vertical swipes still scroll the page; swipes under 40px are ignored. The row uses `touch-action: pan-y pinch-zoom`, cancels touchmove only once a gesture locks horizontal, and jumps instantly instead of animating when the visitor prefers reduced motion. A swipe never also fires the card click from #301, so tapping an off-centre card still centres it (#303).
+
+---
+
+## Showcase: Off-centre Cards Are Clickable
+
+**Severity:** Low  
+**Timestamp:** 2026-11-30T21:45:00Z  
+**Heading:** Interaction
+
+**Description:**  
+Clicking a visible off-centre card in the home page showcase (or pressing Enter/Space on it) now centres it, using the same scroll-driven transition as scrolling and tabbing; smooth unless the visitor prefers reduced motion. The click doesn't open the card; once centred it opens as before. Off-centre cards show a pointer cursor and are labelled "Show <title>" (#301).
+
 ## Codebase Reorganization: Moved Files from .ai to src
 
 **Severity:** Low  

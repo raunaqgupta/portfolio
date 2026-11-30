@@ -55,7 +55,11 @@ const slides = groups.flatMap((group, g) =>
           {
             slides.map(({ group, name, study }) => (
               <li class="slide" data-group={group}>
-                <a class="slide-link" href={`${ROUTES.PORTFOLIO}/${study.id}`}>
+                <a
+                  class="slide-link"
+                  href={`${ROUTES.PORTFOLIO}/${study.id}`}
+                  data-show-label={`Show ${study.data.title}`}
+                >
                   <h3 class="slide-title">
                     <span class="visually-hidden">{name}: </span>
                     {study.data.title}
@@ -120,7 +124,15 @@ const slides = groups.flatMap((group, g) =>
         slide.style.setProperty("--slide-opacity", String(1 - (1 - SIDE_OPACITY) * near));
         // The title belongs to the centred card only.
         slide.style.setProperty("--title-opacity", String(clamp(1 - Math.abs(d) * 2, 0, 1)));
-        slide.classList.toggle("is-current", Math.abs(d) < 0.5);
+        const current = Math.abs(d) < 0.5;
+        slide.classList.toggle("is-current", current);
+        // An off-centre card's link brings the card to the centre rather than
+        // opening it, so it's named for that.
+        const link = slide.querySelector<HTMLAnchorElement>(".slide-link");
+        if (link && link.hasAttribute("aria-label") === current) {
+          if (current) link.removeAttribute("aria-label");
+          else link.setAttribute("aria-label", link.dataset.showLabel ?? "");
+        }
       });
       // Name the organisation of the card nearest the centre.
       const group = slides[Math.round(p)]?.dataset.group;
@@ -149,18 +161,38 @@ const slides = groups.flatMap((group, g) =>
       if (!frame) frame = requestAnimationFrame(update);
     };
 
-    // The page's scroll position at which card i is centred.
-    function scrollTarget(i: number) {
+    // Centres card i by scrolling the page to its place in the row; the
+    // scroll handler moves the cards, so every way of reaching a card shares
+    // the one transition.
+    function show(i: number, behavior: ScrollBehavior = "auto") {
       const travel = section.offsetHeight - window.innerHeight;
       const top = section.getBoundingClientRect().top + window.scrollY;
-      return top + (count > 1 ? (travel * i) / (count - 1) : 0);
+      const target = top + (count > 1 ? (travel * i) / (count - 1) : 0);
+      if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target, behavior });
     }
 
-    // Tabbing to a card scrolls the page to where that card is centred.
     slides.forEach((slide, i) => {
-      slide.addEventListener("focusin", () => {
-        const target = scrollTarget(i);
-        if (Math.abs(window.scrollY - target) > 1) window.scrollTo({ top: target });
+      // Tabbing to a card centres it.
+      slide.addEventListener("focusin", () => show(i));
+
+      // Clicking an off-centre card, or pressing Enter or Space on it,
+      // centres it instead of opening it; once centred it opens as usual.
+      // A swipe or drag scrolls the page and never fires a click.
+      const activate = (event: Event) => {
+        if (slide.classList.contains("is-current")) return;
+        event.preventDefault();
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        show(i, reduce ? "instant" : "smooth");
+      };
+      // Pressing an off-centre card mustn't focus it, or the focus handler
+      // above would jump it to the centre before the click arrives.
+      slide.addEventListener("mousedown", (event) => {
+        if (!slide.classList.contains("is-current")) event.preventDefault();
+      });
+      // Enter on a link fires a click.
+      slide.addEventListener("click", activate);
+      slide.addEventListener("keydown", (event) => {
+        if (event.key === " ") activate(event);
       });
     });
 
@@ -176,6 +208,10 @@ const slides = groups.flatMap((group, g) =>
     // Movement, in px, before a gesture's axis is decided.
     const AXIS_LOCK = 10;
     let touch: { x: number; y: number; from: number; axis?: "x" | "y" } | null = null;
+    // Set when a touch moved far enough to be a swipe rather than a tap, so
+    // the click a browser may still send afterwards doesn't also activate or
+    // open a card.
+    let swiped = false;
 
     // Whether the row is pinned to the viewport, rather than arriving or leaving.
     function pinned() {
@@ -190,6 +226,7 @@ const slides = groups.flatMap((group, g) =>
           touch = null;
           return;
         }
+        swiped = false;
         const { clientX: x, clientY: y } = event.touches[0];
         touch = { x, y, from: Math.round(progress()) };
       },
@@ -219,11 +256,27 @@ const slides = groups.flatMap((group, g) =>
 
     pin.addEventListener("touchcancel", () => (touch = null), { passive: true });
 
+    // Swallow the click that may follow a swipe, before the cards see it.
+    pin.addEventListener(
+      "click",
+      (event) => {
+        if (!swiped) return;
+        swiped = false;
+        event.preventDefault();
+        event.stopPropagation();
+      },
+      { capture: true },
+    );
+
     pin.addEventListener(
       "touchend",
       (event) => {
         const start = touch;
         touch = null;
+        if (start?.axis) {
+          swiped = true;
+          setTimeout(() => (swiped = false), 500);
+        }
         if (!start || start.axis === "y") return;
         const end = event.changedTouches[0];
         if (!end) return;
@@ -233,10 +286,7 @@ const slides = groups.flatMap((group, g) =>
         // One card per swipe, counted from the card centred when it began.
         const to = clamp(start.from + (dx < 0 ? 1 : -1), 0, count - 1);
         if (to === start.from) return;
-        window.scrollTo({
-          top: scrollTarget(to),
-          behavior: reduceMotion.matches ? "auto" : "smooth",
-        });
+        show(to, reduceMotion.matches ? "instant" : "smooth");
       },
       { passive: true },
     );
@@ -480,9 +530,10 @@ const slides = groups.flatMap((group, g) =>
     background-color: var(--color-bg-1);
   }
 
-  /* Off-centre cards aren't links you can click by accident. */
-  .is-enhanced .slide:not(.is-current) {
-    pointer-events: none;
+  /* Off-centre cards are clicked to bring them to the centre; script stops
+     that click from opening them. */
+  .is-enhanced .slide:not(.is-current) .slide-link {
+    cursor: pointer;
   }
 
   @media only screen and (max-width: 700px) {

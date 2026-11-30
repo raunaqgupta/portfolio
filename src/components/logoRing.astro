@@ -1,20 +1,23 @@
 ---
 import { measureRing } from "./zdog/ring";
 
-// The logo and the ring of text round it, drawn as one Zdog scene: the name
+// The logo and the ring of text round it, drawn as one Zdog scene: the text
 // is set in a small stroke font (zdog/glyphs.ts) so it can turn in 3D with
 // the logo. The ring's size follows from its text length, so the name goes
 // round twice to keep the logo a usable size.
-const NAME = ["Raunaq", "Gupta"];
-
-// --space-1/--space-2 in baseLayout.
+//
+// Text, start and the two inks follow the Figma illustration (node 72:271):
+// Inter Regular at 19.2px on a 59px radius path, starting 0.165 of the way
+// through its first quarter, magenta under cyan, the cyan turned 1.83°
+// anticlockwise. The glyphs match Inter's cap widths and spacing to within a
+// few percent, and their weight its stems (1/8 of the cap height).
 const RING = {
-  labels: [...NAME, ...NAME],
+  text: "* RAUNAQ * GUPTA * RAUNAQ * GUPTA",
   capHeight: 11.5,
-  weight: 1.6,
-  dot: 4,
-  gap: 8,
+  weight: 1.45,
   logoGap: 16,
+  start: 0.165 / 4,
+  shift: -1.83,
 };
 
 const { size, canvas } = measureRing(RING);
@@ -75,10 +78,10 @@ const { size, canvas } = measureRing(RING);
       const theme = themeColors(canvas);
       const style = getComputedStyle(canvas);
       logo.setColors(theme);
-      ring.setColors({
-        text: style.getPropertyValue("--color-body-secondary").trim(),
-        dot: style.getPropertyValue("--color-body-tertiary").trim(),
-      });
+      ring.setColors([
+        style.getPropertyValue("--ring-ink-1").trim(),
+        style.getPropertyValue("--ring-ink-2").trim(),
+      ]);
     };
     paint();
 
@@ -155,6 +158,9 @@ const { size, canvas } = measureRing(RING);
 
 <style>
   .logo-ring {
+    /* The two inks of the ring's text, from the Figma illustration. */
+    --ring-ink-1: rgb(255 0 212 / 0.75);
+    --ring-ink-2: rgb(0 225 255 / 0.75);
     flex-shrink: 0;
     aspect-ratio: 1;
     max-width: var(--ring-size);

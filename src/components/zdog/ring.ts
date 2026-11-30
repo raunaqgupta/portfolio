@@ -1,6 +1,9 @@
 // The ring of text around the homepage logo, as Zdog shapes so it can tilt
-// round the logo in 3D. Geometry comes from layoutRing; the label widths are
+// round the logo in 3D. Geometry comes from layoutRing; the text's length is
 // known exactly because the letters are our own glyphs.
+//
+// The text is printed twice, in two inks, the second turned a touch round the
+// centre so the two don't quite line up, as in the Figma illustration.
 
 import Zdog from "zdog";
 import type { VectorOptions } from "zdog";
@@ -8,13 +11,16 @@ import { glyphPath, GLYPHS, TRACKING, wordWidth } from "./glyphs";
 import { layoutRing, type RingLayout } from "../logoRing.layout";
 
 export interface RingOptions {
-  labels: string[];
+  /** Runs once round the ring; its end meets its start after a word space. */
+  text: string;
   capHeight: number;
   /** Line width of the letters. */
   weight: number;
-  dot: number;
-  gap: number;
   logoGap: number;
+  /** Where the text starts, in turns clockwise from 12 o'clock. */
+  start: number;
+  /** How far the second ink is turned from the first, in degrees clockwise. */
+  shift: number;
 }
 
 export interface RingMeasure extends RingLayout {
@@ -28,19 +34,22 @@ export interface RingMeasure extends RingLayout {
   canvas: number;
 }
 
+/** The text with the word space that closes the loop, end to end. */
+const loop = (text: string) => `${text} `;
+
 export function measureRing(options: RingOptions): RingMeasure {
   const layout = layoutRing({
-    labelWidths: options.labels.map((l) => wordWidth(l) * options.capHeight),
-    dot: options.dot,
-    gap: options.gap,
+    // Every glyph, the last included, is followed by the tracking.
+    textWidth: (wordWidth(loop(options.text)) + TRACKING) * options.capHeight,
     logoGap: options.logoGap,
     textHeight: options.capHeight,
   });
 
   // The farthest any ink gets from the centre: every path point of every
-  // letter (arc corners bound their arcs) plus half the stroke, and the dots.
-  // The ring spins about its centre, so this is the reach at any angle.
-  let reach = layout.r + options.dot / 2;
+  // letter (arc corners bound their arcs) plus half the stroke. The ring and
+  // its second ink both turn about its centre, so this is the reach at any
+  // angle.
+  let reach = layout.r;
   for (const { x, y, theta, char } of placeLetters(options, layout)) {
     const turn = theta - Math.PI / 2;
     const cos = Math.cos(turn);
@@ -61,24 +70,24 @@ export function measureRing(options: RingOptions): RingMeasure {
 
 /** Where each letter sits on the ring, and the angle of that point. */
 function placeLetters(options: RingOptions, layout: RingLayout) {
-  const { labels, capHeight } = options;
+  const { text, capHeight, start } = options;
   const { r } = layout;
   const placed: { char: string; x: number; y: number; theta: number }[] = [];
-  // Arc length s is measured clockwise from 9 o'clock, as in layoutRing.
-  labels.forEach((label, i) => {
-    const width = wordWidth(label) * capHeight;
-    let s = layout.labelOffsets[i] - width / 2;
-    [...label].forEach((char) => {
-      const w = GLYPHS[char.toUpperCase()].width * capHeight;
-      const theta = (s + w / 2) / r;
+  // Arc length s is measured clockwise from 9 o'clock; 12 o'clock is a
+  // quarter turn on.
+  let s = (0.25 + start) * 2 * Math.PI * r;
+  [...text].forEach((char) => {
+    const w = GLYPHS[char.toUpperCase()].width * capHeight;
+    const theta = (s + w / 2) / r;
+    if (char !== " ") {
       placed.push({
         char,
         x: -r * Math.cos(theta),
         y: -r * Math.sin(theta),
         theta,
       });
-      s += w + TRACKING * capHeight;
-    });
+    }
+    s += w + TRACKING * capHeight;
   });
   return placed;
 }
@@ -86,7 +95,8 @@ function placeLetters(options: RingOptions, layout: RingLayout) {
 interface RingModel {
   /** Spin this about z to turn the text round the ring. */
   anchor: Zdog.Anchor;
-  setColors(colors: { text: string; dot: string }): void;
+  /** One colour per ink; the second is drawn over the first. */
+  setColors(colors: [string, string]): void;
 }
 
 export function addRing(
@@ -94,41 +104,37 @@ export function addRing(
   options: RingOptions,
   layout: RingLayout,
 ): RingModel {
-  const { capHeight, weight, dot } = options;
-  const { size } = layout;
+  const { capHeight, weight, shift } = options;
   const anchor = new Zdog.Anchor({ addTo });
+  const placed = placeLetters(options, layout);
 
-  const letters = placeLetters(options, layout).map(({ char, x, y, theta }) => {
-    // Turn each letter so its top faces out from the centre.
-    const letter = new Zdog.Anchor({
+  const inks = [0, shift].map((degrees) => {
+    const ink = new Zdog.Anchor({
       addTo: anchor,
-      translate: { x, y },
-      rotate: { z: theta - Math.PI / 2 },
+      rotate: { z: (degrees * Math.PI) / 180 },
     });
-    return new Zdog.Shape({
-      addTo: letter,
-      path: glyphPath(char, capHeight),
-      closed: false,
-      stroke: weight,
+    return placed.map(({ char, x, y, theta }) => {
+      // Turn each letter so its top faces out from the centre.
+      const letter = new Zdog.Anchor({
+        addTo: ink,
+        translate: { x, y },
+        rotate: { z: theta - Math.PI / 2 },
+      });
+      return new Zdog.Shape({
+        addTo: letter,
+        path: glyphPath(char, capHeight),
+        closed: false,
+        stroke: weight,
+      });
     });
   });
 
-  // layoutRing places dots in its size × size box; recentre them.
-  const c = size / 2;
-  const dots = layout.dots.map(
-    (d) =>
-      new Zdog.Shape({
-        addTo: anchor,
-        translate: { x: d.x - c, y: d.y - c },
-        stroke: dot,
-      }),
-  );
-
   return {
     anchor,
-    setColors({ text, dot }) {
-      letters.forEach((l) => (l.color = text));
-      dots.forEach((d) => (d.color = dot));
+    setColors(colors) {
+      inks.forEach((letters, i) =>
+        letters.forEach((l) => (l.color = colors[i])),
+      );
     },
   };
 }

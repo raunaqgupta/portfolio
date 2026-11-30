@@ -4,8 +4,8 @@
 //
 // The text is printed twice, in two inks, on two layers a little apart in
 // depth: magenta behind, cyan in front. Head on they line up exactly; as the
-// ring tilts, the layers part with parallax. The separator dots sit once,
-// halfway between the layers.
+// ring tilts, the layers part with parallax. The separator dots are doubled
+// the same way, each ink's dots on that ink's layer.
 
 import Zdog from "zdog";
 import type { VectorOptions } from "zdog";
@@ -28,6 +28,11 @@ export interface RingOptions {
   start: number;
   /** How far apart the two inks' layers sit in depth (z). */
   depth: number;
+  /**
+   * The ring's resting tilt, in degrees about x and y, so the two layers
+   * show slightly apart even at rest. Drags settle back to it.
+   */
+  tilt: { x: number; y: number };
 }
 
 export interface RingMeasure extends RingLayout {
@@ -67,8 +72,9 @@ export function measureRing(options: RingOptions): RingMeasure {
 
   // The farthest any ink gets from the centre: every path point of every
   // letter (arc corners bound their arcs) plus half the stroke, and the dots.
-  // The ring spins about its centre, so this is the reach at any angle.
-  let reach = layout.r + options.dot / 2;
+  // The ring spins about its centre, so this is the reach at any angle. The
+  // layers sit depth / 2 off the ring's plane, which a tilt brings into view.
+  let reach = layout.r + options.dot / 2 + options.depth / 2;
   for (const { x, y, theta, char } of placeLetters(options, layout)) {
     if (char === DOT) continue;
     const turn = theta - Math.PI / 2;
@@ -79,7 +85,7 @@ export function measureRing(options: RingOptions): RingMeasure {
       const points = c.move ? [c.move] : c.arc ? c.arc : [cmd as VectorOptions];
       for (const { x: px = 0, y: py = 0 } of points) {
         const d = Math.hypot(x + px * cos - py * sin, y + px * sin + py * cos);
-        reach = Math.max(reach, d + options.weight / 2);
+        reach = Math.max(reach, d + options.weight / 2 + options.depth / 2);
       }
     }
   }
@@ -115,8 +121,8 @@ function placeLetters(options: RingOptions, layout: RingLayout) {
 interface RingModel {
   /** Spin this about z to turn the text round the ring. */
   anchor: Zdog.Anchor;
-  /** One colour per ink (the second is in front of the first), and the dots. */
-  setColors(colors: { inks: [string, string]; dot: string }): void;
+  /** One colour per ink; the second is in front of the first. */
+  setColors(colors: { inks: [string, string] }): void;
 }
 
 export function addRing(
@@ -127,13 +133,15 @@ export function addRing(
   const { capHeight, weight, depth, dot } = options;
   const anchor = new Zdog.Anchor({ addTo });
   const placed = placeLetters(options, layout);
-  const letters = placed.filter(({ char }) => char !== DOT);
 
-  // Magenta behind, cyan in front. Neither layer is turned relative to the
-  // other, so head on they overlap exactly.
+  // Magenta behind, cyan in front, letters and dots alike. Neither layer is
+  // turned relative to the other, so head on they overlap exactly.
   const inks = [-depth / 2, depth / 2].map((z) => {
     const ink = new Zdog.Anchor({ addTo: anchor, translate: { z } });
-    return letters.map(({ char, x, y, theta }) => {
+    return placed.map(({ char, x, y, theta }) => {
+      if (char === DOT) {
+        return new Zdog.Shape({ addTo: ink, translate: { x, y }, stroke: dot });
+      }
       // Turn each letter so its top faces out from the centre.
       const letter = new Zdog.Anchor({
         addTo: ink,
@@ -149,20 +157,12 @@ export function addRing(
     });
   });
 
-  const dots = placed
-    .filter(({ char }) => char === DOT)
-    .map(
-      ({ x, y }) =>
-        new Zdog.Shape({ addTo: anchor, translate: { x, y }, stroke: dot }),
-    );
-
   return {
     anchor,
     setColors(colors) {
       inks.forEach((shapes, i) =>
-        shapes.forEach((l) => (l.color = colors.inks[i])),
+        shapes.forEach((shape) => (shape.color = colors.inks[i])),
       );
-      dots.forEach((d) => (d.color = colors.dot));
     },
   };
 }

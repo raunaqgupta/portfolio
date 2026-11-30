@@ -10,8 +10,11 @@ import { measureRing } from "./zdog/ring";
 // Regular at 19.2px on a 59px radius path, starting 0.165 of the way through
 // its first quarter, two text layers, magenta under cyan. The layers sit
 // `depth` apart in z, so they overlap exactly head on and part with parallax
-// as the ring tilts. The grey dots between the words are kept from before;
-// with the word spaces either side they leave the same 8px gap. The glyphs
+// as the ring tilts. The dots between the words are doubled in the same two
+// inks on the same two layers; with the word spaces either side they leave
+// the same 8px gap. The ring rests at a slight `tilt` (degrees about x and
+// y), so the two layers show a little apart even when nobody touches it;
+// drags settle back to it, and it spins about its own tilted axis. The glyphs
 // match Inter's cap widths and spacing to within a few percent, and their
 // weight its stems (1/8 of the cap height).
 const RING = {
@@ -22,6 +25,7 @@ const RING = {
   logoGap: 16,
   start: 0.165 / 4,
   depth: 4,
+  tilt: { x: 10, y: -10 },
 };
 
 const { size, canvas } = measureRing(RING);
@@ -59,9 +63,15 @@ const { size, canvas } = measureRing(RING);
     let settleFrom: Zdog.Vector | null = null;
     let settleStart = 0;
 
+    // The ring's resting tilt, which drags settle back to.
+    const rest = new Zdog.Vector({
+      x: (options.tilt.x * Math.PI) / 180,
+      y: (options.tilt.y * Math.PI) / 180,
+    });
+
     // Dragging turns the ring; the sphere's surface follows it below.
     const illo = new Zdog.Illustration({ element: canvas });
-    const model = new Zdog.Anchor({ addTo: illo });
+    const model = new Zdog.Anchor({ addTo: illo, rotate: rest });
     // setDragRotate binds the drag listeners; it's missing from the types.
     (illo as unknown as { setDragRotate(item: Zdog.Anchor): void }).setDragRotate(model);
     illo.onDragStart = () => {
@@ -87,7 +97,6 @@ const { size, canvas } = measureRing(RING);
           style.getPropertyValue("--ring-ink-1").trim(),
           style.getPropertyValue("--ring-ink-2").trim(),
         ],
-        dot: style.getPropertyValue("--color-body-tertiary").trim(),
       });
     };
     paint();
@@ -111,24 +120,26 @@ const { size, canvas } = measureRing(RING);
         ring.anchor.rotate.z = SPIN * clock;
       }
 
-      // Ease back to facing front after a drag, so the logo reads again.
+      // Ease back to the resting tilt after a drag, so the logo reads again.
       if (settleFrom) {
         const t = Math.min((now - settleStart) / SETTLE, 1);
         const k = 1 - Zdog.easeInOut(t, 3);
         model.rotate.set({
-          x: settleFrom.x * k,
-          y: settleFrom.y * k,
-          z: settleFrom.z * k,
+          x: rest.x + (settleFrom.x - rest.x) * k,
+          y: rest.y + (settleFrom.y - rest.y) * k,
+          z: rest.z + (settleFrom.z - rest.z) * k,
         });
         if (t === 1) settleFrom = null;
       }
 
-      // The surface turns with the ring, plus a slow sway of its own.
+      // The surface turns as the ring is dragged off its rest, plus a slow
+      // sway of its own; the resting tilt is the ring's alone, so the logo
+      // still faces front.
       const sway = reduceMotion.matches ? 0 : now / 1000;
       logo.surface.rotate.set({
-        x: model.rotate.x + Math.sin(sway * 0.7) * 0.12,
-        y: model.rotate.y + Math.sin(sway * 0.5) * 0.3,
-        z: model.rotate.z,
+        x: model.rotate.x - rest.x + Math.sin(sway * 0.7) * 0.12,
+        y: model.rotate.y - rest.y + Math.sin(sway * 0.5) * 0.3,
+        z: model.rotate.z - rest.z,
       });
 
       illo.updateRenderGraph();

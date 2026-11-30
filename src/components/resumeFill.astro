@@ -5,7 +5,8 @@
 // in from the right edge as the page scrolls, each row a little after the one
 // above it and the larger rows faster, and keep drifting right to left until
 // they fill the viewport edge to edge. The resume sheet scrolls up from the
-// bottom over the strings once the backdrop pins, translucent at first and
+// bottom over the strings once the backdrop pins (on desktop, earlier: as
+// the rows set off, with the showcase half way up), translucent at first and
 // fully opaque once its top reaches the middle of the viewport. The sheet
 // bends with the grid as it arrives and leaves (a BowlCard); the strings
 // behind it stay flat. Once the
@@ -281,6 +282,21 @@ const REPEAT = 16;
   .resume-fill-lead {
     height: 100vh;
     height: 100dvh;
+  }
+
+  /* On desktop, half as tall: the sheet starts to enter once the showcase is
+     half way up the viewport, as the rows set off (ROWS_START). A link to
+     the section still lands on the sheet at its stop. */
+  @media only screen and (min-width: 701px) {
+    .resume-fill {
+      scroll-margin-top: calc(var(--sheet-stop) - 50vh);
+      scroll-margin-top: calc(var(--sheet-stop) - 50dvh);
+    }
+
+    .resume-fill-lead {
+      height: 50vh;
+      height: 50dvh;
+    }
   }
 
   .resume-sheet {

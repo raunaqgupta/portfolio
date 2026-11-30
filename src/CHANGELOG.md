@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Resume: Sheet Enters Earlier on Desktop
+
+**Severity:** Low  
+**Timestamp:** 2026-11-30T23:30:00Z  
+**Heading:** Interaction
+
+**Description:**  
+On desktop (wider than 700px), the home page resume sheet now starts rising into the viewport once the showcase before it is half way up the viewport, the same point the "résumé" rows set off, instead of only once the showcase has fully left. The empty lead above the sheet is half a viewport tall there instead of a full one, and the section's scroll margin follows it, so `/#resume` still lands on the sheet at its stop. Mobile is unchanged (#306).
+
 ## Showcase: Swipe Sideways Between Cards on Touch Screens
 
 **Severity:** Low  

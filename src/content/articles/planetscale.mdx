@@ -22,9 +22,10 @@ import { getCollection, reference } from 'astro:content';
 export const allCaseStudies = await getCollection('articles', ({ data }) => {
   return data.category === 'case-study';
 });
-export const referencedSlugs = frontmatter.caseStudies || [];
-export const referencedCaseStudies = allCaseStudies.filter((entry) =>
-  referencedSlugs.includes(entry.id)
+// `frontmatter` is only defined once the template renders, so resolve the
+// referenced slugs there rather than in a module-level export.
+export const caseStudiesFor = (slugs = []) => allCaseStudies.filter((entry) =>
+  slugs.includes(entry.id)
 ).map(({ id, ...rest }) => ({ id: `/case-study/${id}`, ...rest }));
 
 I joined PlanetScale as a contract design engineer in late 2018. There was nothing but an idea, and a sizable VC paycheck. The founders were veterans of the database world, having worked on database systems at YouTube, building out Vitess; an open-source database clustering system that scaled YouTube's database needs. Their vision was to build a database-as-a-service that would leverage Vitess to provide a highly scalable, developer-friendly database solution. The question was how do we deliver sharding as a plug-and-play solution to developers?
@@ -39,7 +40,7 @@ PlanetScale raised a Series B round of $22 million led by Andreessen Horowitz in
 
 ## Case studies
 
-<Grid type="collection" collection={referencedCaseStudies} />
+<Grid type="collection" collection={caseStudiesFor(frontmatter.caseStudies)} />
 
 <FlexColumn>
   <PageLink direction="prev" label="Collection: Designing Observability SaaS across 4 products in 4 years" url="/collection/o11y" />

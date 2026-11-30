@@ -9,7 +9,7 @@ interface Props {
   lineWidth?: number;
   /** Line colour: any CSS colour, including var(--token). */
   lineColor?: string;
-  /** Fill colour of animated cells: any CSS colour. Defaults to the line colour. */
+  /** Fill colour of animated cells: any CSS colour. Defaults to var(--grid-fill). */
   fillColor?: string;
   /** Opacity a cell reaches when fully filled (0–1). */
   fillOpacity?: number;
@@ -66,7 +66,7 @@ const config = {
 
 <div
   class:list={["grid-background", { fixed }, className]}
-  style={`--grid-line-color: ${lineColor}; --grid-fill-color: ${fillColor ?? lineColor};`}
+  style={`--grid-line-color: ${lineColor}; --grid-fill-color: ${fillColor ?? "var(--grid-fill)"};`}
   data-config={JSON.stringify(config)}
   aria-hidden="true"
 >
@@ -301,6 +301,7 @@ const config = {
 <style>
   .grid-background {
     --grid-line: #eee;
+    --grid-fill: #d8d8d8;
     position: absolute;
     inset: 0;
     z-index: 0;
@@ -315,6 +316,7 @@ const config = {
   @media (prefers-color-scheme: dark) {
     .grid-background {
       --grid-line: #262b31;
+      --grid-fill: #343b44;
     }
   }
 

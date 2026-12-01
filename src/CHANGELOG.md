@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Blog: Enters Earlier on Desktop, With the Resume Sheet Half Way Up
+
+**Severity:** Low  
+**Timestamp:** 2026-12-01T00:45:00Z  
+**Heading:** Interaction
+
+**Description:**  
+On desktop (wider than 700px), the home page blog now starts rising into the viewport once the resume sheet's bottom is half way up the viewport, matching the sheet's own earlier entry, instead of a full viewport after the sheet has left. The space the resume section keeps below the sheet, while the "résumé" rows drift off, is half a viewport there instead of a full one. Mobile and reduced motion are unchanged, and `/#resume` and `/#blog` still land where they did (#308).
+
 ## Resume: Sheet Enters Earlier on Desktop
 
 **Severity:** Low  

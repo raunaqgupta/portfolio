@@ -11,7 +11,9 @@
 // bends with the grid as it arrives and leaves (a BowlCard); the strings
 // behind it stay flat. Once the
 // sheet's bottom comes into view, the rows stop wrapping: each keeps the words
-// it has on screen and drifts on until its last word leaves at the left.
+// it has on screen and drifts on until its last word leaves at the left. The
+// blog follows a viewport after the sheet (on desktop, half a viewport: it
+// starts to enter with the sheet's bottom half way up).
 //
 // With reduced motion, or without JavaScript, the rows sit still and fill the
 // viewport from the start; without JavaScript the sheet is also opaque.
@@ -229,6 +231,15 @@ const REPEAT = 16;
     .resume-fill.is-enhanced {
       padding-bottom: 100vh;
       padding-bottom: 100dvh;
+    }
+
+    /* On desktop, half that: the blog starts to enter once the sheet's
+       bottom is half way up the viewport. */
+    @media only screen and (min-width: 701px) {
+      .resume-fill.is-enhanced {
+        padding-bottom: 50vh;
+        padding-bottom: 50dvh;
+      }
     }
   }
 

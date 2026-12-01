@@ -4,14 +4,14 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
-## Articles: Figma Header and Footer
+## Articles and Portfolio Pages: Figma Header and Footer
 
 **Severity:** Low  
-**Timestamp:** 2026-12-01T07:00:00Z  
+**Timestamp:** 2026-12-01T07:15:00Z  
 **Heading:** Design
 
 **Description:**  
-Blog post pages (and internal posts) take the header and footer from the Figma article page (node 84:324): the 64px "Raunaq Gupta" ring artwork, linking home, sits centred at the top in place of the header and nav, 64px from the top of the page and from the content; the footer is centred and shows only the copyright (`<Footer minimal />`), 64px below the content. The article itself (column, type, date, title and body) and the home page's article modal are unchanged. `Prose`'s missing closing brace is also fixed (#309).
+Blog post pages (and internal posts) and individual portfolio pages (`/portfolio/<slug>`) take the header and footer from the Figma article page (node 84:324): the 64px "Raunaq Gupta" ring artwork, linking home, sits centred at the top in place of the header and nav, 64px from the top of the page and from the content; the footer is centred and shows only the copyright (`<Footer minimal />`), 64px below the content. Under 700px these gaps are 48px. The artwork header is a shared `ArtworkHeader` component; `WideLayout` gets an opt-in `articleChrome` prop (off by default) that portfolio pages turn on, so `/collection/<slug>`, `/internal` and `/audio-samples` are unchanged. The pages' content (column, Hero, type, date, title and body) and the home page's article modal are unchanged. `Prose`'s missing closing brace is also fixed (#309).
 
 ## Blog: Enters Earlier on Desktop, With the Resume Sheet Half Way Up
 

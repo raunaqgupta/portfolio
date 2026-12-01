@@ -38,7 +38,7 @@ import Footer from "@components/footer.astro";
 import Heading from "@components/Heading.astro";
 import PostDetails from "@components/PostDetails.astro";
 import Modal from "@components/modal.astro";
-import artwork from "@assets/artwork/raunaq-gupta.png";
+import ArtworkHeader from "@components/artworkHeader.astro";
 import { formatDate } from "@src/utils";
 ---
 
@@ -55,16 +55,7 @@ import { formatDate } from "@src/utils";
   frontmatter={frontmatter}
 >
   <body>
-    <header>
-      <a class="home no-decoration no-hover" href="/">
-        <img
-          src={artwork.src}
-          width="64"
-          height="64"
-          alt="Raunaq Gupta, home"
-        />
-      </a>
-    </header>
+    <ArtworkHeader />
     <main>
       <Modal />
       <PostDetails>
@@ -96,32 +87,6 @@ import { formatDate } from "@src/utils";
     padding: 64px 4em;
   }
 
-  /* The Figma article page (node 84:324): the 64px ring artwork, centred,
-     64px from the top of the page and 64px above the content. main keeps
-     its own var(--space-4) top padding, so the header makes up the rest. */
-  header {
-    display: flex;
-    justify-content: center;
-    margin-bottom: calc(64px - var(--space-4));
-  }
-
-  .home {
-    display: block;
-    border-radius: 50%;
-  }
-
-  .home img {
-    display: block;
-    width: 64px;
-    height: 64px;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .home img {
-      filter: invert(1);
-    }
-  }
-
   main {
     flex: 1;
     box-sizing: border-box;
@@ -141,10 +106,6 @@ import { formatDate } from "@src/utils";
     body {
       min-width: unset;
       padding: 48px 1.5em;
-    }
-
-    header {
-      margin-bottom: calc(48px - var(--space-4));
     }
 
     main {

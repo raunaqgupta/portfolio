@@ -1,0 +1,46 @@
+---
+// The Figma article page header (node 84:324): the 64px "Raunaq Gupta" ring
+// artwork, centred, linking home. Used by NarrowLayout and, opt-in, by
+// WideLayout (portfolio pages). The page's body supplies the 64px (48px under
+// 700px) above it; the layout's main keeps its own var(--space-4) top
+// padding, so the header's margin makes up the rest of the 64px (48px) gap
+// to the content.
+import artwork from "@assets/artwork/raunaq-gupta.png";
+---
+
+<header>
+  <a class="home no-decoration no-hover" href="/">
+    <img src={artwork.src} width="64" height="64" alt="Raunaq Gupta, home" />
+  </a>
+</header>
+
+<style>
+  header {
+    display: flex;
+    justify-content: center;
+    margin-bottom: calc(64px - var(--space-4));
+  }
+
+  .home {
+    display: block;
+    border-radius: 50%;
+  }
+
+  .home img {
+    display: block;
+    width: 64px;
+    height: 64px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .home img {
+      filter: invert(1);
+    }
+  }
+
+  @media only screen and (max-width: 700px) {
+    header {
+      margin-bottom: calc(48px - var(--space-4));
+    }
+  }
+</style>

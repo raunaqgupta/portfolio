@@ -4,6 +4,24 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Blog: Enters Earlier on Desktop, With the Resume Sheet Half Way Up
+
+**Severity:** Low  
+**Timestamp:** 2026-12-01T00:45:00Z  
+**Heading:** Interaction
+
+**Description:**  
+On desktop (wider than 700px), the home page blog now starts rising into the viewport once the resume sheet's bottom is half way up the viewport, matching the sheet's own earlier entry, instead of a full viewport after the sheet has left. The space the resume section keeps below the sheet, while the "résumé" rows drift off, is half a viewport there instead of a full one. Mobile and reduced motion are unchanged, and `/#resume` and `/#blog` still land where they did (#308).
+
+## Resume: Sheet Enters Earlier on Desktop
+
+**Severity:** Low  
+**Timestamp:** 2026-11-30T23:30:00Z  
+**Heading:** Interaction
+
+**Description:**  
+On desktop (wider than 700px), the home page resume sheet now starts rising into the viewport once the showcase before it is half way up the viewport, the same point the "résumé" rows set off, instead of only once the showcase has fully left. The empty lead above the sheet is half a viewport tall there instead of a full one, and the section's scroll margin follows it, so `/#resume` still lands on the sheet at its stop. Mobile is unchanged (#306).
+
 ## Showcase: Swipe Sideways Between Cards on Touch Screens
 
 **Severity:** Low  

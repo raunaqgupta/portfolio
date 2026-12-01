@@ -54,11 +54,11 @@ export default defineConfig({
     {
       // Card titles and wordmarks on the home page; italic for the resume
       // section's repeating rows, regular for its sheet's header, and thin
-      // for the blog section's dates.
+      // for the blog section's dates; bold for strong text in articles.
       provider: fontProviders.google(),
       name: "Inter",
       cssVariable: "--font-inter",
-      weights: [100, 400, 900],
+      weights: [100, 400, 700, 900],
       styles: ["normal", "italic"],
     },
   ],

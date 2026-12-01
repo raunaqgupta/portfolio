@@ -1,31 +1,38 @@
 ---
+// `minimal` is the Figma article page's footer (node 84:324): just the
+// copyright, centred, with no rule above it.
+const { minimal = false } = Astro.props;
 const initialYear = new Date().getFullYear();
 import GitHubIcon from "../assets/icons/github.svg";
 import SubstackIcon from "../assets/icons/substack.svg";
 ---
 
-<footer>
+<footer class:list={{ minimal }}>
   <small>© <span id="year">{initialYear}</span> Raunaq Gupta</small>
-  <div class="links">
-    <a
-      href="https://raunaqgupta.substack.com"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="Substack"
-      class="no-decoration no-hover"
-    >
-      <SubstackIcon />
-    </a>
-    <a
-      href="https://github.com/raunaqgupta"
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label="GitHub"
-      class="no-decoration no-hover"
-    >
-      <GitHubIcon />
-    </a>
-  </div>
+  {
+    !minimal && (
+      <div class="links">
+        <a
+          href="https://raunaqgupta.substack.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Substack"
+          class="no-decoration no-hover"
+        >
+          <SubstackIcon />
+        </a>
+        <a
+          href="https://github.com/raunaqgupta"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="GitHub"
+          class="no-decoration no-hover"
+        >
+          <GitHubIcon />
+        </a>
+      </div>
+    )
+  }
 </footer>
 
 <script type="module">
@@ -55,6 +62,19 @@ import SubstackIcon from "../assets/icons/substack.svg";
 
   footer a:after {
     content: none;
+  }
+
+  footer.minimal {
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+    border-top: 0;
+    font-size: 0.9333rem;
+    line-height: 28px;
+  }
+
+  footer.minimal small {
+    font-size: inherit;
   }
 
   .links {

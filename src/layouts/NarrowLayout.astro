@@ -35,9 +35,11 @@ const title = Astro.props.title || frontmatter?.title || "Untitled";
 
 import BaseLayout from "../layouts/baseLayout.astro";
 import Footer from "@components/footer.astro";
-import Article from "@components/Article.astro";
+import Heading from "@components/Heading.astro";
+import PostDetails from "@components/PostDetails.astro";
 import Modal from "@components/modal.astro";
 import artwork from "@assets/artwork/raunaq-gupta.png";
+import { formatDate } from "@src/utils";
 ---
 
 <BaseLayout
@@ -65,38 +67,42 @@ import artwork from "@assets/artwork/raunaq-gupta.png";
     </header>
     <main>
       <Modal />
-      <Article title={title} date={frontmatter?.date} actions={actions}>
-        <slot />
-      </Article>
+      <PostDetails>
+        <div class="date">
+          {formatDate(frontmatter.date)}
+        </div>
+      </PostDetails>
+      <Heading title={title} actions={actions} />
+      <slot />
     </main>
     <Footer minimal />
   </body>
 </BaseLayout>
 
 <style>
-  /* The Figma article page (node 84:324): the logo, the article and the
-     footer stacked in one centred column, 64px apart and 64px from the top
-     and bottom of the page. */
   body {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    gap: 64px;
     background-color: var(--color-bg);
     color: var(--color-body-primary);
-    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial,
-      sans-serif;
+    font-family: sans-serif;
+    font-size: 1.12em;
     line-height: 28px;
-    margin: 0;
+    margin: 0 auto;
+    max-width: 120ch;
     min-height: 100vh;
     min-height: 100dvh;
     padding: 64px 4em;
   }
 
+  /* The Figma article page (node 84:324): the 64px ring artwork, centred,
+     64px from the top of the page and 64px above the content. main keeps
+     its own var(--space-4) top padding, so the header makes up the rest. */
   header {
     display: flex;
     justify-content: center;
+    margin-bottom: calc(64px - var(--space-4));
   }
 
   .home {
@@ -119,14 +125,30 @@ import artwork from "@assets/artwork/raunaq-gupta.png";
   main {
     flex: 1;
     box-sizing: border-box;
+    margin: 0 auto;
+    max-width: 800px;
+    padding: var(--space-4) 4em 0;
     width: 100%;
-    max-width: 41rem;
+  }
+
+  @media only screen and (max-width: 1024px) {
+    body {
+      padding: 64px 4em;
+    }
   }
 
   @media only screen and (max-width: 700px) {
     body {
-      gap: 48px;
+      min-width: unset;
       padding: 48px 1.5em;
+    }
+
+    header {
+      margin-bottom: calc(48px - var(--space-4));
+    }
+
+    main {
+      padding-inline: 0;
     }
   }
 </style>

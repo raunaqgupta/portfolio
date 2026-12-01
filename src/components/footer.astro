@@ -1,6 +1,6 @@
 ---
 // `minimal` is the Figma article page's footer (node 84:324): just the
-// copyright, centred, with no rule above it.
+// copyright, centred, with no rule above it, 64px below the content.
 const { minimal = false } = Astro.props;
 const initialYear = new Date().getFullYear();
 import GitHubIcon from "../assets/icons/github.svg";
@@ -67,7 +67,7 @@ import SubstackIcon from "../assets/icons/substack.svg";
   footer.minimal {
     justify-content: center;
     padding: 0;
-    margin: 0;
+    margin: 64px 0 0;
     border-top: 0;
     font-size: 0.9333rem;
     line-height: 28px;
@@ -75,6 +75,12 @@ import SubstackIcon from "../assets/icons/substack.svg";
 
   footer.minimal small {
     font-size: inherit;
+  }
+
+  @media only screen and (max-width: 700px) {
+    footer.minimal {
+      margin-top: 48px;
+    }
   }
 
   .links {

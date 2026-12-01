@@ -4,14 +4,14 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
-## Articles: Match the Figma Article Page
+## Articles: Figma Header and Footer
 
 **Severity:** Low  
 **Timestamp:** 2026-12-01T07:00:00Z  
 **Heading:** Design
 
 **Description:**  
-Blog post pages (and internal posts) follow the Figma article page (node 84:324): the 64px "Raunaq Gupta" ring artwork, linking home, sits centred at the top in place of the header and nav; the date, title and post sit in a 656px Inter column, 64px apart from the artwork and from a centred, copyright-only footer. A new `Article` component holds the date, title and body, and the home page's article modal uses it for blog posts too, so both read the same. Inter's 700 weight is now loaded for bold text, and `Prose`'s missing closing brace is fixed (#309).
+Blog post pages (and internal posts) take the header and footer from the Figma article page (node 84:324): the 64px "Raunaq Gupta" ring artwork, linking home, sits centred at the top in place of the header and nav, 64px from the top of the page and from the content; the footer is centred and shows only the copyright (`<Footer minimal />`), 64px below the content. The article itself (column, type, date, title and body) and the home page's article modal are unchanged. `Prose`'s missing closing brace is also fixed (#309).
 
 ## Blog: Enters Earlier on Desktop, With the Resume Sheet Half Way Up
 

@@ -8,7 +8,7 @@ import { getCollection, render } from "astro:content";
 import Button from "@components/button.astro";
 import Heading from "@components/Heading.astro";
 import Hero from "@components/hero.astro";
-import Article from "@components/Article.astro";
+import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Ulmdx from "@components/ul.mdx.astro";
@@ -16,6 +16,7 @@ import Codemdx from "@components/Code.mdx.astro";
 import Cross from "@icons/cross.svg";
 import { getBlogPosts } from "../blogPosts";
 import { ROUTES, SITE_NAME } from "../constants";
+import { formatDate } from "../utils";
 
 const projectEntries = await getCollection("articles", ({ data }) => {
   return data.published !== false && data.category === "portfolio";
@@ -60,19 +61,22 @@ const posts = await Promise.all(
 }
 
 {
-  /* The same Article as /blog/[slug]'s NarrowLayout: the date, the title,
-     the post. */
+  /* Mirrors /blog/[slug]'s NarrowLayout: the date, the title, the post. */
   posts.map(({ href, title, date, Content }) => (
     <template
       data-article={href}
       data-title={title}
       data-document-title={`${SITE_NAME} / ${title}`}
     >
-      <Article title={title} date={date}>
+      <article class="post">
+        <PostDetails>
+          <time datetime={date.toISOString()}>{formatDate(date)}</time>
+        </PostDetails>
+        <Heading title={title} />
         <Prose>
           <Content components={{ img: Imgmdx, pre: Codemdx }} />
         </Prose>
-      </Article>
+      </article>
     </template>
   ))
 }
@@ -257,6 +261,12 @@ const posts = await Promise.all(
     max-width: 120ch;
     margin: 0 auto;
     padding: var(--space-4) 4em;
+  }
+
+  /* Blog posts sit in NarrowLayout's narrower column. */
+  .post {
+    max-width: 800px;
+    margin: 0 auto;
   }
 
   .bar {

@@ -89,6 +89,7 @@ const description =
     const reset = () => {
       card.style.setProperty("--rx", "0deg");
       card.style.setProperty("--ry", "0deg");
+      card.classList.remove("is-tilting");
     };
 
     card.addEventListener("mouseenter", () => {
@@ -109,6 +110,11 @@ const description =
       // The pen's formula: 3deg at the edges.
       card.style.setProperty("--ry", `${x / (halfWidth / 3)}deg`);
       card.style.setProperty("--rx", `${-y / (halfHeight / 3)}deg`);
+      // The cursor's position across the card, for the background's
+      // spotlight (see the styles): 0% to 100% from the top-left corner.
+      card.style.setProperty("--mx", `${50 + (x / box.width) * 100}%`);
+      card.style.setProperty("--my", `${50 + (y / box.height) * 100}%`);
+      card.classList.add("is-tilting");
     });
 
     // mouseleave, unlike the pen's mouseout, doesn't fire when the cursor
@@ -193,7 +199,10 @@ const description =
     padding: 64px;
     border: 1px solid var(--color-heading);
     border-radius: 0;
+    /* Half see-through, so the grid background shows through. */
+    background-color: rgba(255, 255, 255, 0.5);
     box-shadow: none;
+    filter: none;
   }
 
   /* The hover tilt (see the script). The angles and perspective are set
@@ -205,20 +214,47 @@ const description =
       --rx: 0deg;
       --ry: 0deg;
       transform: perspective(var(--p)) rotateY(var(--ry)) rotateX(var(--rx));
-      transition:
-        transform 0.25s ease,
-        box-shadow 0.25s ease;
-      box-shadow: 0 0 0 0 var(--color-heading);
-    }
-
-    .tilt:hover {
-      box-shadow: 0 0 2px 0 var(--color-heading);
+      transition: transform 0.25s ease;
     }
 
     /* Pressed in while clicked, but not while the ring is being dragged:
        pressing the canvas makes the card :active too. */
     .tilt:active:not(:has(canvas:active)) {
       transform: scale(0.98);
+    }
+  }
+
+  /* While tilting, the background turns more opaque round the cursor: a
+     spotlight from full white under the pointer, falling back to the card's
+     0.5 white within 240px. It's a layer behind the content (isolation keeps
+     it above the card's own background), so it can fade in and out; the
+     card's background stays the uniform 0.5 white underneath. No shadows,
+     at rest or while tilting. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .tilt {
+      --mx: 50%;
+      --my: 50%;
+      position: relative;
+      isolation: isolate;
+    }
+
+    .tilt::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: radial-gradient(
+        circle 240px at var(--mx) var(--my),
+        rgba(255, 255, 255, 1),
+        rgba(255, 255, 255, 0)
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .tilt.is-tilting::before {
+      opacity: 1;
     }
   }
 

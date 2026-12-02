@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Background Pattern Exported as a LinkedIn Banner PNG
+
+**Severity:** Low  
+**Timestamp:** 2026-12-02T19:50:00Z  
+**Heading:** Assets
+
+**Description:**  
+The home page's grid background (`GridBackground`, with the cell size, fill and bowl warp set in `src/pages/index.astro`) is exported to PNGs at LinkedIn banner size in `exports/background-pattern/`: light and dark, at 1584×396 and 3168×792. `scripts/render-background-pattern.mjs` regenerates them by screenshotting the built site's canvas in headless Chromium (`npm run build`, then `node scripts/render-background-pattern.mjs`). The site itself is unchanged (#311).
+
 ## Articles and Portfolio Pages: Figma Header and Footer
 
 **Severity:** Low  

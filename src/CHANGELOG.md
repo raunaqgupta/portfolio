@@ -15,6 +15,15 @@ Prototype for #264. The home page intro card no longer gets #262's `matrix3d`; i
 
 ---
 
+## Resume: "résumé" Rows Fixed to the Viewport
+
+**Severity:** Low  
+**Timestamp:** 2026-12-03T18:20:00Z  
+**Heading:** Bug Fix
+
+**Description:**  
+During the scroll from the portfolio showcase to the resume, the outlined "résumé" rows behind the resume sheet started at the resume section's top, about half way down the viewport, because their backdrop was sticky inside the section. With script, the backdrop is now fixed to the viewport, like the grid background, and sits behind the page's content, so the rows fill the viewport from its top as they slide in. Script clips the backdrop below the section's end so it doesn't show behind the blog, and, with reduced motion, above the section's top too, as before. The rows' sizes, timing and drift are unchanged, and without JavaScript the backdrop stays sticky (#315).
+
 ## Articles and Portfolio Pages: Figma Header and Footer
 
 **Severity:** Low  

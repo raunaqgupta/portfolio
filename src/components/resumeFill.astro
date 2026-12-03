@@ -1,10 +1,12 @@
 ---
 // The resume, on the home page after the showcase. The section pins a
-// backdrop to the viewport, empty at first. Once the showcase is half way up
-// the viewport, rows of outlined "résumé" strings in a range of sizes slide
-// in from the right edge as the page scrolls, each row a little after the one
-// above it and the larger rows faster, and keep drifting right to left until
-// they fill the viewport edge to edge. The resume sheet scrolls up from the
+// backdrop to the viewport, empty at first: like the grid background, it's
+// fixed to the viewport rather than to the section, so the rows cover the
+// whole viewport even while the section's top is still on screen. Once the
+// showcase is half way up the viewport, rows of outlined "résumé" strings in
+// a range of sizes slide in from the right edge as the page scrolls, each row
+// a little after the one above it and the larger rows faster, and keep
+// drifting right to left until they fill the viewport edge to edge. The resume sheet scrolls up from the
 // bottom over the strings once the backdrop pins (on desktop, earlier: as
 // the rows set off, with the showcase half way up), translucent at first and
 // fully opaque once its top reaches the middle of the viewport. The sheet
@@ -91,6 +93,7 @@ const REPEAT = 16;
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
 
   function init(section: HTMLElement) {
+    const backdrop = section.querySelector<HTMLElement>(".resume-fill-backdrop")!;
     const rowsBox = section.querySelector<HTMLElement>(".resume-fill-rows")!;
     const rows = [...section.querySelectorAll<HTMLElement>(".resume-fill-row")];
     const sheet = section.querySelector<HTMLElement>(".resume-sheet")!;
@@ -131,6 +134,16 @@ const REPEAT = 16;
       // How far the page has scrolled since the sheet's bottom came into view.
       const over = Math.max(0, vh - sheetBox.bottom);
       const animate = motion.matches;
+
+      // The backdrop is fixed to the viewport. Hide it below the section's
+      // end, so it doesn't show behind the blog that follows. Moving rows
+      // only slide in once the section's top is half way up, and then cover
+      // the viewport from its top; still rows fill it from the start, so
+      // they're also hidden above the section's top.
+      const above = animate ? 0 : clamp(rect.top, 0, vh);
+      const below = clamp(vh - rect.bottom, 0, vh);
+      backdrop.style.clipPath =
+        above || below ? `inset(${above}px 0 ${below}px 0)` : "";
 
       // Every row starts just past the right edge, so nothing shows until the
       // page scrolls. The top row sets off first and each row below follows a
@@ -253,6 +266,18 @@ const REPEAT = 16;
     margin-bottom: -100vh;
     margin-bottom: -100dvh;
     pointer-events: none;
+  }
+
+  /* With script, fixed to the viewport like the grid background, so the rows
+     fill it from the top while the showcase is still leaving; script hides
+     whatever falls outside the section. Behind the page's content, as the
+     grid is. */
+  .resume-fill.is-enhanced .resume-fill-backdrop {
+    position: fixed;
+    left: 0;
+    right: 0;
+    z-index: -1;
+    margin-bottom: 0;
   }
 
   .resume-fill-rows {

@@ -4,6 +4,17 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Home Intro Card: Content Curves With the Grid in WebGL (Prototype)
+
+**Severity:** Low  
+**Timestamp:** 2026-12-03T18:45:00Z  
+**Heading:** Interaction
+
+**Description:**  
+Prototype for #264. The home page intro card no longer gets #262's `matrix3d`; it's plain, flat HTML at rest. Once it has scrolled 2px from rest, it's swapped for a WebGL copy whose content curves with the grid's bowl warp: an image of the card captured ahead of time with `html-to-image` (SVG foreignObject, Cal Sans embedded, at 2× or the device pixel ratio if higher) on a mesh of ~40px cells moved by `bowlScale` from `bowl.ts`. The bend is the grid's displacement minus its displacement at the threshold, eased in over 16px, so the swap shows no jump either way. While the copy shows, the HTML stays in the DOM at `opacity: 0` with pointer events off. The Zdog logo ring is left out of the capture and its canvas is uploaded every frame to a second texture composited in the shader, so it keeps animating. One fixed canvas, between the grid and the page, draws every WebGL card (`BowlCard`'s new `gl` prop, `src/components/bowlGL.ts`). Captures run after load and fonts, on card resize and colour scheme change, and only once scrolling has stopped for 200ms. With reduced motion, or if WebGL or the capture fails, the card stays plain HTML and no WebGL context is created. The other bowl cards keep #262's corner warp.
+
+---
+
 ## Articles and Portfolio Pages: Figma Header and Footer
 
 **Severity:** Low  

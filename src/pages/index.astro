@@ -10,7 +10,8 @@ import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { SITE_URL } from "../constants";
 
-// The grid's warp; the cards bend with it as they scroll.
+// The grid's warp; the cards bend with it as they scroll. The intro card's
+// content curves with it in WebGL (BowlCard's `gl`).
 const CURVE = 0.5;
 
 const PRONUNCIATION_URL =
@@ -30,9 +31,9 @@ const description =
       curve={CURVE}
     />
     <main>
-      <BowlCard curve={CURVE} class="card intro" id="home">
+      <BowlCard curve={CURVE} gl class="card intro" id="home">
         <div class="intro-inner">
-          <div class="row tilt">
+          <div class="row tilt" data-bowl-gl-target>
             <div class="artwork">
               <LogoRing />
             </div>

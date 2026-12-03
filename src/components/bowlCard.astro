@@ -10,18 +10,30 @@
 // arrives or leaves, it warps like a viewport-tall card lined up with the
 // edge that's in view, and everything past that card's far edge is clipped:
 // it's off screen, and a perspective warp stretched that far would distort it.
+//
+// With `gl`, the card is never transformed. It stays flat HTML near rest and
+// is swapped for a WebGL copy whose content curves with the grid as it
+// scrolls away (bowlGL.ts). The copy is of the element marked
+// `data-bowl-gl-target` inside the card, or of the whole card.
 import type { HTMLAttributes } from "astro/types";
 
 interface Props extends HTMLAttributes<"section"> {
   /** The grid background's curve; 0 keeps the card flat. */
   curve?: number;
+  /** Curve the content in WebGL instead of transforming the card. */
+  gl?: boolean;
   class?: string;
 }
 
-const { curve = 0.5, class: className, ...attrs } = Astro.props;
+const { curve = 0.5, gl = false, class: className, ...attrs } = Astro.props;
 ---
 
-<section class:list={["bowl-card", className]} data-curve={curve} {...attrs}>
+<section
+  class:list={["bowl-card", className]}
+  data-curve={curve}
+  data-gl={gl ? "" : undefined}
+  {...attrs}
+>
   <div class="bowl-card-surface">
     <slot />
   </div>
@@ -29,6 +41,7 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
 
 <script>
   import { bowlScale } from "./bowl";
+  import { mountBowlGL } from "./bowlGL";
 
   type Point = [number, number];
 
@@ -59,7 +72,10 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
   }
 
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-  const cards = [...document.querySelectorAll<HTMLElement>(".bowl-card")];
+  const all = [...document.querySelectorAll<HTMLElement>(".bowl-card")];
+  // WebGL cards stay flat here; bowlGL.ts curves their copies.
+  const cards = all.filter((card) => !("gl" in card.dataset));
+  mountBowlGL(all.filter((card) => "gl" in card.dataset));
   let frame = 0;
 
   function update() {
@@ -143,6 +159,10 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
     flex-direction: column;
     transform-origin: 0 0;
     will-change: transform;
+  }
+
+  .bowl-card[data-gl] > .bowl-card-surface {
+    will-change: auto;
   }
 
   @media (prefers-reduced-motion: reduce) {

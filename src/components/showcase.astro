@@ -9,6 +9,10 @@
 //
 // Without JavaScript the row is a plain horizontal scroller.
 //
+// On mobile (700px and narrower) none of that applies: the cards stack in a
+// single column and are browsed with ordinary vertical page scrolling, each
+// organisation's name heading its first card.
+//
 // The cards come from "collection" articles (collections), or are given
 // directly (groups), e.g. side projects linking out to other sites.
 import { getEntry } from "astro:content";
@@ -67,7 +71,7 @@ const fromCollections: ShowcaseGroup[] = await Promise.all(
 const groups = [...fromCollections, ...given];
 
 const slides = groups.flatMap((group, g) =>
-  group.items.map((item) => ({ group: g, name: group.name, item })),
+  group.items.map((item, i) => ({ group: g, name: group.name, item, first: i === 0 })),
 );
 ---
 
@@ -84,8 +88,13 @@ const slides = groups.flatMap((group, g) =>
         }
         <ol class="track">
           {
-            slides.map(({ group, name, item }) => (
+            slides.map(({ group, name, item, first }) => (
               <li class="slide" data-group={group}>
+                {first && (
+                  <p class="slide-wordmark" aria-hidden="true">
+                    {name}
+                  </p>
+                )}
                 <a
                   class="slide-link"
                   href={item.href}
@@ -147,13 +156,35 @@ const slides = groups.flatMap((group, g) =>
     for (const mark of wordmarks) mark.style.fontSize = `${size}px`;
   }
 
+  // At this width and narrower the cards stack in a column and the page
+  // scrolls through them as usual: no pinning, no sideways row. Matches the
+  // stylesheet's mobile breakpoint.
+  const mobile = window.matchMedia("only screen and (max-width: 700px)");
+
   function init(section: HTMLElement) {
     const slides = [...section.querySelectorAll<HTMLElement>(".slide")];
     const wordmarks = [...section.querySelectorAll<HTMLElement>(".wordmark")];
     const stage = section.querySelector<HTMLElement>(".showcase-stage")!;
     const count = slides.length;
-    section.classList.add("is-enhanced");
     let frame = 0;
+
+    const enhanced = () => section.classList.contains("is-enhanced");
+
+    // The pinned row everywhere but mobile; there, the plain stacked cards,
+    // without anything the row set on them.
+    function setMode() {
+      const on = !mobile.matches;
+      if (on === enhanced()) return;
+      section.classList.toggle("is-enhanced", on);
+      if (on) return;
+      slides.forEach((slide) => {
+        slide.style.removeProperty("transform");
+        slide.style.removeProperty("--slide-opacity");
+        slide.style.removeProperty("--title-opacity");
+        slide.classList.remove("is-current");
+        slide.querySelector(".slide-link")?.removeAttribute("aria-label");
+      });
+    }
 
     // How far through the row the scroll is: 0 is the first card centred,
     // count - 1 the last.
@@ -166,6 +197,7 @@ const slides = groups.flatMap((group, g) =>
 
     function update() {
       frame = 0;
+      if (!enhanced()) return;
       const p = progress();
       const width = slides[0]?.offsetWidth ?? 0;
       // Centre to centre, from a full-size card to a shrunk neighbour.
@@ -211,13 +243,15 @@ const slides = groups.flatMap((group, g) =>
 
     slides.forEach((slide, i) => {
       // Tabbing to a card centres it.
-      slide.addEventListener("focusin", () => show(i));
+      slide.addEventListener("focusin", () => {
+        if (enhanced()) show(i);
+      });
 
       // Clicking an off-centre card, or pressing Enter or Space on it,
       // centres it instead of opening it; once centred it opens as usual.
       // A swipe or drag scrolls the page and never fires a click.
       const activate = (event: Event) => {
-        if (slide.classList.contains("is-current")) return;
+        if (!enhanced() || slide.classList.contains("is-current")) return;
         event.preventDefault();
         const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
         show(i, reduce ? "instant" : "smooth");
@@ -225,7 +259,7 @@ const slides = groups.flatMap((group, g) =>
       // Pressing an off-centre card mustn't focus it, or the focus handler
       // above would jump it to the centre before the click arrives.
       slide.addEventListener("mousedown", (event) => {
-        if (!slide.classList.contains("is-current")) event.preventDefault();
+        if (enhanced() && !slide.classList.contains("is-current")) event.preventDefault();
       });
       // Enter on a link fires a click.
       slide.addEventListener("click", activate);
@@ -260,7 +294,7 @@ const slides = groups.flatMap((group, g) =>
     pin.addEventListener(
       "touchstart",
       (event) => {
-        if (event.touches.length !== 1 || count < 2 || !pinned()) {
+        if (event.touches.length !== 1 || count < 2 || !enhanced() || !pinned()) {
           touch = null;
           return;
         }
@@ -328,6 +362,13 @@ const slides = groups.flatMap((group, g) =>
       },
       { passive: true },
     );
+
+    mobile.addEventListener("change", () => {
+      setMode();
+      sizeWordmarks();
+      schedule();
+    });
+    setMode();
 
     window.addEventListener("scroll", schedule, { passive: true });
     new ResizeObserver(() => {
@@ -574,16 +615,78 @@ const slides = groups.flatMap((group, g) =>
     cursor: pointer;
   }
 
+  /* Only shown on mobile, heading each organisation's first card. */
+  .slide-wordmark {
+    display: none;
+  }
+
+  /* Mobile: the cards stack in one full-width column and the page scrolls
+     through them as usual. Nothing is pinned, and there's no sideways row
+     (script leaves the section unenhanced at this width). */
   @media only screen and (max-width: 700px) {
-    .showcase {
-      --card-w: min(84vw, 96vh);
+    .showcase-pin {
+      position: static;
+      height: auto;
+    }
+
+    .showcase-stage {
+      --wordmark-margin: 24px;
+    }
+
+    /* The organisation is named above its first card instead. */
+    .wordmark {
+      display: none;
+    }
+
+    .showcase .track,
+    .showcase:not(.is-enhanced) .track {
+      position: static;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 48px;
+      padding: 48px var(--wordmark-margin);
+      overflow: visible;
+      scroll-snap-type: none;
+    }
+
+    .showcase .slide,
+    .showcase:not(.is-enhanced) .slide {
+      position: static;
+      width: 100%;
+      height: auto;
+      min-width: 0;
+      scroll-snap-align: none;
+    }
+
+    .slide-wordmark {
+      display: block;
+      margin: 0 0 24px;
+      font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+      /* Large, but a long name still fits on a phone. */
+      font-size: clamp(32px, 11vw, 64px);
+      font-weight: 900;
+      line-height: 0.73;
+      text-transform: uppercase;
+      overflow-wrap: anywhere;
+      color: transparent;
+      -webkit-text-stroke: 1px var(--color-heading);
+    }
+
+    .slide-link {
+      height: auto;
     }
 
     .slide-title {
+      position: static;
+      margin: 0 0 12px;
       font-size: 18px;
+      text-align: left;
     }
 
     .slide-frame {
+      height: auto;
+      aspect-ratio: 769 / 577;
       padding: 12px;
     }
   }

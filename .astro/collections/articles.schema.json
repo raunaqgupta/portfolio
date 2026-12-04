@@ -15,6 +15,7 @@
         "recipe",
         "poem",
         "post",
+        "micro",
         "audio",
         "portfolio",
         "collection"
@@ -34,6 +35,9 @@
     },
     "collection": {
       "anyOf": [
+        {
+          "type": "number"
+        },
         {
           "type": "string"
         },
@@ -87,6 +91,9 @@
       "type": "array",
       "items": {
         "anyOf": [
+          {
+            "type": "number"
+          },
           {
             "type": "string"
           },

@@ -1,0 +1,276 @@
+---
+// Side projects, on the home page between the intro and the portfolio: a
+// heading over a centred grid of cards, each linking out to the project in a
+// new tab. The cards share the showcase's look (a 1px outlined frame round a
+// screenshot, with the magenta and cyan offset outlines on hover and focus).
+// The section bends with the grid as it arrives and leaves (a BowlCard).
+import BowlCard from "./bowlCard.astro";
+import ExternalLinkIcon from "@icons/external-link.svg";
+
+interface Project {
+  title: string;
+  description: string;
+  url: string;
+  /** Shown as the card's artwork; under public/. */
+  image: string;
+  /** Domain shown on the card. */
+  domain: string;
+}
+
+interface Props {
+  /** Heading, and the section's accessible name. */
+  title?: string;
+  id?: string;
+  /** The grid background's curve, which the section bends with. */
+  curve?: number;
+}
+
+const { title = "Projects", id, curve } = Astro.props;
+
+// Title, description and image from the live site's meta tags.
+const projects: Project[] = [
+  {
+    title: "Somewhat Magical Jev Ball",
+    description: "What if Jev was a seemingly all-knowing dark-colored sphere?",
+    url: "https://somewhatmagicaljevball.com",
+    image: "/projects/somewhatmagicaljevball.png",
+    domain: "somewhatmagicaljevball.com",
+  },
+];
+
+const headingId = id ? `${id}-title` : undefined;
+---
+
+<BowlCard curve={curve} class="projects-card" id={id} aria-labelledby={headingId}>
+  <div class="projects">
+    <h2 class="projects-title" id={headingId}>{title}</h2>
+    <ul class="projects-list" style={`--count: ${projects.length};`}>
+      {
+        projects.map((project) => (
+          <li class="project">
+            <a
+              class="project-link no-decoration"
+              href={project.url}
+              target="_blank"
+              rel="noopener"
+            >
+              <div class="project-frame">
+                <img
+                  src={project.image}
+                  alt=""
+                  width="1200"
+                  height="630"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div class="project-text">
+                  <h3 class="project-name">{project.title}</h3>
+                  <p class="project-description">{project.description}</p>
+                  <span class="project-domain">
+                    {project.domain}
+                    <ExternalLinkIcon aria-hidden="true" />
+                    <span class="visually-hidden">(opens in a new tab)</span>
+                  </span>
+                </div>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</BowlCard>
+
+<style>
+  .projects {
+    flex: 1;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 120px 64px 64px;
+  }
+
+  /* As the showcase's card titles. */
+  .projects-title {
+    margin: 0;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 24px;
+    font-weight: 900;
+    line-height: 1.2;
+    text-align: center;
+    color: var(--color-body-primary);
+  }
+
+  /* One column per card, up to three, each at most the showcase card's
+     width; the row is centred. */
+  .projects-list {
+    display: grid;
+    grid-template-columns: repeat(min(var(--count), 3), minmax(0, 480px));
+    justify-content: center;
+    gap: var(--space-4);
+    width: 100%;
+    max-width: 1504px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .project-link,
+  .project-link:hover,
+  .project-link:focus {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    background: none;
+  }
+
+  .project-link:focus-visible {
+    outline: none;
+  }
+
+  /* The showcase's frame: 1px outline, 24px padding, half see-through so
+     the grid shows through, as on the intro card. */
+  .project-frame {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    height: 100%;
+    padding: 24px;
+    border: 1px solid var(--color-heading);
+    background-color: rgba(255, 255, 255, 0.5);
+  }
+
+  /* Hover and keyboard focus: two offset outlines, magenta up-left and cyan
+     down-right, as on the showcase's cards. */
+  .project-frame::before,
+  .project-frame::after {
+    content: "";
+    position: absolute;
+    box-sizing: border-box;
+    pointer-events: none;
+    opacity: 0;
+    transition:
+      opacity 150ms ease-out,
+      transform 150ms ease-out;
+  }
+
+  .project-frame::before {
+    top: -6px;
+    left: -6px;
+    right: -1px;
+    bottom: -1px;
+    border: 1px solid #ff00d4;
+    transform: translate(5px, 5px);
+  }
+
+  .project-frame::after {
+    top: -1px;
+    left: -1px;
+    right: -6px;
+    bottom: -6px;
+    border: 1px solid #00e1ff;
+    transform: translate(-5px, -5px);
+  }
+
+  .project-link:hover .project-frame::before,
+  .project-link:hover .project-frame::after,
+  .project-link:focus-visible .project-frame::before,
+  .project-link:focus-visible .project-frame::after {
+    opacity: 1;
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .project-frame::before,
+    .project-frame::after {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  .project-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1200 / 630;
+    object-fit: cover;
+    background-color: var(--color-bg-1);
+  }
+
+  .project-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+
+  .project-name {
+    margin: 0;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: var(--typography-h4);
+    font-weight: 900;
+    line-height: 1.2;
+    color: var(--color-heading);
+  }
+
+  .project-description {
+    margin: 0;
+    font-size: var(--typography-body);
+    line-height: 1.5;
+    color: var(--color-body-primary);
+  }
+
+  .project-domain {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: var(--space-1);
+    font-size: var(--typography-body-small);
+    color: var(--color-body-secondary);
+  }
+
+  .project-domain :global(svg) {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media only screen and (max-width: 700px) {
+    .projects {
+      padding: 96px 2em 64px;
+      gap: var(--space-3);
+    }
+
+    .projects-list {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+    }
+
+    .project-frame {
+      padding: 12px;
+      gap: var(--space-2);
+    }
+
+    .projects-title {
+      font-size: 18px;
+    }
+  }
+</style>

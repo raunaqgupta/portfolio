@@ -3,6 +3,7 @@ import LogoRing from "@components/logoRing.astro";
 import GridBackground from "@components/gridBackground.astro";
 import BowlCard from "@components/bowlCard.astro";
 import Showcase from "@components/showcase.astro";
+import Projects from "@components/projects.astro";
 import ResumeFill from "@components/resumeFill.astro";
 import BlogTimeline from "@components/blogTimeline.astro";
 import ArticleModal from "@components/articleModal.astro";
@@ -61,6 +62,8 @@ const description =
           </div>
         </div>
       </BowlCard>
+
+      <Projects id="projects" curve={CURVE} />
 
       <Showcase collections={["o11y", "planetscale"]} curve={CURVE} id="portfolio" />
 

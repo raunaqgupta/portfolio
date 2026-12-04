@@ -8,13 +8,35 @@
 // and leaves.
 //
 // Without JavaScript the row is a plain horizontal scroller.
+//
+// The cards come from "collection" articles (collections), or are given
+// directly (groups), e.g. side projects linking out to other sites.
 import { getEntry } from "astro:content";
 import BowlCard from "./bowlCard.astro";
 import { ROUTES } from "../constants";
 
+export interface ShowcaseItem {
+  title: string;
+  href: string;
+  /** The card's artwork. */
+  image: string;
+  /** Read out with the title; not shown. */
+  description?: string;
+  /** Opens in a new tab. */
+  external?: boolean;
+}
+
+export interface ShowcaseGroup {
+  /** Shown as the outlined name at the bottom left. */
+  name: string;
+  items: ShowcaseItem[];
+}
+
 interface Props {
   /** Ids of "collection" articles, in order; each one's caseStudies are shown. */
-  collections: string[];
+  collections?: string[];
+  /** Cards given directly, shown after any from collections. */
+  groups?: ShowcaseGroup[];
   /** The grid background's curve. */
   curve?: number;
   /** Accessible name for the section. */
@@ -22,21 +44,30 @@ interface Props {
   id?: string;
 }
 
-const { collections, curve, label = "Work", id } = Astro.props;
+const { collections = [], groups: given = [], curve, label = "Work", id } = Astro.props;
 
-const groups = await Promise.all(
+const fromCollections: ShowcaseGroup[] = await Promise.all(
   collections.map(async (id) => {
     const entry = await getEntry("articles", id);
     if (!entry) throw new Error(`Showcase: no collection "${id}"`);
     const studies = (
       await Promise.all((entry.data.caseStudies ?? []).map((ref) => getEntry(ref)))
     ).filter((study) => study && study.data.published !== false);
-    return { name: entry.data.organization ?? entry.data.title, studies: studies.map((s) => s!) };
+    return {
+      name: entry.data.organization ?? entry.data.title,
+      items: studies.map((s) => ({
+        title: s!.data.title,
+        href: `${ROUTES.PORTFOLIO}/${s!.id}`,
+        image: s!.data.hero ?? s!.data.thumbnail,
+      })),
+    };
   }),
 );
 
+const groups = [...fromCollections, ...given];
+
 const slides = groups.flatMap((group, g) =>
-  group.studies.map((study) => ({ group: g, name: group.name, study })),
+  group.items.map((item) => ({ group: g, name: group.name, item })),
 );
 ---
 
@@ -53,20 +84,23 @@ const slides = groups.flatMap((group, g) =>
         }
         <ol class="track">
           {
-            slides.map(({ group, name, study }) => (
+            slides.map(({ group, name, item }) => (
               <li class="slide" data-group={group}>
                 <a
                   class="slide-link"
-                  href={`${ROUTES.PORTFOLIO}/${study.id}`}
-                  data-show-label={`Show ${study.data.title}`}
+                  href={item.href}
+                  data-show-label={`Show ${item.title}`}
+                  {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
                 >
                   <h3 class="slide-title">
                     <span class="visually-hidden">{name}: </span>
-                    {study.data.title}
+                    {item.title}
                   </h3>
+                  {item.description && <span class="visually-hidden">{item.description}</span>}
+                  {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
                   <span class="slide-frame">
                     <img
-                      src={study.data.hero ?? study.data.thumbnail}
+                      src={item.image}
                       alt=""
                       loading="lazy"
                       decoding="async"
@@ -92,6 +126,26 @@ const slides = groups.flatMap((group, g) =>
 
   const clamp = (v: number, min: number, max: number) =>
     Math.min(max, Math.max(min, v));
+
+  // All the names on the page share one size, so every showcase's name
+  // matches: the largest at which the longest name fits between the side
+  // margins, up to a share of the viewport's height.
+  function sizeWordmarks() {
+    const stage = document.querySelector<HTMLElement>(".showcase-stage");
+    const wordmarks = [...document.querySelectorAll<HTMLElement>(".showcase .wordmark")];
+    if (!stage || !wordmarks.length) return;
+    const share = parseFloat(getComputedStyle(stage).getPropertyValue("--wordmark-max")) || 1;
+    // The margin is a clamp(), so read it resolved, from the left offset.
+    const margin = parseFloat(getComputedStyle(wordmarks[0]).left);
+    const room = stage.clientWidth - 2 * margin;
+    let size = stage.clientHeight * share;
+    for (const mark of wordmarks) {
+      mark.style.fontSize = "100px";
+      const width = mark.scrollWidth;
+      if (width) size = Math.min(size, (room / width) * 100);
+    }
+    for (const mark of wordmarks) mark.style.fontSize = `${size}px`;
+  }
 
   function init(section: HTMLElement) {
     const slides = [...section.querySelectorAll<HTMLElement>(".slide")];
@@ -139,22 +193,6 @@ const slides = groups.flatMap((group, g) =>
       wordmarks.forEach((mark) =>
         mark.classList.toggle("is-current", mark.dataset.group === group),
       );
-    }
-
-    // All the names share one size: the largest at which the longest name
-    // fits between the side margins, up to a share of the viewport's height.
-    function sizeWordmarks() {
-      const share = parseFloat(getComputedStyle(stage).getPropertyValue("--wordmark-max")) || 1;
-      // The margin is a clamp(), so read it resolved, from the left offset.
-      const margin = wordmarks[0] ? parseFloat(getComputedStyle(wordmarks[0]).left) : 0;
-      const room = stage.clientWidth - 2 * margin;
-      let size = stage.clientHeight * share;
-      for (const mark of wordmarks) {
-        mark.style.fontSize = "100px";
-        const width = mark.scrollWidth;
-        if (width) size = Math.min(size, (room / width) * 100);
-      }
-      for (const mark of wordmarks) mark.style.fontSize = `${size}px`;
     }
 
     const schedule = () => {
@@ -302,12 +340,12 @@ const slides = groups.flatMap((group, g) =>
       sizeWordmarks();
       schedule();
     });
-    document.fonts?.addEventListener("loadingdone", sizeWordmarks);
-    sizeWordmarks();
     update();
   }
 
   document.querySelectorAll<HTMLElement>(".showcase").forEach(init);
+  document.fonts?.addEventListener("loadingdone", sizeWordmarks);
+  sizeWordmarks();
 </script>
 
 <style>

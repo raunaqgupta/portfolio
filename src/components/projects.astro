@@ -1,0 +1,30 @@
+---
+// Side projects, on the home page between the intro and the portfolio. The
+// same section as the portfolio (a Showcase): "Projects" is named in outline
+// at the bottom left as the portfolio names its organisations, and each card
+// is a portfolio card that opens the project in a new tab.
+import Showcase, { type ShowcaseItem } from "./showcase.astro";
+
+interface Props {
+  /** The outlined name, and the section's accessible name. */
+  title?: string;
+  id?: string;
+  /** The grid background's curve, which the section bends with. */
+  curve?: number;
+}
+
+const { title = "Projects", id, curve } = Astro.props;
+
+// Title, description and image from the live site's meta tags.
+const projects: ShowcaseItem[] = [
+  {
+    title: "Somewhat Magical Jev Ball",
+    description: "What if Jev was a seemingly all-knowing dark-colored sphere?",
+    href: "https://somewhatmagicaljevball.com",
+    image: "/projects/somewhatmagicaljevball.png",
+    external: true,
+  },
+];
+---
+
+<Showcase groups={[{ name: title, items: projects }]} curve={curve} label={title} id={id} />

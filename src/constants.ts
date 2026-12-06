@@ -29,3 +29,9 @@ export const CATEGORIES = {
   PORTFOLIO: "portfolio",
   COLLECTION: "collection",
 } as const;
+
+// Project pages under /portfolio/ sit behind Cloudflare Access (see #322).
+// Images on those pages are served from the www origin under this path, so
+// Access covers them too; a Pages Function proxies them to the image Worker
+// (functions/portfolio/img/[[path]].js).
+export const GATED_IMAGE_PATH = "/portfolio/img";

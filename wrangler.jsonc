@@ -1,6 +1,9 @@
 {
   "name": "portfolio",
   "compatibility_date": "2025-05-10",
+  // Only answers /portfolio/img/* (images on project pages behind Cloudflare
+  // Access, #322); every other request is a static asset from ./dist.
+  "main": "./workers/site.js",
   "routes": [
     {
       "pattern": "www.raunaqgupta.com",
@@ -8,6 +11,8 @@
     }
   ],
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/portfolio/img/*"]
   }
 }

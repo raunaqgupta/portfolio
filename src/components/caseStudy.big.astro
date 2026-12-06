@@ -1,11 +1,21 @@
 ---
 const { image, title, description, url } = Astro.props;
 import ArrowRightIcon from "@icons/arrow-right.svg";
+import PortfolioLock from "./portfolioLock.astro";
+import { isGatedHref } from "../utils";
+
+// Project pages behind Cloudflare Access show a lock and aren't prefetched.
+const gated = isGatedHref(url);
 ---
 
-<a class="no-decoration no-hover" href={url}>
+<a
+  class="no-decoration no-hover"
+  href={url}
+  {...(gated ? { "data-astro-prefetch": "false", "data-portfolio-link": "" } : {})}
+>
   <article>
     <div class="image" style={`--img: url("${image}")`}>
+      {gated && <PortfolioLock />}
       <div></div>
     </div>
     <div class="content">
@@ -83,6 +93,7 @@ import ArrowRightIcon from "@icons/arrow-right.svg";
   }
 
   .image {
+    position: relative;
     width: 100%;
     aspect-ratio: 1.5;
     overflow: hidden;

@@ -1,5 +1,11 @@
 ---
-const { collection } = Astro.props;
+import { gatedImageUrl } from "../utils";
+
+// On a project page behind Cloudflare Access, images load through the www
+// origin so Access covers them (see gatedImageUrl).
+const collection: string[] = (Astro.props.collection ?? []).map((src: string) =>
+  gatedImageUrl(src, Astro.url.pathname),
+);
 ---
 
 <section class="gallery" aria-label="Image gallery">

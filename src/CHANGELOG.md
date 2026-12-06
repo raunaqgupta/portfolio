@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Portfolio: Projects Open in Place After Sign-In
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-06T23:45:00Z  
+**Heading:** Interaction
+
+**Description:**  
+A visitor who asked for access to a project from the home page's portfolio section was sent, once approved, to the standalone `/portfolio/<slug>` page, with no way on to the other projects. The home page's portfolio cards now link to `/portfolio/<slug>?from=portfolio`; Cloudflare Access keeps that URL, query included, as where to return after sign-in or approval, and the project page sends marked visits back to `/?project=<slug>`, which opens the project in the article modal over the portfolio section. A card clicked while signed out also remembers the project in localStorage for a week, in case the visitor comes back by a link without the query. Signed-in visitors' cards open their project in place too: the modal fetches `/portfolio/<slug>/` with the Access cookie and shows its content (and the styles it needs that the home page lacks), so no project content is in the public home page's HTML. The modal shows the project's URL, so it can be shared and Back closes it; it has previous and next project links in the cards' order, and closing it returns to the card of the project last shown. If the fetch is refused (signed out after all), the visitor is sent to the project page instead, so Access can ask them to sign in. Direct visits to a project page without the marker are unchanged (#324).
+
 ## Resume: "résumé" Rows Fixed to the Viewport
 
 **Severity:** Low  

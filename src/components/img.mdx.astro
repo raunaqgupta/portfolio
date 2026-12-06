@@ -1,5 +1,10 @@
 ---
-const { src, alt } = Astro.props;
+import { gatedImageUrl } from "../utils";
+
+// On a project page behind Cloudflare Access, the image loads through the
+// www origin so Access covers it (see gatedImageUrl).
+const { alt } = Astro.props;
+const src = gatedImageUrl(Astro.props.src, Astro.url.pathname);
 ---
 
 <figure>

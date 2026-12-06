@@ -1,35 +1,24 @@
 ---
-// Every published portfolio project and blog post, opened in a full-viewport
-// dialog when its card or timeline link is clicked on the home page. Each
-// one's own page at /portfolio/[slug] or /blog/[slug] stays the target for
-// direct links, modified clicks and visits without JavaScript, and the modal
-// shows that URL while it's open so a post can still be shared.
-import { getCollection, render } from "astro:content";
+// Every blog post, opened in a full-viewport dialog when its timeline link is
+// clicked on the home page. Each one's own page at /blog/[slug] stays the
+// target for direct links, modified clicks and visits without JavaScript, and
+// the modal shows that URL while it's open so a post can still be shared.
+//
+// Portfolio projects aren't included: their pages sit behind Cloudflare
+// Access (#322), and rendering them here would put their content in the
+// public home page. Their cards navigate to /portfolio/[slug] as ordinary
+// links, so Access can ask the visitor to sign in.
+import { render } from "astro:content";
 import Button from "@components/button.astro";
 import Heading from "@components/Heading.astro";
-import Hero from "@components/hero.astro";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
-import Ulmdx from "@components/ul.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
 import Cross from "@icons/cross.svg";
 import { getBlogPosts } from "../blogPosts";
-import { ROUTES, SITE_NAME } from "../constants";
+import { SITE_NAME } from "../constants";
 import { formatDate } from "../utils";
-
-const projectEntries = await getCollection("articles", ({ data }) => {
-  return data.published !== false && data.category === "portfolio";
-});
-
-const projects = await Promise.all(
-  projectEntries.map(async (entry) => ({
-    href: `${ROUTES.PORTFOLIO}/${entry.id}`,
-    title: entry.data.title,
-    hero: entry.data.hero,
-    Content: (await render(entry)).Content,
-  })),
-);
 
 const posts = await Promise.all(
   (await getBlogPosts()).map(async ({ entry, href }) => ({
@@ -40,25 +29,6 @@ const posts = await Promise.all(
   })),
 );
 ---
-
-{
-  /* Each article's page body, rendered at build time so it carries the same
-     components and styles as its own page. Templates stay inert (no image
-     requests) until one is cloned into the dialog. */
-  projects.map(({ href, title, hero, Content }) => (
-    <template
-      data-article={href}
-      data-title={title}
-      data-document-title={`${SITE_NAME} / ${title}`}
-    >
-      <Heading title={title} />
-      <Hero imageUrl={hero} />
-      <Prose>
-        <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />
-      </Prose>
-    </template>
-  ))
-}
 
 {
   /* Mirrors /blog/[slug]'s NarrowLayout: the date, the title, the post. */

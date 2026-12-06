@@ -1,0 +1,65 @@
+---
+// The locked state of a link to a project page behind Cloudflare Access
+// (/portfolio/<slug>; see #322): a "Locked" badge in the top-right corner of
+// the nearest positioned ancestor (the card's image), and the same said to
+// screen readers as part of the link's name. Rendered locked; once the
+// visitor turns out to be signed in, <html data-portfolio-unlocked> hides it
+// (src/scripts/portfolioAccess.ts). It's absolutely positioned, so showing or
+// hiding it doesn't move anything.
+import LockIcon from "@icons/lock-closed.svg";
+---
+
+<span class="portfolio-lock">
+  <LockIcon class="icon" aria-hidden="true" />
+  <span aria-hidden="true">Locked</span>
+  <span class="visually-hidden">(Locked, sign in to view)</span>
+</span>
+
+<script>
+  import { checkPortfolioAccess } from "../scripts/portfolioAccess";
+  checkPortfolioAccess();
+</script>
+
+<style>
+  .portfolio-lock {
+    position: absolute;
+    z-index: 1;
+    top: var(--space-2);
+    right: var(--space-2);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: var(--space-0) var(--space-1);
+    border: 1px solid var(--color-heading);
+    background-color: var(--color-bg);
+    color: var(--color-heading);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 12px;
+    font-weight: 900;
+    line-height: 16px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+
+  :global(html[data-portfolio-unlocked]) .portfolio-lock {
+    display: none;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    text-transform: none;
+  }
+</style>

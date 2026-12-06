@@ -15,9 +15,16 @@
 //
 // The cards come from "collection" articles (collections), or are given
 // directly (groups), e.g. side projects linking out to other sites.
+//
+// Cards for project pages behind Cloudflare Access (/portfolio/<slug>) show
+// a lock until the visitor has signed in, and aren't prefetched, so hovering
+// one doesn't start a sign-in (see portfolioLock.astro). Their artwork still
+// loads from the public image host, as a teaser.
 import { getEntry } from "astro:content";
 import BowlCard from "./bowlCard.astro";
+import PortfolioLock from "./portfolioLock.astro";
 import { ROUTES } from "../constants";
+import { isGatedHref } from "../utils";
 
 export interface ShowcaseItem {
   title: string;
@@ -100,6 +107,9 @@ const slides = groups.flatMap((group, g) =>
                   href={item.href}
                   data-show-label={`Show ${item.title}`}
                   {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
+                  {...(isGatedHref(item.href)
+                    ? { "data-astro-prefetch": "false", "data-portfolio-link": "" }
+                    : {})}
                 >
                   <h3 class="slide-title">
                     <span class="visually-hidden">{name}: </span>
@@ -108,6 +118,7 @@ const slides = groups.flatMap((group, g) =>
                   {item.description && <span class="visually-hidden">{item.description}</span>}
                   {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
                   <span class="slide-frame">
+                    {isGatedHref(item.href) && <PortfolioLock />}
                     <img
                       src={item.image}
                       alt=""

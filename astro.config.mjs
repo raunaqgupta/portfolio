@@ -21,7 +21,10 @@ export default defineConfig({
   },
   integrations: [
     mdx(),
-    sitemap(),
+    sitemap({
+      // Project pages sit behind Cloudflare Access (#322); keep them out.
+      filter: (page) => !new URL(page).pathname.startsWith("/portfolio/"),
+    }),
     sentry({
       project: "javascript-astro",
       org: "raunaq-gupta-mf",

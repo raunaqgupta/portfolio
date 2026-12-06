@@ -1,6 +1,12 @@
 // Utility functions
 
-import { DATE_FORMAT } from "./constants";
+import {
+  DATE_FORMAT,
+  GATED_IMAGE_PATH,
+  IMAGE_BUCKET_URL,
+  ROUTES,
+  SITE_URL,
+} from "./constants";
 
 /**
  * Formats a date according to the site's standard format
@@ -40,4 +46,39 @@ export function getDescription(
     return truncateText(firstParagraph.replace(/[#*`]/g, "").trim(), 160);
   }
   return fallback;
+}
+
+/**
+ * Whether a link points at a project page behind Cloudflare Access
+ * (/portfolio/<slug>). Such links render locked until the visitor has signed
+ * in (see src/scripts/portfolioAccess.ts).
+ */
+export function isGatedHref(href: string | undefined): boolean {
+  if (!href) return false;
+  try {
+    const url = new URL(href, SITE_URL);
+    return (
+      new URL(SITE_URL).hostname.replace(/^www\./, "") ===
+        url.hostname.replace(/^www\./, "") &&
+      url.pathname.startsWith(`${ROUTES.PORTFOLIO}/`)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * On a gated project page, an image from the public image Worker is loaded
+ * through the www origin instead (GATED_IMAGE_PATH), so Access covers it.
+ * Other URLs, and images on any other page, are returned unchanged.
+ */
+export function gatedImageUrl(src: string, pagePath: string): string;
+export function gatedImageUrl(
+  src: string | undefined,
+  pagePath: string,
+): string | undefined;
+export function gatedImageUrl(src: string | undefined, pagePath: string) {
+  if (!src || !pagePath.startsWith(`${ROUTES.PORTFOLIO}/`)) return src;
+  if (!src.startsWith(`${IMAGE_BUCKET_URL}/`)) return src;
+  return GATED_IMAGE_PATH + src.slice(IMAGE_BUCKET_URL.length);
 }

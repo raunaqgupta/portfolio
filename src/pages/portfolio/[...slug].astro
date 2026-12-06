@@ -8,7 +8,13 @@ import Codemdx from "@components/Code.mdx.astro";
 import Hero from "@components/hero.astro";
 
 import { getCollection, render } from "astro:content";
-import { SITE_URL } from "../../constants";
+import {
+  PORTFOLIO_FROM_PARAM,
+  PORTFOLIO_FROM_VALUE,
+  PORTFOLIO_PROJECT_PARAM,
+  PORTFOLIO_RETURN_KEY,
+  SITE_URL,
+} from "../../constants";
 import { gatedImageUrl, getDescription } from "../../utils";
 
 export async function getStaticPaths() {
@@ -40,6 +46,16 @@ const canonicalUrl = `${SITE_URL}/portfolio/${entry.id}`;
 // Behind Cloudflare Access (#322): images load through the www origin so
 // Access covers them too (the MDX image and gallery components do the same).
 const hero = gatedImageUrl(entry.data.hero, Astro.url.pathname);
+
+// Visits that started from the home page's portfolio section go back there,
+// with this project opened in place (#324); see PORTFOLIO_FROM_PARAM.
+const returnVars = {
+  slug: entry.id,
+  fromParam: PORTFOLIO_FROM_PARAM,
+  fromValue: PORTFOLIO_FROM_VALUE,
+  projectParam: PORTFOLIO_PROJECT_PARAM,
+  returnKey: PORTFOLIO_RETURN_KEY,
+};
 ---
 
 <WideLayout
@@ -52,6 +68,28 @@ const hero = gatedImageUrl(entry.data.hero, Astro.url.pathname);
   robots="noindex, nofollow"
   articleChrome
 >
+  {/* Runs before the page is drawn, so it doesn't flash before leaving. */}
+  <script is:inline define:vars={returnVars}>
+    (() => {
+      let back =
+        new URLSearchParams(location.search).get(fromParam) === fromValue;
+      // A card clicked while signed out also remembers the project here, in
+      // case Access brings the visitor back without the query. It's used
+      // once, and only for a week.
+      try {
+        const saved = JSON.parse(localStorage.getItem(returnKey) ?? "null");
+        if (saved?.slug === slug) {
+          localStorage.removeItem(returnKey);
+          if (Date.now() - saved.at < 7 * 24 * 60 * 60 * 1000) back = true;
+        }
+      } catch {}
+      if (!back) return;
+      document.documentElement.style.visibility = "hidden";
+      location.replace(
+        `/?${projectParam}=${encodeURIComponent(slug)}#portfolio`,
+      );
+    })();
+  </script>
   <Hero imageUrl={hero} />
   <Prose>
     <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />

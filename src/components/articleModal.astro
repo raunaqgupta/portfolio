@@ -4,10 +4,15 @@
 // target for direct links, modified clicks and visits without JavaScript, and
 // the modal shows that URL while it's open so a post can still be shared.
 //
-// Portfolio projects aren't included: their pages sit behind Cloudflare
-// Access (#322), and rendering them here would put their content in the
-// public home page. Their cards navigate to /portfolio/[slug] as ordinary
-// links, so Access can ask the visitor to sign in.
+// Portfolio projects open here too, but aren't rendered into the page: their
+// pages sit behind Cloudflare Access (#322), and that would put their content
+// in the public home page. Once the visitor is signed in (portfolioAccess.ts),
+// a project card fetches /portfolio/[slug] with the visitor's Access cookie and
+// shows that page's content here, with links to the previous and next project
+// (#324). Signed out, the cards navigate to /portfolio/[slug]?from=portfolio
+// as ordinary links, so Access can ask the visitor to sign in or request
+// access; the project page then sends them back here, as /?project=[slug],
+// and the project opens in place.
 import { render } from "astro:content";
 import Button from "@components/button.astro";
 import Heading from "@components/Heading.astro";
@@ -16,6 +21,8 @@ import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
 import Cross from "@icons/cross.svg";
+import ArrowLeft from "@icons/arrow-left.svg";
+import ArrowRight from "@icons/arrow-right.svg";
 import { getBlogPosts } from "../blogPosts";
 import { SITE_NAME } from "../constants";
 import { formatDate } from "../utils";
@@ -57,15 +64,38 @@ const posts = await Promise.all(
       <Button class="close" label="Close" preIcon={Cross} />
     </div>
     <div class="body"></div>
+    <nav class="project-nav" aria-label="More projects" hidden>
+      <a class="project-link prev" rel="prev" hidden>
+        <ArrowLeft class="icon" aria-hidden="true" />
+        <span class="project-link-text">
+          <span class="project-link-label">Previous project</span>
+          <span class="project-link-title"></span>
+        </span>
+      </a>
+      <a class="project-link next" rel="next" hidden>
+        <span class="project-link-text">
+          <span class="project-link-label">Next project</span>
+          <span class="project-link-title"></span>
+        </span>
+        <ArrowRight class="icon" aria-hidden="true" />
+      </a>
+    </nav>
   </div>
 </dialog>
 
 <script>
+  import {
+    PORTFOLIO_PROJECT_PARAM,
+    PORTFOLIO_RETURN_KEY,
+    SITE_NAME,
+  } from "../constants";
+
   const dialog = document.querySelector<HTMLDialogElement>(
     "dialog.article-modal",
   );
   const body = dialog?.querySelector<HTMLElement>(".body");
   const closeBtn = dialog?.querySelector<HTMLButtonElement>("button.close");
+  const projectNav = dialog?.querySelector<HTMLElement>(".project-nav");
 
   const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -75,40 +105,300 @@ const posts = await Promise.all(
     ).map((template) => [normalize(template.dataset.article!), template]),
   );
 
+  // The portfolio's project cards, in the order they're shown: each project's
+  // path, the URL its card links to (with the ?from=portfolio marker), and
+  // its title.
+  interface Project {
+    path: string;
+    href: string;
+    title: string;
+  }
+  const projects = new Map<string, Project>();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "main a[data-portfolio-link]",
+  )) {
+    const path = normalize(link.pathname);
+    if (link.origin !== location.origin || projects.has(path)) continue;
+    projects.set(path, {
+      path,
+      href: link.href,
+      title: link.dataset.projectTitle ?? link.textContent?.trim() ?? "",
+    });
+  }
+  const projectList = [...projects.values()];
+
+  const signedIn = () =>
+    document.documentElement.hasAttribute("data-portfolio-unlocked");
+
   const listTitle = document.title;
   let opener: HTMLElement | null = null;
   // The page's scroll position when the modal opened; the page can't scroll
   // while it's open, so this is where closing returns to.
   let pageScrollY = 0;
+  // The project shown, if any; closing returns to its card.
+  let currentProject: string | null = null;
+  // Bumped on every open, so a project that loads after the visitor has
+  // moved on is dropped.
+  let generation = 0;
+
+  const isArticle = (path: string) => templates.has(path) || projects.has(path);
 
   function articlePath(link: HTMLAnchorElement) {
     if (link.origin !== location.origin) return null;
     const path = normalize(link.pathname);
-    return templates.has(path) ? path : null;
+    if (templates.has(path)) return path;
+    // Signed out, a project link goes to its page, where Access asks the
+    // visitor to sign in.
+    if (projects.has(path) && signedIn()) return path;
+    return null;
   }
 
-  function open(path: string) {
-    const template = templates.get(path);
-    if (!dialog || !body || !template) return;
+  function cardFor(path: string) {
+    return (
+      Array.from(document.querySelectorAll<HTMLAnchorElement>("main a[href]")).find(
+        (link) =>
+          !dialog?.contains(link) &&
+          link.origin === location.origin &&
+          normalize(link.pathname) === path,
+      ) ?? null
+    );
+  }
 
-    body.replaceChildren(template.content.cloneNode(true));
-    dialog.setAttribute("aria-label", template.dataset.title ?? "");
-    document.title = template.dataset.documentTitle ?? listTitle;
+  // Shows the modal, if it isn't already, and puts focus on its close
+  // button.
+  function show(label: string) {
+    if (!dialog) return;
+    dialog.setAttribute("aria-label", label);
     if (!dialog.open) {
-      // Focus returns to the card that opened the modal, even after a link
-      // inside it has swapped in another article.
-      opener =
-        Array.from(
-          document.querySelectorAll<HTMLAnchorElement>("main a[href]"),
-        ).find(
-          (link) => !dialog.contains(link) && articlePath(link) === path,
-        ) ?? null;
       pageScrollY = window.scrollY;
       dialog.showModal();
     }
     dialog.scrollTop = 0;
     closeBtn?.focus();
   }
+
+  function open(path: string, initial = false) {
+    if (projects.has(path)) {
+      openProject(path, initial);
+      return;
+    }
+    const template = templates.get(path);
+    if (!dialog || !body || !template) return;
+
+    generation++;
+    currentProject = null;
+    setProjectNav(null);
+    dialog.removeAttribute("aria-busy");
+    body.replaceChildren(template.content.cloneNode(true));
+    document.title = template.dataset.documentTitle ?? listTitle;
+    // Focus returns to the card that opened the modal, even after a link
+    // inside it has swapped in another article.
+    if (!dialog.open) opener = cardFor(path);
+    show(template.dataset.title ?? "");
+  }
+
+  // ---- Projects ----
+
+  interface LoadedProject {
+    title: string;
+    documentTitle: string;
+    // The page's styles that this page doesn't already have.
+    css: string;
+    content: DocumentFragment;
+  }
+  const loaded = new Map<string, Promise<LoadedProject>>();
+
+  // Every style rule this page already has, to leave out of a project's.
+  let pageRules: Set<string> | undefined;
+  function knownRules() {
+    if (!pageRules) {
+      pageRules = new Set();
+      for (const sheet of document.styleSheets) {
+        try {
+          for (const rule of sheet.cssRules) pageRules.add(rule.cssText);
+        } catch {}
+      }
+    }
+    return pageRules;
+  }
+
+  // The project page's own styles (Astro inlines them), less those this page
+  // shares, so the project looks as it does on its own page without
+  // restyling anything here.
+  function projectCss(doc: Document) {
+    const known = knownRules();
+    const rules: string[] = [];
+    for (const style of doc.querySelectorAll("style")) {
+      try {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(style.textContent ?? "");
+        for (const rule of sheet.cssRules) {
+          if (!known.has(rule.cssText)) rules.push(rule.cssText);
+        }
+      } catch {}
+    }
+    return rules.join("\n");
+  }
+
+  async function fetchProject(path: string): Promise<LoadedProject> {
+    // Same origin, so the Access cookie goes with it. Signed out, Access
+    // answers with a redirect to its login page, which a manual-redirect
+    // fetch sees as opaque. The pages are served with a trailing slash.
+    const response = await fetch(`${path}/`, {
+      credentials: "same-origin",
+      redirect: "manual",
+      headers: { Accept: "text/html" },
+    });
+    if (
+      response.type === "opaqueredirect" ||
+      response.status !== 200 ||
+      !(response.headers.get("content-type") ?? "").includes("text/html")
+    ) {
+      throw new Error(`Project ${path} unavailable (${response.status})`);
+    }
+    const doc = new DOMParser().parseFromString(
+      await response.text(),
+      "text/html",
+    );
+    const main = doc.querySelector("main");
+    if (!main) throw new Error(`Project ${path} has no content`);
+
+    // The page's own image viewer and scripts don't come along: scripts
+    // wouldn't run, and the viewer needs them.
+    main
+      .querySelectorAll(":scope > dialog, script, noscript")
+      .forEach((node) => node.remove());
+    const content = document.createDocumentFragment();
+    content.append(...Array.from(main.childNodes, (n) => document.importNode(n, true)));
+
+    const title =
+      main.querySelector("h1")?.textContent?.trim() ||
+      projects.get(path)?.title ||
+      "";
+    return {
+      title,
+      documentTitle: doc.title || `${SITE_NAME} / ${title}`,
+      css: projectCss(doc),
+      content,
+    };
+  }
+
+  function loadProject(path: string) {
+    let promise = loaded.get(path);
+    if (!promise) {
+      promise = fetchProject(path);
+      loaded.set(path, promise);
+      // A failure isn't kept, so the next try fetches again.
+      promise.catch(() => loaded.delete(path));
+    }
+    return promise;
+  }
+
+  function setLink(link: HTMLAnchorElement | null | undefined, project?: Project) {
+    if (!link) return;
+    link.hidden = !project;
+    if (project) {
+      link.href = project.href;
+      link.querySelector(".project-link-title")!.textContent = project.title;
+    } else {
+      link.removeAttribute("href");
+    }
+  }
+
+  // The links to the projects either side of this one, in the cards' order.
+  function setProjectNav(path: string | null) {
+    if (!projectNav) return;
+    const i = path ? projectList.findIndex((p) => p.path === path) : -1;
+    projectNav.hidden = i < 0 || projectList.length < 2;
+    setLink(projectNav.querySelector<HTMLAnchorElement>(".prev"), i > 0 ? projectList[i - 1] : undefined);
+    setLink(
+      projectNav.querySelector<HTMLAnchorElement>(".next"),
+      i >= 0 ? projectList[i + 1] : undefined,
+    );
+  }
+
+  // Couldn't load the project in place (signed out after all, offline, ...):
+  // go to its page instead, where Access can ask the visitor to sign in.
+  // The modal's history entry already has the project's URL, so this
+  // replaces it.
+  const ATTEMPT_KEY = "portfolio-open-attempt";
+  function fallBack(path: string, initial: boolean) {
+    const project = projects.get(path)!;
+    let href = project.href;
+    if (initial) {
+      // Arrived from the project page and still can't load it: going back
+      // there with the marker would only bring the visitor here again, so
+      // the second time, show the project page itself.
+      try {
+        if (sessionStorage.getItem(ATTEMPT_KEY) === path) {
+          sessionStorage.removeItem(ATTEMPT_KEY);
+          href = `${path}/`;
+        } else {
+          sessionStorage.setItem(ATTEMPT_KEY, path);
+        }
+      } catch {
+        href = `${path}/`;
+      }
+    }
+    location.replace(href);
+  }
+
+  async function openProject(path: string, initial: boolean) {
+    if (!dialog || !body) return;
+    const project = projects.get(path)!;
+    const current = ++generation;
+    currentProject = path;
+    if (!dialog.open) opener = cardFor(path);
+
+    // Loading: the project's title and a status, read out once it's shown.
+    const status = document.createElement("p");
+    status.className = "status";
+    status.setAttribute("role", "status");
+    status.textContent = `Loading ${project.title}…`;
+    body.replaceChildren(status);
+    dialog.setAttribute("aria-busy", "true");
+    setProjectNav(null);
+    document.title = `${SITE_NAME} / ${project.title}`;
+    show(project.title);
+
+    let result: LoadedProject;
+    try {
+      result = await loadProject(path);
+    } catch (error) {
+      if (current === generation) {
+        console.warn(error);
+        fallBack(path, initial);
+      }
+      return;
+    }
+    if (current !== generation || !dialog.open) return;
+    try {
+      sessionStorage.removeItem(ATTEMPT_KEY);
+    } catch {}
+
+    const article = document.createElement("article");
+    article.className = "project";
+    if (result.css) {
+      const style = document.createElement("style");
+      style.textContent = result.css;
+      article.append(style);
+    }
+    article.append(result.content.cloneNode(true));
+    body.replaceChildren(article);
+    dialog.removeAttribute("aria-busy");
+    dialog.setAttribute("aria-label", result.title);
+    document.title = result.documentTitle;
+    setProjectNav(path);
+    dialog.scrollTop = 0;
+
+    // Fetch the neighbours ahead, so moving to them is quick.
+    const i = projectList.findIndex((p) => p.path === path);
+    for (const next of [projectList[i + 1], projectList[i - 1]]) {
+      if (next) loadProject(next.path).catch(() => {});
+    }
+  }
+
+  // ---- Navigation ----
 
   // Plain clicks on an article link open it in place; modified clicks, middle
   // clicks and links without JS keep their default navigation.
@@ -140,18 +430,35 @@ const posts = await Promise.all(
     }
 
     const path = articlePath(link);
-    if (!path) return;
+    if (!path) {
+      // A project card clicked while signed out: remember it, so the
+      // project page can send the visitor back here even if Access drops
+      // the ?from=portfolio marker on the way (#324).
+      const href = link.origin === location.origin && normalize(link.pathname);
+      if (href && projects.has(href) && !dialog?.contains(link)) {
+        try {
+          localStorage.setItem(
+            PORTFOLIO_RETURN_KEY,
+            JSON.stringify({ slug: href.split("/").pop(), at: Date.now() }),
+          );
+        } catch {}
+      }
+      return;
+    }
 
     e.preventDefault();
+    // A project's URL keeps its marker, so a shared or reloaded link comes
+    // back here too.
+    const url = projects.get(path)?.href ?? link.href;
     const state = { articleModal: path };
     if (dialog?.open) {
-      history.replaceState(state, "", link.href);
+      history.replaceState(state, "", url);
     } else {
       // The page doesn't scroll while the modal is open, so moving between
       // the page's entry and the article's should leave the scroll alone.
       // Left on auto, the browser can jump to the URL's #section instead.
       history.scrollRestoration = "manual";
-      history.pushState(state, "", link.href);
+      history.pushState(state, "", url);
     }
     open(path);
   });
@@ -163,7 +470,7 @@ const posts = await Promise.all(
 
   window.addEventListener("popstate", () => {
     const path = normalize(location.pathname);
-    if (templates.has(path)) {
+    if (isArticle(path)) {
       open(path);
     } else if (dialog?.open) {
       dialog.close();
@@ -174,26 +481,60 @@ const posts = await Promise.all(
 
   // Runs for the close button, Escape and Back alike.
   dialog?.addEventListener("close", () => {
+    generation++;
     body?.replaceChildren();
+    setProjectNav(null);
     dialog.removeAttribute("aria-label");
+    dialog.removeAttribute("aria-busy");
     document.title = listTitle;
-    // Focusing the card can scroll the page (the home page's showcase centres
-    // a focused card), so put the page back where it was.
-    opener?.focus({ preventScroll: true });
-    opener = null;
-    if (window.scrollY !== pageScrollY) {
-      window.scrollTo({ top: pageScrollY, behavior: "instant" });
+
+    const project = currentProject;
+    currentProject = null;
+    if (project) {
+      // A project returns to the portfolio section, at the card of the
+      // project last shown, which may not be the one that opened it.
+      // Focusing a card in the pinned row centres it; on mobile the cards
+      // stack, so it's scrolled to.
+      const card = cardFor(project) ?? opener;
+      opener = null;
+      card?.focus({ preventScroll: true });
+      if (card && !card.closest(".showcase.is-enhanced")) {
+        card.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+    } else {
+      // Focusing the card can scroll the page (the home page's showcase
+      // centres a focused card), so put the page back where it was.
+      opener?.focus({ preventScroll: true });
+      opener = null;
+      if (window.scrollY !== pageScrollY) {
+        window.scrollTo({ top: pageScrollY, behavior: "instant" });
+      }
     }
 
     // Closed from inside the modal while still on the article URL: step back
     // to the page it opened from instead of leaving the article URL in place.
-    if (
-      history.state?.articleModal &&
-      templates.has(normalize(location.pathname))
-    ) {
+    if (history.state?.articleModal && isArticle(normalize(location.pathname))) {
       history.back();
     }
   });
+
+  // Sent back from a project page (/?project=<slug>, see #324): open that
+  // project here, over the portfolio section. The page's own entry becomes
+  // /#portfolio, so closing the project, or going Back, lands there.
+  {
+    const params = new URLSearchParams(location.search);
+    const slug = params.get(PORTFOLIO_PROJECT_PARAM);
+    if (slug !== null) {
+      const path = normalize(`/portfolio/${slug}`);
+      history.replaceState(null, "", "/#portfolio");
+      const project = projects.get(path);
+      if (project) {
+        history.scrollRestoration = "manual";
+        history.pushState({ articleModal: path }, "", project.href);
+        open(path, true);
+      }
+    }
+  }
 </script>
 
 <style>
@@ -239,6 +580,79 @@ const posts = await Promise.all(
     margin: 0 auto;
   }
 
+  .status {
+    margin: var(--space-4) 0;
+    color: var(--color-body-secondary);
+  }
+
+  /* Previous and next project, below the project. */
+  .project-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border-1);
+  }
+
+  .project-nav[hidden],
+  .project-link[hidden] {
+    display: none;
+  }
+
+  .project-link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 50%;
+    padding: var(--space-1) var(--space-2);
+    border: 1px solid var(--color-heading);
+    color: var(--color-heading);
+    text-decoration: none;
+    background: none;
+  }
+
+  .project-link.next {
+    margin-left: auto;
+    text-align: right;
+  }
+
+  .project-link:hover,
+  .project-link:focus-visible {
+    background-color: var(--color-bg-1);
+  }
+
+  .project-link:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  .project-link .icon {
+    flex: none;
+    width: 15px;
+    height: 15px;
+  }
+
+  .project-link-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .project-link-label {
+    font-size: 12px;
+    line-height: 16px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-body-secondary);
+  }
+
+  .project-link-title {
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-weight: 900;
+    line-height: 1.3;
+  }
+
   .bar {
     position: sticky;
     top: var(--space-2);
@@ -270,6 +684,14 @@ const posts = await Promise.all(
   @media only screen and (max-width: 700px) {
     .inner {
       padding: 2em 1.5em var(--space-4);
+    }
+
+    .project-nav {
+      flex-direction: column;
+    }
+
+    .project-link {
+      max-width: none;
     }
   }
 </style>

@@ -35,3 +35,16 @@ export const CATEGORIES = {
 // Access covers them too; a Pages Function proxies them to the image Worker
 // (functions/portfolio/img/[[path]].js).
 export const GATED_IMAGE_PATH = "/portfolio/img";
+
+// Opening a project in place on the home page (#324). The home page's
+// portfolio cards link to /portfolio/<slug>?from=portfolio. Access keeps that
+// whole URL, query included, as where to return after sign-in or an approved
+// access request, so the marker survives the round trip; the project page
+// then sends the visitor back to the home page with ?project=<slug>, which
+// opens the project in the portfolio section's article modal. The marker is
+// also kept in localStorage under PORTFOLIO_RETURN_KEY, in case the visitor
+// comes back by a link that drops the query.
+export const PORTFOLIO_FROM_PARAM = "from";
+export const PORTFOLIO_FROM_VALUE = "portfolio";
+export const PORTFOLIO_PROJECT_PARAM = "project";
+export const PORTFOLIO_RETURN_KEY = "portfolio-return";

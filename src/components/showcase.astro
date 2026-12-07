@@ -19,11 +19,14 @@
 // Cards for project pages behind Cloudflare Access (/portfolio/<slug>) show
 // a lock until the visitor has signed in, and aren't prefetched, so hovering
 // one doesn't start a sign-in (see portfolioLock.astro). Their artwork still
-// loads from the public image host, as a teaser.
+// loads from the public image host, as a teaser. Once signed in, a card
+// opens its project in place, in the article modal (articleModal.astro),
+// fetched from /portfolio/<slug> so its content never lands in this page's
+// HTML; with previous and next links through the other projects (#324).
 import { getEntry } from "astro:content";
 import BowlCard from "./bowlCard.astro";
 import PortfolioLock from "./portfolioLock.astro";
-import { ROUTES } from "../constants";
+import { PORTFOLIO_FROM_PARAM, PORTFOLIO_FROM_VALUE, ROUTES } from "../constants";
 import { isGatedHref } from "../utils";
 
 export interface ShowcaseItem {
@@ -68,7 +71,9 @@ const fromCollections: ShowcaseGroup[] = await Promise.all(
       name: entry.data.organization ?? entry.data.title,
       items: studies.map((s) => ({
         title: s!.data.title,
-        href: `${ROUTES.PORTFOLIO}/${s!.id}`,
+        // Marks the visit as coming from here, so a visitor who has to sign in
+        // or request access comes back to this section (#324).
+        href: `${ROUTES.PORTFOLIO}/${s!.id}?${PORTFOLIO_FROM_PARAM}=${PORTFOLIO_FROM_VALUE}`,
         image: s!.data.hero ?? s!.data.thumbnail,
       })),
     };
@@ -108,7 +113,11 @@ const slides = groups.flatMap((group, g) =>
                   data-show-label={`Show ${item.title}`}
                   {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
                   {...(isGatedHref(item.href)
-                    ? { "data-astro-prefetch": "false", "data-portfolio-link": "" }
+                    ? {
+                        "data-astro-prefetch": "false",
+                        "data-portfolio-link": "",
+                        "data-project-title": item.title,
+                      }
                     : {})}
                 >
                   <h3 class="slide-title">

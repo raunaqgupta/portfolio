@@ -18,7 +18,7 @@ const CURVE = 0.5;
 const PRONUNCIATION_URL =
   "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
 
-// The sections below, in order, for the section menu at the top left.
+// The sections below, in order, for the section menu in the header.
 const SECTIONS = [
   { id: "home", label: "Introduction" },
   { id: "projects", label: "Projects" },
@@ -40,7 +40,9 @@ const description =
       hold={[400, 1200]}
       curve={CURVE}
     />
-    <SectionMenu sections={SECTIONS} />
+    <header class="site-header">
+      <SectionMenu sections={SECTIONS} />
+    </header>
     <main>
       <BowlCard curve={CURVE} class="card intro" id="home">
         <div class="intro-inner">
@@ -169,6 +171,31 @@ const description =
     font-family: sans-serif;
     font-size: 1.12em;
     line-height: 28px;
+  }
+
+  /* The header (Figma "header", #328): fixed across the top of the page,
+     transparent, with the section menu at its top left inside 16px of
+     padding. Above main (z-index 1) and the showcase's pinned panels inside
+     it. The page scrolls under it, so it lets clicks through to whatever is
+     under its empty part; only the menu takes them. The Menu keeps exo-ds's
+     look. */
+  .site-header {
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--exo-space-5);
+    background: transparent;
+    pointer-events: none;
+  }
+
+  .site-header > :global(*) {
+    pointer-events: auto;
   }
 
   /* Above the grid background. Clipped, because the bent cards reach past

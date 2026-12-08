@@ -1,13 +1,14 @@
 ---
-// The exo-ds ghost Menu, fixed to the top left (#326). It shows the home
-// page's section in view and lists every section; picking one jumps to it.
+// The exo-ds ghost Menu (#326). It shows the home page's section in view and
+// lists every section; picking one jumps to it. It sits at the top left of
+// the page's fixed header (#328), which places it.
 //
 // The component is used as-is: the Astro variant renders it on the server
 // (so it's there without script), and when the section in view changes the
 // Vanilla variant re-renders it with the same props and the new selected
 // value. Both variants render the same markup and share the same behaviour
 // (see exo-ds's README), and the Menu has no API to change its value from
-// outside. Only its position is styled here.
+// outside. It isn't styled here at all.
 import Menu from "exo-ds/menu";
 import "exo-ds/tokens.css";
 
@@ -123,22 +124,3 @@ const MENU_ID = "section-menu";
     update();
   });
 </script>
-
-<style>
-  /* Positioning only: fixed to the top left, above the page's sections
-     (main is z-index 1; the showcase's pinned panels sit inside it). The
-     Menu itself keeps exo-ds's look. */
-  .section-menu {
-    position: fixed;
-    top: var(--space-3);
-    left: var(--space-3);
-    z-index: 10;
-  }
-
-  @media only screen and (max-width: 700px) {
-    .section-menu {
-      top: var(--space-2);
-      left: var(--space-2);
-    }
-  }
-</style>

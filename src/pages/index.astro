@@ -7,6 +7,7 @@ import Projects from "@components/projects.astro";
 import ResumeFill from "@components/resumeFill.astro";
 import BlogTimeline from "@components/blogTimeline.astro";
 import ArticleModal from "@components/articleModal.astro";
+import SectionMenu from "@components/sectionMenu.astro";
 import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { SITE_URL } from "../constants";
@@ -16,6 +17,15 @@ const CURVE = 0.5;
 
 const PRONUNCIATION_URL =
   "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
+
+// The sections below, in order, for the section menu at the top left.
+const SECTIONS = [
+  { id: "home", label: "Introduction" },
+  { id: "projects", label: "Projects" },
+  { id: "portfolio", label: "Portfolio" },
+  { id: "resume", label: "Resume" },
+  { id: "blog", label: "Blog" },
+];
 
 const description =
   "Personal website of Raunaq Gupta - Design technologist with 10+ years of experience shipping enterprise web applications and developer tools.";
@@ -30,6 +40,7 @@ const description =
       hold={[400, 1200]}
       curve={CURVE}
     />
+    <SectionMenu sections={SECTIONS} />
     <main>
       <BowlCard curve={CURVE} class="card intro" id="home">
         <div class="intro-inner">

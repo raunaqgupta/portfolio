@@ -194,7 +194,11 @@ const description =
     pointer-events: none;
   }
 
+  /* The menu's nav is a flex box, so the body's 28px line-height doesn't
+     add a line box round the trigger: the header is the trigger's height
+     plus its padding, as in Figma. */
   .site-header > :global(*) {
+    display: flex;
     pointer-events: auto;
   }
 

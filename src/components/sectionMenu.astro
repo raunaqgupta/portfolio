@@ -1,0 +1,126 @@
+---
+// The exo-ds ghost Menu (#326). It shows the home page's section in view and
+// lists every section; picking one jumps to it. It sits at the top left of
+// the page's fixed header (#328), which places it.
+//
+// The component is used as-is: the Astro variant renders it on the server
+// (so it's there without script), and when the section in view changes the
+// Vanilla variant re-renders it with the same props and the new selected
+// value. Both variants render the same markup and share the same behaviour
+// (see exo-ds's README), and the Menu has no API to change its value from
+// outside. It isn't styled here at all.
+import Menu from "exo-ds/menu";
+import "exo-ds/tokens.css";
+
+export interface Section {
+  /** The section element's id. */
+  id: string;
+  label: string;
+}
+
+interface Props {
+  sections: Section[];
+}
+
+const { sections } = Astro.props;
+const MENU_ID = "section-menu";
+---
+
+<nav class="section-menu" aria-label="Sections" data-sections={JSON.stringify(sections)}>
+  <Menu
+    id={MENU_ID}
+    mode="listbox"
+    variant="ghost"
+    size="sm"
+    defaultValue={sections[0]?.id}
+    aria-label="Current section"
+    items={sections.map(({ id, label }) => ({ label, value: id, href: `#${id}` }))}
+  />
+</nav>
+
+<script>
+  import { Menu } from "exo-ds/menu/vanilla";
+
+  interface Section {
+    id: string;
+    label: string;
+  }
+
+  const MENU_ID = "section-menu";
+
+  document.querySelectorAll<HTMLElement>(".section-menu").forEach((nav) => {
+    const sections: Section[] = JSON.parse(nav.dataset.sections ?? "[]");
+    const targets = sections
+      .map((section) => ({ ...section, element: document.getElementById(section.id) }))
+      .filter((target): target is Section & { element: HTMLElement } => target.element !== null);
+    if (!targets.length) return;
+
+    let shown = targets[0].id;
+    let pending: string | undefined;
+
+    // The section in view: the last one whose top has passed a line 40% down
+    // the viewport, so a section counts once it fills most of the screen.
+    // At the very bottom of the page, the last section.
+    const current = () => {
+      const atBottom =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      if (atBottom) return targets[targets.length - 1].id;
+      const line = window.innerHeight * 0.4;
+      let active = targets[0].id;
+      for (const { id, element } of targets) {
+        if (element.getBoundingClientRect().top <= line) active = id;
+      }
+      return active;
+    };
+
+    // Replace the Menu with one that has `value` selected. Not while its
+    // popup is open: that would pull it from under the visitor; it waits for
+    // the popup to close. Focus on the trigger moves to the new trigger.
+    const render = (value: string) => {
+      const old = nav.querySelector<HTMLElement>(":scope > .exo-menu");
+      const trigger = old?.querySelector<HTMLElement>(".exo-menu__trigger");
+      if (trigger?.getAttribute("aria-expanded") === "true") {
+        pending = value;
+        return;
+      }
+      pending = undefined;
+      if (value === shown) return;
+      const hadFocus = trigger !== null && trigger === document.activeElement;
+      const menu = Menu({
+        id: MENU_ID,
+        mode: "listbox",
+        variant: "ghost",
+        size: "sm",
+        defaultValue: value,
+        "aria-label": "Current section",
+        items: sections.map(({ id, label }) => ({ label, value: id, href: `#${id}` })),
+      });
+      if (old) old.replaceWith(menu);
+      else nav.append(menu);
+      // Astro's variant leaves an inline marker script after the Menu.
+      nav.querySelectorAll(":scope > script").forEach((script) => script.remove());
+      shown = value;
+      if (hadFocus) menu.querySelector<HTMLElement>(".exo-menu__trigger")?.focus();
+    };
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      render(current());
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("hashchange", schedule);
+    // A deferred update runs once the popup closes (Escape, Tab, a pick or a
+    // click outside all set aria-expanded back to false).
+    new MutationObserver(() => {
+      if (pending !== undefined) render(pending);
+    }).observe(nav, { attributes: true, attributeFilter: ["aria-expanded"], subtree: true });
+
+    update();
+  });
+</script>

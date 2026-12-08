@@ -7,6 +7,7 @@ import Projects from "@components/projects.astro";
 import ResumeFill from "@components/resumeFill.astro";
 import BlogTimeline from "@components/blogTimeline.astro";
 import ArticleModal from "@components/articleModal.astro";
+import SectionMenu from "@components/sectionMenu.astro";
 import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { SITE_URL } from "../constants";
@@ -16,6 +17,15 @@ const CURVE = 0.5;
 
 const PRONUNCIATION_URL =
   "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
+
+// The sections below, in order, for the section menu in the header.
+const SECTIONS = [
+  { id: "home", label: "Introduction" },
+  { id: "projects", label: "Projects" },
+  { id: "portfolio", label: "Portfolio" },
+  { id: "resume", label: "Resume" },
+  { id: "blog", label: "Blog" },
+];
 
 const description =
   "Personal website of Raunaq Gupta - Design technologist with 10+ years of experience shipping enterprise web applications and developer tools.";
@@ -30,6 +40,9 @@ const description =
       hold={[400, 1200]}
       curve={CURVE}
     />
+    <header class="site-header">
+      <SectionMenu sections={SECTIONS} />
+    </header>
     <main>
       <BowlCard curve={CURVE} class="card intro" id="home">
         <div class="intro-inner">
@@ -158,6 +171,35 @@ const description =
     font-family: sans-serif;
     font-size: 1.12em;
     line-height: 28px;
+  }
+
+  /* The header (Figma "header", #328): fixed across the top of the page,
+     transparent, with the section menu at its top left inside 16px of
+     padding. Above main (z-index 1) and the showcase's pinned panels inside
+     it. The page scrolls under it, so it lets clicks through to whatever is
+     under its empty part; only the menu takes them. The Menu keeps exo-ds's
+     look. */
+  .site-header {
+    box-sizing: border-box;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--exo-space-5);
+    background: transparent;
+    pointer-events: none;
+  }
+
+  /* The menu's nav is a flex box, so the body's 28px line-height doesn't
+     add a line box round the trigger: the header is the trigger's height
+     plus its padding, as in Figma. */
+  .site-header > :global(*) {
+    display: flex;
+    pointer-events: auto;
   }
 
   /* Above the grid background. Clipped, because the bent cards reach past

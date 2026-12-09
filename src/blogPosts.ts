@@ -13,6 +13,7 @@ const HIDDEN_CATEGORIES: string[] = [
   CATEGORIES.AUDIO,
   CATEGORIES.COLLECTION,
   CATEGORIES.MICRO,
+  CATEGORIES.PROJECT,
 ];
 
 export async function getBlogPosts() {

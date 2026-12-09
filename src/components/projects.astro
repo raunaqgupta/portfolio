@@ -2,7 +2,7 @@
 // Side projects, on the home page between the intro and the portfolio. The
 // same section as the portfolio (a Showcase): "Projects" is named in outline
 // at the bottom left as the portfolio names its organisations, and each card
-// is a portfolio card that opens the project in a new tab.
+// is a portfolio card that opens the project in a new tab, or its page here.
 import Showcase, { type ShowcaseItem } from "./showcase.astro";
 
 interface Props {
@@ -15,7 +15,8 @@ interface Props {
 
 const { title = "Projects", id, curve } = Astro.props;
 
-// Title, description and image from the live site's meta tags.
+// Title, description and image from the live site's meta tags, or for a
+// project with a page of its own here (/projects/[slug]), from that page.
 const projects: ShowcaseItem[] = [
   {
     title: "Somewhat Magical Jev Ball",
@@ -23,6 +24,12 @@ const projects: ShowcaseItem[] = [
     href: "https://somewhatmagicaljevball.com",
     image: "/projects/somewhatmagicaljevball.png",
     external: true,
+  },
+  {
+    title: "Flux",
+    description: "Building an internal forum using PlanetScale",
+    href: "/projects/flux-planetscale",
+    image: "/projects/flux.png",
   },
 ];
 ---

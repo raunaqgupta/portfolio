@@ -599,10 +599,13 @@ const posts = await Promise.all(
     padding: 64px 4em var(--space-4);
   }
 
-  /* Blog posts sit in NarrowLayout's narrower column. */
+  /* Blog posts sit in NarrowLayout's narrower column: its main's 800px, less
+     its 4em of side padding (none under 700px). */
   .post {
+    box-sizing: border-box;
     max-width: 800px;
     margin: 0 auto;
+    padding-inline: 4em;
   }
 
   .status {
@@ -737,6 +740,10 @@ const posts = await Promise.all(
 
     .bar {
       margin-bottom: 48px;
+    }
+
+    .post {
+      padding-inline: 0;
     }
 
     .project-nav {

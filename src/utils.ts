@@ -54,13 +54,18 @@ export function getDescription(
  * in (see src/scripts/portfolioAccess.ts).
  */
 export function isGatedHref(href: string | undefined): boolean {
+  return isSiteHrefUnder(href, ROUTES.PORTFOLIO);
+}
+
+/** Whether a link points at a page on this site under the given route. */
+function isSiteHrefUnder(href: string | undefined, route: string): boolean {
   if (!href) return false;
   try {
     const url = new URL(href, SITE_URL);
     return (
       new URL(SITE_URL).hostname.replace(/^www\./, "") ===
         url.hostname.replace(/^www\./, "") &&
-      url.pathname.startsWith(`${ROUTES.PORTFOLIO}/`)
+      url.pathname.startsWith(`${route}/`)
     );
   } catch {
     return false;
@@ -81,4 +86,10 @@ export function gatedImageUrl(src: string | undefined, pagePath: string) {
   if (!src || !pagePath.startsWith(`${ROUTES.PORTFOLIO}/`)) return src;
   if (!src.startsWith(`${IMAGE_BUCKET_URL}/`)) return src;
   return GATED_IMAGE_PATH + src.slice(IMAGE_BUCKET_URL.length);
+}
+
+/** A side project's page here (/projects/<slug>), which opens in the home
+ *  page's article modal (#341). Public, unlike the gated portfolio pages. */
+export function isProjectPageHref(href: string | undefined): boolean {
+  return isSiteHrefUnder(href, ROUTES.PROJECTS);
 }

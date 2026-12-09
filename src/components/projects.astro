@@ -2,7 +2,9 @@
 // Side projects, on the home page between the intro and the portfolio. The
 // same section as the portfolio (a Showcase): "Projects" is named in outline
 // at the bottom left as the portfolio names its organisations, and each card
-// is a portfolio card that opens the project in a new tab, or its page here.
+// is a portfolio card. A card with a page here (/projects/[slug]) or a blog
+// post opens it in the article modal (articleModal.astro, #341); a card for
+// an external site opens that site in a new tab.
 import Showcase, { type ShowcaseItem } from "./showcase.astro";
 
 interface Props {

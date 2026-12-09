@@ -23,11 +23,16 @@
 // opens its project in place, in the article modal (articleModal.astro),
 // fetched from /portfolio/<slug> so its content never lands in this page's
 // HTML; with previous and next links through the other projects (#324).
+//
+// Side projects with a page here (/projects/<slug>) open in the same modal,
+// fetched from that page the same way but without a sign-in, since those
+// pages are public; a card that links to a blog post opens the post there,
+// as the blog section's links do (#341).
 import { getEntry } from "astro:content";
 import BowlCard from "./bowlCard.astro";
 import PortfolioLock from "./portfolioLock.astro";
 import { PORTFOLIO_FROM_PARAM, PORTFOLIO_FROM_VALUE, ROUTES } from "../constants";
-import { isGatedHref } from "../utils";
+import { isGatedHref, isProjectPageHref } from "../utils";
 
 export interface ShowcaseItem {
   title: string;
@@ -118,6 +123,9 @@ const slides = groups.flatMap((group, g) =>
                         "data-portfolio-link": "",
                         "data-project-title": item.title,
                       }
+                    : {})}
+                  {...(isProjectPageHref(item.href)
+                    ? { "data-project-link": "", "data-project-title": item.title }
                     : {})}
                 >
                   <h3 class="slide-title">

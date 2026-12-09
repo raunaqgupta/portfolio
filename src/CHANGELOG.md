@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Portfolio: Database Monitoring Outcome and Role Details
+
+**Severity:** Low  
+**Timestamp:** 2026-12-09T17:00:00Z  
+**Heading:** Content
+
+**Description:**  
+The Database Monitoring case study's TL;DR outcome now gives the beta launch, the 64% conversion to multi-year licenses within 3 months and the ~25 paying customers by Q1 2026, matching the Impact section. "My role and team" now lists what the author also owned (the UX demos at weekly design-partner check-ins, usage telemetry in Pendo with the product manager, and designing around engineering constraints) right after the opening paragraph, before the project timeline. The answered `TODO(#329)` comments are removed; new hidden ones ask for outcomes behind those bullets and optional newer Impact numbers (#329).
+
 ## Portfolio: Case Study Structure and Database Monitoring Restructure
 
 **Severity:** Medium  

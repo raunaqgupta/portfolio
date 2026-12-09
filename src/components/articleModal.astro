@@ -25,6 +25,13 @@
 // the article or project and its Previous/Next links, centred under a divider
 // as wide as the content's column, and scrolls with the page. The content
 // starts at the top of the modal.
+//
+// Opening puts focus on the dialog itself (autofocus, tabindex="-1"), not on
+// the close button or a link in the content: those sit further down, and
+// focusing them scrolled the modal down to them. The dialog is the modal's
+// scroll container, so focusing it never scrolls it, keyboard users still
+// start inside the modal (the arrow keys and Space scroll it, Tab reaches the
+// links and the button), and Escape still closes it.
 import { render } from "astro:content";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
@@ -71,7 +78,7 @@ const posts = await Promise.all(
   ))
 }
 
-<dialog class="article-modal">
+<dialog class="article-modal" tabindex="-1" autofocus>
   <div class="inner">
     <div class="body"></div>
     <nav class="project-nav" aria-label="More projects" hidden>
@@ -188,8 +195,21 @@ const posts = await Promise.all(
     );
   }
 
-  // Shows the modal, if it isn't already, and puts focus on its close
-  // button.
+  // Scrolls the modal (the dialog is its scroll container) back to the top,
+  // now and again once the browser has laid out and painted what was just
+  // put in it, in case anything scrolled it in between.
+  function toTop() {
+    if (!dialog) return;
+    const current = generation;
+    dialog.scrollTop = 0;
+    requestAnimationFrame(() => {
+      if (current === generation && dialog.open) dialog.scrollTop = 0;
+    });
+  }
+
+  // Shows the modal, if it isn't already, at the top, with focus on the
+  // dialog itself: on nothing in it that's further down, which would scroll
+  // the modal to it.
   function show(label: string) {
     if (!dialog) return;
     dialog.setAttribute("aria-label", label);
@@ -197,10 +217,8 @@ const posts = await Promise.all(
       pageScrollY = window.scrollY;
       dialog.showModal();
     }
-    dialog.scrollTop = 0;
-    // It's at the end of the content: focusing it mustn't scroll the modal
-    // down there, so the modal opens at the top.
-    closeBtn?.focus({ preventScroll: true });
+    dialog.focus({ preventScroll: true });
+    toTop();
   }
 
   function open(path: string, initial = false) {
@@ -417,7 +435,7 @@ const posts = await Promise.all(
     dialog.setAttribute("aria-label", result.title);
     document.title = result.documentTitle;
     setProjectNav(path);
-    dialog.scrollTop = 0;
+    toTop();
 
     // Fetch the neighbours ahead, so moving to them is quick.
     const { list } = project;
@@ -588,6 +606,12 @@ const posts = await Promise.all(
     overscroll-behavior: contain;
     background-color: var(--color-bg);
     color: var(--color-body-primary);
+  }
+
+  /* The dialog takes focus when it opens (see the script), only so keyboard
+     users start inside it: it isn't a control, so it shows no ring. */
+  dialog:focus {
+    outline: none;
   }
 
   dialog::backdrop {

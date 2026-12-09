@@ -13,6 +13,16 @@
 // as ordinary links, so Access can ask the visitor to sign in or request
 // access; the project page then sends them back here, as /?project=[slug],
 // and the project opens in place.
+//
+// The projects section's cards open here too (#341): a side project's page at
+// /projects/[slug] is public, so its card loads that page the same way as a
+// portfolio project, signed in or not, with previous and next links through
+// the section's other projects; a card that links to a blog post opens the
+// post, as the blog section's links do.
+//
+// The close button, an icon alone, sits at the top centre where the ring
+// artwork sits on a post's own page (artworkHeader.astro), at its size and
+// with the same space round it, so the modal reads as that page.
 import { render } from "astro:content";
 import Button from "@components/button.astro";
 import Heading from "@components/Heading.astro";
@@ -61,7 +71,7 @@ const posts = await Promise.all(
 <dialog class="article-modal">
   <div class="inner">
     <div class="bar">
-      <Button class="close" label="Close" preIcon={Cross} />
+      <Button class="close" aria-label="Close" iconOnly={true} preIcon={Cross} />
     </div>
     <div class="body"></div>
     <nav class="project-nav" aria-label="More projects" hidden>
@@ -105,27 +115,37 @@ const posts = await Promise.all(
     ).map((template) => [normalize(template.dataset.article!), template]),
   );
 
-  // The portfolio's project cards, in the order they're shown: each project's
-  // path, the URL its card links to (with the ?from=portfolio marker), and
-  // its title.
+  // The project cards, in the order they're shown: each project's path, the
+  // URL its card links to (for the portfolio's, with the ?from=portfolio
+  // marker), its title, whether it's behind Access, and the cards it's
+  // browsed with: the portfolio's (gated) or the projects section's (#341).
   interface Project {
     path: string;
     href: string;
     title: string;
+    gated: boolean;
+    list: Project[];
   }
   const projects = new Map<string, Project>();
+  const portfolioList: Project[] = [];
+  const sideProjectList: Project[] = [];
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
-    "main a[data-portfolio-link]",
+    "main a[data-portfolio-link], main a[data-project-link]",
   )) {
     const path = normalize(link.pathname);
     if (link.origin !== location.origin || projects.has(path)) continue;
-    projects.set(path, {
+    const gated = link.hasAttribute("data-portfolio-link");
+    const list = gated ? portfolioList : sideProjectList;
+    const project = {
       path,
       href: link.href,
       title: link.dataset.projectTitle ?? link.textContent?.trim() ?? "",
-    });
+      gated,
+      list,
+    };
+    projects.set(path, project);
+    list.push(project);
   }
-  const projectList = [...projects.values()];
 
   const signedIn = () =>
     document.documentElement.hasAttribute("data-portfolio-unlocked");
@@ -147,9 +167,10 @@ const posts = await Promise.all(
     if (link.origin !== location.origin) return null;
     const path = normalize(link.pathname);
     if (templates.has(path)) return path;
-    // Signed out, a project link goes to its page, where Access asks the
-    // visitor to sign in.
-    if (projects.has(path) && signedIn()) return path;
+    // Signed out, a portfolio project's link goes to its page, where Access
+    // asks the visitor to sign in. Side projects' pages are public.
+    const project = projects.get(path);
+    if (project && (!project.gated || signedIn())) return path;
     return null;
   }
 
@@ -305,9 +326,11 @@ const posts = await Promise.all(
     }
   }
 
-  // The links to the projects either side of this one, in the cards' order.
+  // The links to the projects either side of this one, in its section's
+  // cards' order.
   function setProjectNav(path: string | null) {
     if (!projectNav) return;
+    const projectList = (path && projects.get(path)?.list) || [];
     const i = path ? projectList.findIndex((p) => p.path === path) : -1;
     projectNav.hidden = i < 0 || projectList.length < 2;
     setLink(projectNav.querySelector<HTMLAnchorElement>(".prev"), i > 0 ? projectList[i - 1] : undefined);
@@ -392,8 +415,9 @@ const posts = await Promise.all(
     dialog.scrollTop = 0;
 
     // Fetch the neighbours ahead, so moving to them is quick.
-    const i = projectList.findIndex((p) => p.path === path);
-    for (const next of [projectList[i + 1], projectList[i - 1]]) {
+    const { list } = project;
+    const i = list.findIndex((p) => p.path === path);
+    for (const next of [list[i + 1], list[i - 1]]) {
       if (next) loadProject(next.path).catch(() => {});
     }
   }
@@ -435,7 +459,7 @@ const posts = await Promise.all(
       // project page can send the visitor back here even if Access drops
       // the ?from=portfolio marker on the way (#324).
       const href = link.origin === location.origin && normalize(link.pathname);
-      if (href && projects.has(href) && !dialog?.contains(link)) {
+      if (href && projects.get(href)?.gated && !dialog?.contains(link)) {
         try {
           localStorage.setItem(
             PORTFOLIO_RETURN_KEY,
@@ -491,8 +515,8 @@ const posts = await Promise.all(
     const project = currentProject;
     currentProject = null;
     if (project) {
-      // A project returns to the portfolio section, at the card of the
-      // project last shown, which may not be the one that opened it.
+      // A project returns to its section, at the card of the project last
+      // shown, which may not be the one that opened it.
       // Focusing a card in the pinned row centres it; on mobile the cards
       // stack, so it's scrolled to.
       const card = cardFor(project) ?? opener;
@@ -566,12 +590,13 @@ const posts = await Promise.all(
   }
 
   /* Mirrors WideLayout's body and main so a project reads as it does on its
-     own page. */
+     own page. The top is the article pages' 64px (48px under 700px) above
+     their ring artwork, which the close button stands in for. */
   .inner {
     box-sizing: border-box;
     max-width: 120ch;
     margin: 0 auto;
-    padding: var(--space-4) 4em;
+    padding: 64px 4em var(--space-4);
   }
 
   /* Blog posts sit in NarrowLayout's narrower column. */
@@ -653,13 +678,43 @@ const posts = await Promise.all(
     line-height: 1.3;
   }
 
+  /* The close button sits where a post's own page has its ring artwork
+     (artworkHeader.astro): centred, 64px across, with 64px (48px under
+     700px) above it and between it and the content. On those pages the
+     header's margin and main's var(--space-4) top padding make up that gap;
+     here the content starts straight after the bar, so its margin is the
+     whole of it. It stays in reach while the modal scrolls, pinned near the
+     top; only the button itself takes clicks, not the bar's empty sides. */
   .bar {
     position: sticky;
     top: var(--space-2);
     z-index: 1;
     display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--space-4);
+    justify-content: center;
+    margin-bottom: 64px;
+    pointer-events: none;
+  }
+
+  /* The Button's look; only its shape and size change, to the artwork's
+     64px circle. */
+  .bar :global(button.close) {
+    box-sizing: border-box;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    border-radius: 50%;
+    pointer-events: auto;
+  }
+
+  .bar :global(button.close svg) {
+    width: 24px;
+    height: 24px;
+  }
+
+  .bar :global(button.close:focus-visible) {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -675,15 +730,13 @@ const posts = await Promise.all(
     }
   }
 
-  @media only screen and (max-width: 1024px) {
-    .inner {
-      padding: 4em 4em var(--space-4);
-    }
-  }
-
   @media only screen and (max-width: 700px) {
     .inner {
-      padding: 2em 1.5em var(--space-4);
+      padding: 48px 1.5em var(--space-4);
+    }
+
+    .bar {
+      margin-bottom: 48px;
     }
 
     .project-nav {

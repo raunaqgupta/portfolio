@@ -20,7 +20,7 @@
 // the section's other projects; a card that links to a blog post opens the
 // post, as the blog section's links do.
 //
-// The close button, an icon alone, is exo-ds's secondary Button, used as-is
+// The close button is exo-ds's icon Button (square, icon only), used as-is
 // with no styles of its own. It's centred in a footer band pinned at the
 // bottom of the modal, so it's always in reach while the modal scrolls; the
 // band has the modal's background and a divider along its top, so the content
@@ -92,7 +92,7 @@ const posts = await Promise.all(
     </nav>
   </div>
   <div class="bar">
-    <Button variant="secondary" class="close" aria-label="Close"><Icon name="cross-2" /></Button>
+    <Button variant="icon" class="close" aria-label="Close"><Icon name="cross-2" /></Button>
   </div>
 </dialog>
 
@@ -571,8 +571,8 @@ const posts = await Promise.all(
   }
 
   dialog {
-    /* An icon-only md Button's height: its 15px icon, padding and border,
-       from exo-ds's tokens. */
+    /* The md icon Button's height: its 15px icon, padding and border,
+       from exo-ds's tokens (it's square, so this is its width too). */
     --close-height: calc(
       15px + 2 * var(--exo-space-2, 6px) + 2 * var(--exo-border-width-1, 1px)
     );

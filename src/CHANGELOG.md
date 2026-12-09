@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Resume: Sheet Scrolls With the Page, Without a Header
+
+**Severity:** Low  
+**Timestamp:** 2026-12-09T14:30:00Z  
+**Heading:** Interaction
+
+**Description:**  
+The resume sheet on the home page no longer has the header that stuck to the top of the viewport, with the "Résumé" tab at its top left and the "Download PDF" button at its top right; the sheet starts straight with the resume, with no gap where the header was. The sheet also no longer halts 64px below the viewport's top with the resume scrolling inside it: script stopped clipping what rose above that point, so the whole sheet keeps moving up with the page and scrolls off the top like any other content. The rows behind it, the sheet's fade-in and its bend with the grid are unchanged, and a link to `/#resume` still lands with the sheet's top 64px down. "Experience" and "Education" are now `h2`s, since the sheet's `h2` title is gone. The unused download icon is removed (#336).
+
 ## Portfolio: Projects Open in Place After Sign-In
 
 **Severity:** Medium  

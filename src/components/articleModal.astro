@@ -20,17 +20,19 @@
 // the section's other projects; a card that links to a blog post opens the
 // post, as the blog section's links do.
 //
-// The close button, an icon alone, sits at the top centre where the ring
-// artwork sits on a post's own page (artworkHeader.astro), at its size and
-// with the same space round it, so the modal reads as that page.
+// The close button, an icon alone, is exo-ds's ghost Button, used as-is with
+// no styles of its own. It sits at the top centre, centred where the ring
+// artwork sits on a post's own page (artworkHeader.astro), with the same
+// space round that 64px spot, so the modal reads as that page.
 import { render } from "astro:content";
-import Button from "@components/button.astro";
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import "exo-ds/tokens.css";
 import Heading from "@components/Heading.astro";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
-import Cross from "@icons/cross.svg";
 import ArrowLeft from "@icons/arrow-left.svg";
 import ArrowRight from "@icons/arrow-right.svg";
 import { getBlogPosts } from "../blogPosts";
@@ -71,7 +73,7 @@ const posts = await Promise.all(
 <dialog class="article-modal">
   <div class="inner">
     <div class="bar">
-      <Button class="close" aria-label="Close" iconOnly={true} preIcon={Cross} />
+      <Button variant="ghost" class="close" aria-label="Close"><Icon name="cross-2" /></Button>
     </div>
     <div class="body"></div>
     <nav class="project-nav" aria-label="More projects" hidden>
@@ -681,43 +683,29 @@ const posts = await Promise.all(
     line-height: 1.3;
   }
 
-  /* The close button sits where a post's own page has its ring artwork
-     (artworkHeader.astro): centred, 64px across, with 64px (48px under
-     700px) above it and between it and the content. On those pages the
+  /* The close button is centred where a post's own page has its ring
+     artwork (artworkHeader.astro): a 64px spot, centred, with 64px (48px
+     under 700px) above it and between it and the content. On those pages the
      header's margin and main's var(--space-4) top padding make up that gap;
      here the content starts straight after the bar, so its margin is the
-     whole of it. It stays in reach while the modal scrolls, pinned near the
-     top; only the button itself takes clicks, not the bar's empty sides. */
+     whole of it. The ghost Button is shorter than 64px, so the bar takes
+     half the difference above and below it: --close-height is the Button's
+     height, an icon-only md Button's 15px icon, padding and border, from
+     exo-ds's tokens. The bar is only as wide as the Button, so it doesn't
+     take clicks meant for what's beside it; it stays in reach while the modal
+     scrolls, pinned near the top. The Button itself isn't styled here. */
   .bar {
+    --close-height: calc(
+      15px + 2 * var(--exo-space-2, 6px) + 2 * var(--exo-border-width-1, 1px)
+    );
+    --close-inset: calc((64px - var(--close-height)) / 2);
     position: sticky;
     top: var(--space-2);
     z-index: 1;
     display: flex;
     justify-content: center;
-    margin-bottom: 64px;
-    pointer-events: none;
-  }
-
-  /* The Button's look; only its shape and size change, to the artwork's
-     64px circle. */
-  .bar :global(button.close) {
-    box-sizing: border-box;
-    justify-content: center;
-    width: 64px;
-    height: 64px;
-    padding: 0;
-    border-radius: 50%;
-    pointer-events: auto;
-  }
-
-  .bar :global(button.close svg) {
-    width: 24px;
-    height: 24px;
-  }
-
-  .bar :global(button.close:focus-visible) {
-    outline: 2px solid var(--color-highlight);
-    outline-offset: 2px;
+    width: fit-content;
+    margin: var(--close-inset) auto calc(64px + var(--close-inset));
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -739,7 +727,7 @@ const posts = await Promise.all(
     }
 
     .bar {
-      margin-bottom: 48px;
+      margin-bottom: calc(48px + var(--close-inset));
     }
 
     .post {

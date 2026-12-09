@@ -15,6 +15,7 @@ export const DATE_FORMAT: Intl.DateTimeFormatOptions = {
 export const ROUTES = {
   HOME: "/",
   PORTFOLIO: "/portfolio",
+  PROJECTS: "/projects",
   BLOG: "/blog",
   INTERNAL: "/internal",
   AUDIO: "/audio",
@@ -28,6 +29,7 @@ export const CATEGORIES = {
   AUDIO: "audio",
   PORTFOLIO: "portfolio",
   COLLECTION: "collection",
+  PROJECT: "project",
 } as const;
 
 // Project pages under /portfolio/ sit behind Cloudflare Access (see #322).

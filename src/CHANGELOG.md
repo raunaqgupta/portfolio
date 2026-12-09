@@ -11,7 +11,7 @@ This file shows all changes made to the codebase in reverse chronological order.
 **Heading:** Content
 
 **Description:**  
-Added `case-study-structure.md`, which defines the sections every case study uses (TL;DR, Problem and context, My role and team, Impact, Approach and research, Key design decisions, Beyond the team, Prototype, Reflection) and the rules for placeholders, plus `case-study-template.mdx`, a copyable skeleton. The Database Monitoring case study (`dbmon.mdx`) is reorganised into that structure with all existing text, images, quotes and numbers kept. Gaps that need the author's input (actual impact numbers, research method, trade-offs, AI trust and evaluation, adoption beyond the team, reflection) are marked with `TODO(#329)` comments, and on the draft PR with visible callouts that must be removed before merging (#329).
+Added `case-study-structure.md`, which defines the sections every case study uses (TL;DR, Problem and context, My role and team, Impact, Approach and research, Key design decisions, Beyond the team, Prototype, Reflection) and the rules for placeholders, plus `case-study-template.mdx`, a copyable skeleton. The Database Monitoring case study (`dbmon.mdx`) is reorganised into that structure with all existing text, images, quotes and numbers kept. Gaps that need the author's input (actual impact numbers, research method, trade-offs, AI trust and evaluation, adoption beyond the team, reflection) are marked with hidden `TODO(#329)` MDX comments, which don't render on the site (#329).
 
 ## Resume: Sheet Scrolls With the Page, Without a Header
 

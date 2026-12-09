@@ -2,9 +2,9 @@
 // Side projects, on the home page between the intro and the portfolio. The
 // same section as the portfolio (a Showcase): "Projects" is named in outline
 // at the bottom left as the portfolio names its organisations, and each card
-// is a portfolio card. Like a portfolio card it opens in the article modal
-// (articleModal.astro): a project's page here (/projects/[slug]), or the blog
-// post written about it (#341).
+// is a portfolio card. A card with a page here (/projects/[slug]) or a blog
+// post opens it in the article modal (articleModal.astro, #341); a card for
+// an external site opens that site in a new tab.
 import Showcase, { type ShowcaseItem } from "./showcase.astro";
 
 interface Props {
@@ -19,15 +19,13 @@ const { title = "Projects", id, curve } = Astro.props;
 
 // Title, description and image from the live site's meta tags, or for a
 // project with a page of its own here (/projects/[slug]), from that page.
-// Every card links within this site, so it opens in the modal rather than
-// navigating away.
 const projects: ShowcaseItem[] = [
   {
     title: "Somewhat Magical Jev Ball",
     description: "What if Jev was a seemingly all-knowing dark-colored sphere?",
-    // The launch post, which links on to the site.
-    href: "/blog/2026-11-03-launching-somewhat-magical-jev-ball",
+    href: "https://somewhatmagicaljevball.com",
     image: "/projects/somewhatmagicaljevball.png",
+    external: true,
   },
   {
     title: "Flux",

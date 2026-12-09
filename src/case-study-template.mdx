@@ -1,0 +1,73 @@
+---
+# Copy this file to src/content/articles/<slug>.mdx to start a case study.
+# It lives outside src/content on purpose, so it is never built or published.
+# Structure and guidance: src/case-study-structure.md
+title: <Project name>
+description: <One-line summary>
+organization: <Company>
+product: <Product>
+date: 2026-01-01
+category: portfolio
+collection: <collection slug>
+thumbnail: https://r2-image.raunaqgupta.workers.dev/<folder>/hero.png?f=avif
+hero: https://r2-image.raunaqgupta.workers.dev/<folder>/hero.png?f=avif
+published: false
+---
+import Gallery from '@components/gallery.astro';
+import PageLink from '@components/pageLink.astro';
+import FlexColumn from '@components/flexColumn.astro';
+
+## TL;DR
+
+{/* TODO – 3–4 lines: role, scope and team, outcome, org-level influence. */}
+
+## Table of contents
+
+- [TL;DR](#tldr)
+- [Problem and context](#problem-and-context)
+- [My role and team](#my-role-and-team)
+- [Impact](#impact)
+- [Approach and research](#approach-and-research)
+- [Key design decisions](#key-design-decisions)
+  - [Decision one](#decision-one)
+- [Beyond the team](#beyond-the-team)
+- [Prototype](#prototype)
+- [Reflection](#reflection)
+
+## Problem and context
+
+{/* TODO – The business problem and the user problem, and why it mattered then. */}
+
+## My role and team
+
+{/* TODO – What you owned and decided vs. executed; team size; partners. */}
+
+## Impact
+
+{/* TODO – Actual outcomes: metrics, adoption, quotes. Same numbers as src/content/jobs/<job>.mdx. Replace targets with actuals once their date has passed. */}
+
+## Approach and research
+
+{/* TODO – Method (who, how many, what you tested) and one insight that changed direction: "We assumed X; research showed Y; so we changed Z." Include what was cut from the MVP and why. */}
+
+## Key design decisions
+
+### Decision one
+
+{/* TODO – Options considered → decision → why → trade-off or what was cut. For AI features, also cover accuracy, evaluation, explainability, trust, and a concrete feedback signal. */}
+
+## Beyond the team
+
+{/* TODO – Patterns or components other teams adopted, design system contributions, and how you drove adoption. */}
+
+## Prototype
+
+{/* TODO – Annotated key frames; at most one embed. Say what to look for. */}
+
+## Reflection
+
+{/* TODO – What you would do differently, and what's next. */}
+
+<FlexColumn>
+  <PageLink direction="next" label="Case study: <Next project>" url="/portfolio/<next-slug>" />
+</FlexColumn>

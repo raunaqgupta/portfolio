@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Projects: Flux Moves From the Portfolio
+
+**Severity:** Low  
+**Timestamp:** 2026-12-09T17:45:00Z  
+**Heading:** Content
+
+**Description:**  
+Flux, the internal forum built to dogfood PlanetScale, is now a side project rather than a case study. It leaves the PlanetScale collection's case studies (and so the home page's portfolio section and its article modal), and gets a card in the home page's projects section after Somewhat Magical Jev Ball, with its hero image as `/projects/flux.png`. Having no site of its own, the card opens a page here: articles in the new `project` category are rendered at `/projects/<slug>` (`src/pages/projects/[...slug].astro`), laid out like a portfolio project page but public, not behind Cloudflare Access, and listed in the sitemap; they stay off the blog. Flux's content is unchanged apart from dropping its previous/next links through the PlanetScale case studies; the documentation case study's next link now goes to the observability collection, as Flux's did. The old `/portfolio/flux-planetscale` address is removed outright, with no redirect (#339).
+
 ## Resume: Sheet Scrolls With the Page, Without a Header
 
 **Severity:** Low  

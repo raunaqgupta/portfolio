@@ -10,7 +10,7 @@ import { getDescription } from "../../utils";
 export async function getStaticPaths() {
   try {
     const blog = await getCollection("articles", ({ data }) => {
-      return data.internal !== true && data.category !== "portfolio";
+      return data.internal !== true && data.category !== "portfolio" && data.category !== "project";
     });
     return blog.map((entry) => ({
       params: { slug: entry.id },

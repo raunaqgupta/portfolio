@@ -79,13 +79,16 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
       }
       // The card itself is never transformed, so this is its layout box.
       const { left, top, width: w, height } = card.getBoundingClientRect();
-      // Far off screen: not warped, to save the work. Flatten it rather than
-      // leave the warp it had when last near the viewport: after a jump (the
-      // section menu, a link to a section, loading at one) that stale
-      // perspective warp can throw the card's content, such as a showcase's
-      // outlined name, across the viewport (#343). It's warped afresh once
-      // it comes near again.
-      if (top > vh * 2 || top + height < -vh) {
+      // Wholly off screen: flat. The bowl only pushes points away from the
+      // centre, so nothing of a warped card outside the viewport belongs in
+      // it, but a perspective warp left on such a card can still be drawn
+      // there: a warp kept from when it was last near (after a jump with the
+      // section menu, a link to a section, or loading at one), or, in
+      // WebKit, a fresh one on a card just past an edge. Either throws the
+      // card's content, such as a showcase's outlined name, across the
+      // section in view (#343). The card is warped again as it comes into
+      // view.
+      if (top >= vh || top + height <= 0) {
         if (surface.style.transform) surface.style.transform = "";
         if (surface.style.clipPath) surface.style.clipPath = "";
         continue;

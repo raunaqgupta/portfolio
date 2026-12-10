@@ -150,6 +150,9 @@ const { scope = "main" } = Astro.props;
     border: 1px solid var(--color-border);
     border-radius: 8px;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    /* Padding and border inside the size limits, or a phone-width viewer
+       runs past the screen's right edge (#347). */
+    box-sizing: border-box;
     width: 100%;
     height: 92vh;
     height: 92dvh;
@@ -185,7 +188,10 @@ const { scope = "main" } = Astro.props;
     overflow: hidden;
   }
 
+  /* The border counts toward the 100% limits, or it's 1px past .content on
+     each side and overflow: hidden clips it (#347). */
   .content img {
+    box-sizing: border-box;
     max-width: 100%;
     max-height: 100%;
     object-fit: contain;

@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Images: Viewer's Image Border No Longer Clipped
+
+**Severity:** Low  
+**Timestamp:** 2026-12-10T19:00:00Z  
+**Heading:** Bug Fix
+
+**Description:**  
+In the image viewer (`modal.astro`), the image's rounded border was cut off at the top and bottom on wide screens. The image is limited to 100% of the viewer's content area, but those limits applied to the image alone, so its 1px border sat just outside the area and was hidden by its `overflow: hidden`. The image now counts its border toward the limits (`box-sizing: border-box`), so all four sides show and it still fits without scrolling. The viewer does the same with its own padding and border, which at phone widths had pushed its right edge off the screen (#347).
+
 ## Images: Gallery Images Open Expanded in the Article Modal
 
 **Severity:** Medium  

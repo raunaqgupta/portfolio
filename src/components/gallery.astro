@@ -12,7 +12,13 @@ const collection: string[] = (Astro.props.collection ?? []).map((src: string) =>
   {
     collection.map((item, index) => (
       <div class="gallery-item">
-        <img src={item} alt={`Gallery image ${index + 1}`} loading="lazy" />
+        <img
+          src={item}
+          alt={`Gallery image ${index + 1}`}
+          loading="lazy"
+          tabindex="0"
+          aria-haspopup="dialog"
+        />
       </div>
     ))
   }
@@ -33,6 +39,11 @@ const collection: string[] = (Astro.props.collection ?? []).map((src: string) =>
     width: 100%;
     height: auto;
     object-fit: cover;
+  }
+
+  .gallery-item img:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
   }
 
   .gallery-item:hover {

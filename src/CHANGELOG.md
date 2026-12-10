@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Images: Gallery Images Open Expanded in the Article Modal
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-10T18:00:00Z  
+**Heading:** Interaction
+
+**Description:**  
+Clicking an image in a gallery now opens it in the image viewer wherever the gallery is shown. On the home page, projects open in the article modal, which loads each project's page and leaves out its image viewer and scripts, and the home page had no viewer of its own, so gallery images there showed a pointer but did nothing. The viewer (`modal.astro`) is now also on the home page, for images in the article modal's content (its new `scope` prop; pages keep `main`), and it handles clicks on the document instead of binding each image on load, so images put in later work too, with previous/next through the images of the project or post shown. It's found by its own class rather than as the page's first `dialog`, Escape closes only the viewer when it's open over the article modal, and it closes with the dialog its image came from. Gallery images can be focused with Tab and opened with Enter or Space, with a focus ring (#345).
+
 ## Projects: Flux Moves From the Portfolio
 
 **Severity:** Low  

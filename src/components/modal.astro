@@ -3,9 +3,19 @@ import ArrowLeft from "../assets/icons/arrow-left.svg";
 import ArrowRight from "../assets/icons/arrow-right.svg";
 import Cross from "../assets/icons/cross.svg";
 import Button from "./button.astro";
+
+// The image viewer: clicking (or pressing Enter or Space on) an image in
+// `scope` opens it here, with previous/next through that scope's images.
+// Clicks are handled on the document, so images added later count too: the
+// home page's article modal loads projects and posts into its body after the
+// page has loaded, and their galleries open here (#345).
+interface Props {
+  scope?: string;
+}
+const { scope = "main" } = Astro.props;
 ---
 
-<dialog>
+<dialog class="image-viewer" data-scope={scope}>
   <div class="heading">
     <div class="left">
       <Button
@@ -34,7 +44,8 @@ import Button from "./button.astro";
 </dialog>
 
 <script>
-  const modal = document.querySelector("dialog");
+  const modal = document.querySelector<HTMLDialogElement>("dialog.image-viewer");
+  const scope = modal?.dataset.scope ?? "main";
   const prevBtn = modal?.querySelector(".nav.prev");
   const nextBtn = modal?.querySelector(".nav.next");
   const closeBtn = modal?.querySelector(".nav.close");
@@ -42,8 +53,23 @@ import Button from "./button.astro";
   let images: HTMLImageElement[] = [];
   let currentIndex = 0;
 
-  function openModal(index: number) {
-    currentIndex = index;
+  // The scope's images, less the viewer's own.
+  function imagesIn(root: ParentNode) {
+    return Array.from(root.querySelectorAll<HTMLImageElement>("img")).filter(
+      (img) => !modal?.contains(img),
+    );
+  }
+
+  // The image an event is on, and the scope element it's in, if it opens here.
+  function viewable(target: EventTarget | null) {
+    if (!(target instanceof HTMLImageElement) || modal?.contains(target)) return null;
+    const root = target.closest(scope);
+    return root ? { img: target, root } : null;
+  }
+
+  function openModal(img: HTMLImageElement, root: Element) {
+    images = imagesIn(root);
+    currentIndex = Math.max(0, images.indexOf(img));
     updateImage();
     modal?.showModal();
   }
@@ -51,7 +77,7 @@ import Button from "./button.astro";
   function updateImage() {
     const modalImg = modal?.querySelector(".content img") as HTMLImageElement;
     if (modalImg && images[currentIndex]) {
-      modalImg.src = images[currentIndex].src;
+      modalImg.src = images[currentIndex].currentSrc || images[currentIndex].src;
       modalImg.alt = images[currentIndex].alt || "";
     }
   }
@@ -61,13 +87,25 @@ import Button from "./button.astro";
     updateImage();
   }
 
-  // Collect all images from the page content
+  // Images already on the page show they can be clicked.
   document.addEventListener("DOMContentLoaded", () => {
-    images = Array.from(document.querySelectorAll("main img, .gallery img"));
-    images.forEach((img, i) => {
-      img.style.cursor = "pointer";
-      img.addEventListener("click", () => openModal(i));
-    });
+    document.querySelectorAll(scope).forEach((root) =>
+      imagesIn(root).forEach((img) => (img.style.cursor = "pointer")),
+    );
+  });
+
+  document.addEventListener("click", (e) => {
+    const hit = viewable(e.target);
+    if (hit) openModal(hit.img, hit.root);
+  });
+
+  // Gallery images are focusable (gallery.astro): Enter or Space opens them.
+  document.addEventListener("keydown", (e) => {
+    if (modal?.open || (e.key !== "Enter" && e.key !== " ")) return;
+    const hit = viewable(e.target);
+    if (!hit) return;
+    e.preventDefault();
+    openModal(hit.img, hit.root);
   });
 
   prevBtn?.addEventListener("click", () => {
@@ -83,12 +121,27 @@ import Button from "./button.astro";
     if (e.target === modal) modal?.close();
   });
 
-  document.addEventListener("keydown", (e) => {
-    if (!modal?.open) return;
+  modal?.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") navigate(-1);
     if (e.key === "ArrowRight") navigate(1);
-    if (e.key === "Escape") modal?.close();
+    if (e.key === "Escape") {
+      // Close only the viewer, not a dialog it was opened over.
+      e.preventDefault();
+      modal.close();
+    }
   });
+
+  // A dialog the image came from closing (e.g. Back from the article modal)
+  // takes the viewer with it.
+  document.addEventListener(
+    "close",
+    (e) => {
+      if (e.target !== modal && modal?.open && images[0] && (e.target as Node).contains(images[0])) {
+        modal.close();
+      }
+    },
+    true,
+  );
 </script>
 
 <style>

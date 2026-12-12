@@ -40,6 +40,24 @@ Clicking an image in a gallery now opens it in the image viewer wherever the gal
 **Description:**  
 Flux, the internal forum built to dogfood PlanetScale, is now a side project rather than a case study. It leaves the PlanetScale collection's case studies (and so the home page's portfolio section and its article modal), and gets a card in the home page's projects section after Somewhat Magical Jev Ball, with its hero image as `/projects/flux.png`. Having no site of its own, the card opens a page here: articles in the new `project` category are rendered at `/projects/<slug>` (`src/pages/projects/[...slug].astro`), laid out like a portfolio project page but public, not behind Cloudflare Access, and listed in the sitemap; they stay off the blog. Flux's content is unchanged apart from dropping its previous/next links through the PlanetScale case studies; the documentation case study's next link now goes to the observability collection, as Flux's did. The old `/portfolio/flux-planetscale` address is removed outright, with no redirect (#339).
 
+## Portfolio: Database Monitoring Outcome and Role Details
+
+**Severity:** Low  
+**Timestamp:** 2026-12-09T17:00:00Z  
+**Heading:** Content
+
+**Description:**  
+The Database Monitoring case study's TL;DR outcome now gives the beta launch, the 64% conversion to multi-year licenses within 3 months and the ~25 paying customers by Q1 2026, matching the Impact section. "My role and team" now lists what the author also owned (the UX demos at weekly design-partner check-ins, usage telemetry in Pendo with the product manager, and designing around engineering constraints) right after the opening paragraph, before the project timeline. The answered `TODO(#329)` comments are removed; new hidden ones ask for outcomes behind those bullets and optional newer Impact numbers (#329).
+
+## Portfolio: Case Study Structure and Database Monitoring Restructure
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-09T15:30:00Z  
+**Heading:** Content
+
+**Description:**  
+Added `case-study-structure.md`, which defines the sections every case study uses (TL;DR, Problem and context, My role and team, Impact, Approach and research, Key design decisions, Beyond the team, Prototype, Reflection) and the rules for placeholders, plus `case-study-template.mdx`, a copyable skeleton. The Database Monitoring case study (`dbmon.mdx`) is reorganised into that structure with all existing text, images, quotes and numbers kept. Gaps that need the author's input (actual impact numbers, research method, trade-offs, AI trust and evaluation, adoption beyond the team, reflection) are marked with hidden `TODO(#329)` MDX comments, which don't render on the site (#329).
+
 ## Resume: Sheet Scrolls With the Page, Without a Header
 
 **Severity:** Low  

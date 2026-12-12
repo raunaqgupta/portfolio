@@ -22,22 +22,31 @@ import PageLink from '@components/pageLink.astro';
 import FlexColumn from '@components/flexColumn.astro';
 import { IMAGE_BUCKET_URL } from "@src/constants.ts";
 
+## TL;DR
+
+- **Role:** Lead designer for Database Monitoring on Splunk Observability Cloud, working with a core team of 1 product manager and 12 engineers, plus the APM team and the AI engineering team.
+- **Scope:** Defined the MVP covering query analytics, APM ↔ database correlation, a query execution plan visualization and AI-assisted query summarization and recommendations.
+- **Outcome:** Beta launched in November 2025 with 11 multinational enterprise customers; 64% converted to multi-year licenses within 3 months, and Database Monitoring had ~25 paying customers by Q1 2026.
+- **Beyond the team:** Defined the in-context preview pattern, and the query execution plan tree is now part of the Splunk UI design system. The AI-assisted workflows and data visualizations from this project were adopted by 5+ teams.
+
 ## Table of contents
 
-- [Problem definition: Defining the gap](#problem-definition-defining-the-gap)
-- [My role](#my-role)
+- [TL;DR](#tldr)
+- [Problem and context](#problem-and-context)
+- [My role and team](#my-role-and-team)
 - [Impact](#impact)
-- [Designing an MVP](#designing-an-mvp)
+- [Approach and research](#approach-and-research)
 - [Key design decisions](#key-design-decisions)
+  - [On-demand AI instead of ahead-of-time analysis](#on-demand-ai-instead-of-ahead-of-time-analysis)
   - [In-context preview](#in-context-preview)
   - [The query execution plan visualization](#the-query-execution-plan-visualization)
   - [AI-assisted workflows](#ai-assisted-workflows)
   - [In-product marketing to enable product-led adoption](#in-product-marketing-to-enable-product-led-adoption)
+- [Beyond the team](#beyond-the-team)
 - [Prototype](#prototype)
+- [Reflection](#reflection)
 
-
-
-## Problem definition: Defining the gap
+## Problem and context
 
 Splunk Observability Cloud excelled at application and infrastructure monitoring but lacked the end-to-end insight that database monitoring would provide. That gap forced users to switch tools, even as public forum requests and AppDynamics' $50M ARR success showed clear demand. Launching database monitoring would close the application-database performance divide and unlock new personas like database administrators, thereby expanding Splunk Observability Cloud's total addressable market.
 
@@ -49,19 +58,33 @@ Splunk Observability Cloud excelled at application and infrastructure monitoring
 
 ![Database monitoring is a crucial block in all compelling observability platforms](https://r2-image.raunaqgupta.workers.dev/dbmon-for-splunk-o11y-cloud/case-study/competitive-analysis.png?f=avif)
 
-## My role
+## My role and team
 
 As lead designer for the core team (1 product manager, 12 engineers), I drove the design vision for Database Monitoring. I collaborated cross-functionally with the APM team's lead designer and product manager to integrate workflows between Database Monitoring and Application Performance Monitoring. Additionally, I partnered with the AI engineering team to design and prioritize intelligent features, including query summarization and AI-powered recommendations.
+
+I also owned:
+
+- Driving the UX demo section of the weekly check-ins with our design partners. Here, we would showcase the latest updates based on incoming feedback.
+- Partnering with the product manager to set up and track usage telemetry (Pendo).
+- Working with cross-functional teams to pin down existing engineering constraints, and devise solutions around them to honor delivery timelines.
+
+{/* TODO(#329) – PROVIDE (Raunaq): Strengthen the bullets above with outcomes ("so that…"). Bullet 1: how many design partners, and one example of feedback that changed the design. Bullet 2: what you measured in Pendo and one thing the telemetry showed (this can also feed Approach and research). Bullet 3: name the specific engineering constraint and what you designed around it (e.g. link to the on-demand AI decision). */}
 
 ![Project timeline](https://r2-image.raunaqgupta.workers.dev/dbmon-for-splunk-o11y-cloud/case-study/project-timeline.png?f=avif)
 
 ## Impact
 
-Alpha launch of Database monitoring had 11 multinational enterprise customers with a conversion rate upwards of 60% within 3 months of launch in November of 2025. The number of annual licenses is currently targeted at 25 by the end of Q1 2026.
+The beta launched in November 2025 with 11 multinational enterprise customers; 64% converted to multi-year licenses within 3 months. By Q1 of 2026, Database Monitoring had ~25 paying customers.
+
+{/* TODO(#329) – PROVIDE (Raunaq): Optional: (a) if there's a paying-customer count more recent than Q1 2026, use it, since an older number can read as stalled growth; (b) add one usage number from Pendo (e.g. weekly active users, queries investigated, AI summaries requested). Also, src/content/articles/2026-01-13-behavioral-questions.mdx says "alpha preview, 8 customers over 2 months". If the alpha came before the 11-customer beta, state "alpha preview with 8 customers → beta with 11" once in Approach and research. */}
+
+## Approach and research
 
 > "Our database team use SolarWinds. dbmon [sic database monitoring] gives me query plan information that I'll only know once the application developer knows the issue is with the database... and when the database team will be looped in eventually to the ticket."
 
-## Designing an MVP
+{/* TODO(#329) – PROVIDE (Raunaq): Describe the research method and one insight that changed the design. Why: staff/principal reviewers want to see that decisions came from evidence, not taste; right now research is implied by one quote. Format: 2–3 sentences for method (who, how many, how often, what you tested) + 2–3 sentences for the insight (what you believed → what you learned → what you changed). Example: "Method: weekly sessions with N preview customers over 2 months (~60 hours), mixing usability tasks on the prototype with interviews. Insight: we assumed DBAs would be the primary users, but SREs triaging from APM traces got there first, so we moved query details into an in-context preview inside the trace view." Note: your behavioral-questions article says the alpha preview had 8 customers over 2 months (~60 hours) while this page says 11 — use the number that matches the Impact section. */}
+
+### MVP scope
 
 The first launch targeted query analytics, enabling workflows joining APM and Database monitoring, as well as providing AI-assisted summarization, and recommendation capabilities. The MVP focused on three core user needs:
 
@@ -69,14 +92,24 @@ The first launch targeted query analytics, enabling workflows joining APM and Da
 2. Correlate database queries with application traces, and
 3. Launch database monitoring with AI-assisted workflows.
 
+### What was cut from the MVP
+
+{/* TODO(#329) – PROVIDE (Raunaq): List what was in the original vision but cut from the MVP, and why. Why: staff reviewers look for what you said no to and how you protected scope. Format: 2–4 bullets, each "cut item — reason — what happened to it later". Example: "Ahead-of-time analysis of all ingested queries — engineering constraint + cost — replaced by on-demand recommendations." */}
+
+## Key design decisions
+
 Along the way, I ended up:
 
 1. Defining a new design pattern (In-context previews), and
 2. Experimenting with in-product marketing to encourage product-led adoption
 
-## Key design decisions
-
 Following are notable design decisions I made as part of the database monitoring initiative.
+
+### On-demand AI instead of ahead-of-time analysis
+
+There were engineering constraints which prevented ahead-of-time AI analysis of ingested queries, so the design focused on an on-demand system where users request AI recommendations for the specific queries they are investigating (see [AI recommendations for query optimization](#b-ai-recommendations-for-query-optimization)).
+
+{/* TODO(#329) – PROVIDE (Raunaq): Turn this into an explicit trade-off: options considered → chosen → why. Why: a staff/principal reviewer wants to see that you weighed cost, latency and trust, not just accepted a constraint. Format: 3 short bullets (Options / Chosen / Why) + 1 sentence on what you pushed back on, if anything. Example: "Options: (a) analyse every ingested query ahead of time, (b) on-demand per query, (c) defer AI to v2. Chosen: (b). Why: (a) was blocked by ingestion constraints and LLM cost at scale; on-demand also kept a human in the loop, which mattered for trust. Pushed back on: shipping recommendations without showing the plan they were based on." */}
 
 ### In-context preview
 
@@ -93,6 +126,10 @@ The query execution plan was visualized using a tree structure to represent the 
 
 I defined and designed AI-assisted workflows such as query summarization, and AI-based recommendations to help users optimize their database queries. These features were prioritized based on competitive analysis, and engineering complexity. These are currently in customer preview and are getting positive feedback.
 
+#### Trust, accuracy and explainability
+
+{/* TODO(#329) – PROVIDE (Raunaq): (1) Update "currently in customer preview" — is it still in preview as of Dec 2026, or GA? (2) Explain how the design handled accuracy, hallucination risk, explainability and user trust (e.g. showing the query plan the recommendation is based on, labelling AI output, feedback controls, copy-not-apply). (3) Say how quality was evaluated with the AI engineering team. (4) Replace "positive feedback" with something concrete. Why: staff/principal reviewers hiring for AI products look for trust and evaluation design, and "positive feedback" reads as unmeasured. Format: 3–5 bullets + one concrete signal (a quote, usage %, or accepted-recommendation rate). Example: "Every recommendation cites the plan node it is based on; users can copy but not auto-apply SQL; thumbs up/down fed an eval set reviewed weekly with AI eng. Signal: X% of recommendation requests were rated helpful in preview." */}
+
 #### A. On demand AI-generated query summarization
 
 Query summarization is a quick-win, highly deterministic AI-assisted solution to the problem of, “What is this SQL query trying to do?” A question that gets asked very often by SREs who are not the developers who wrote the query in the first place. This helps them figure out everything from the importance of said query, troubleshooting  the query, to contacting the appropriate application team if all else fails.
@@ -105,7 +142,6 @@ AI recommendations was an obvious next step to utilize AI to help users optimize
 
 <Gallery collection={frontmatter.aiQueryRecommendation}/>
 
-
 ### In-product marketing to enable product-led adoption
 
 This additional initiative targeted the opportunity to educate users about database monitoring within the product itself. Instead of relying on the stark zero state that Splunk Observability Cloud was using for existing verticals, I designed an in-product marketing experience that would educate users about the value proposition of database monitoring, and encourage them to contact the sales team to enable the feature.
@@ -115,11 +151,25 @@ This additional initiative targeted the opportunity to educate users about datab
   ![After](https://r2-image.raunaqgupta.workers.dev/dbmon-for-splunk-o11y-cloud/in-product-marketing-after.png?f=avif)
 </FlexColumn>
 
+{/* TODO(#329) – PROVIDE (Raunaq): Add the outcome of the new zero state. Why: without an outcome this reads as a visual refresh; with one it reads as a growth lever. Format: 1–2 sentences — a number if you have it, otherwise what you would measure and why. Example: "Sales-contact clicks from the zero state rose from X to Y per month" or "No data yet; I'd measure zero-state → contact-sales click-through and time-to-enable versus other verticals." Also say whether other verticals adopted this zero state. */}
+
+{/* TODO(#329) – PROVIDE (Raunaq): Optional second explicit trade-off decision (add it as its own ### subsection here), ideally about the in-context preview or the APM integration (e.g. preview vs. navigating to a full database page). Why: one more explicit options → chosen → why example shows this is how you work, not a one-off. Format: same 3 bullets as above. Example: "Options: link out to a database page, open a modal, or show an in-context preview. Chosen: in-context preview. Why: SREs lost the trace context every time they navigated away." Delete this placeholder if you don't have one. */}
+
+## Beyond the team
+
+The in-context preview pattern, the query execution plan tree and the AI-assisted workflows defined for Database Monitoring spread beyond the core team. The query execution plan visualization is now part of the Splunk UI design system, and the AI-assisted workflows and data visualizations from this project were adopted by 5+ teams.
+
+{/* TODO(#329) – PROVIDE (Raunaq): This is the headline at staff level. Add: (1) which teams/products adopted the in-context preview and the visualizations (names or product areas, and how many), (2) what you did to make adoption happen (RFC, design-system contribution process, office hours, partnering with the APM lead designer, documentation), (3) your contribution to the Splunk UI design system (what component, when it shipped, who maintains it). Why: influence beyond your own team is the clearest staff/principal signal, and the resume claim ("adopted by 5+ teams") needs evidence here. Format: 3–6 bullets or a short list of adopting teams + 2–3 sentences on how. Optional: one image of the pattern used in another product. Example: "Adopted by: APM, Infrastructure Monitoring, RUM, Synthetics, Log Observer Connect. How: wrote an RFC for the preview pattern, ran two design-system office hours, and paired with the Splunk UI team to contribute the plan tree as a component (shipped <month year>)." */}
+
 ## Prototype
 
 This prototype takes the user from troubleshooting a trace to investigating the associated database query, and optimizing them using AI-assisted recommendations.
 
 <iframe style="border: 1px solid rgba(0, 0, 0, 0.1);" width="100%" height="800" src="https://embed.figma.com/proto/JPpP0TlYs4DtYzigaXPDeC/Prototype--Database-monitoring?page-id=0%3A1&node-id=8-46883&p=f&viewport=559%2C627%2C0.06&scaling=contain&content-scaling=fixed&starting-point-node-id=8%3A46883&embed-host=share" allowfullscreen></iframe>
+
+## Reflection
+
+{/* TODO(#329) – PROVIDE (Raunaq): Add a short "What I'd do differently / what's next". Why: honest reflection is a reliable signal of principal-level judgment. Format: 3–5 bullets or 1 short paragraph, split into "differently" and "next". Example: "Differently: I'd have set up AI evaluation criteria with the AI team before the preview rather than after. Next: ahead-of-time anomaly detection on slow queries, and bringing DBAs in as first-class users rather than SREs only." */}
 
 <FlexColumn>
   <PageLink direction="next" label="Case study: Secure Application on Cisco Observability Platform" url="/portfolio/appsec" />

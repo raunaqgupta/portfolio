@@ -1,5 +1,5 @@
 ---
-import Logo from "@components/logo.astro";
+import artwork from "@assets/artwork/raunaq-gupta.png";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { ROUTES, SITE_URL } from "../constants";
 
@@ -10,7 +10,9 @@ const description =
 <BaseLayout title="Home" description={description} canonicalUrl={SITE_URL}>
   <body>
     <div class="hello">
-      <Logo size="large" />
+      <a class="home no-decoration no-hover" href={ROUTES.HOME}>
+        <img src={artwork.src} width="128" height="128" alt="Raunaq Gupta, home" />
+      </a>
       <div class="content">
         <h1>404</h1>
         <p>
@@ -44,5 +46,30 @@ const description =
     align-items: center;
     gap: 64px;
     margin: 0 auto;
+  }
+
+  .home {
+    display: block;
+    border-radius: 50%;
+  }
+
+  .home img {
+    display: block;
+    width: 128px;
+    height: 128px;
+  }
+
+  @media only screen and (max-width: 700px) {
+    .hello {
+      flex-direction: column;
+      gap: 32px;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .home img {
+      filter: invert(1);
+    }
   }
 </style>

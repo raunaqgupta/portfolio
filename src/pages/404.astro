@@ -59,6 +59,14 @@ const description =
     height: 128px;
   }
 
+  @media only screen and (max-width: 700px) {
+    .hello {
+      flex-direction: column;
+      gap: 32px;
+      text-align: center;
+    }
+  }
+
   @media (prefers-color-scheme: dark) {
     .home img {
       filter: invert(1);

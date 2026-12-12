@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Layout: Every Page Uses the Article Page Design
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-11T16:30:00Z  
+**Heading:** Design
+
+**Description:**  
+`/audio-samples`, `/collection/<slug>` and `/internal` were the last pages still on the old layout, with the logo-and-nav header and the footer with Substack and GitHub links. They now use the Figma article page chrome (node 84:324) like blog, portfolio and project pages: the ring artwork linking home at the top and the copyright-only footer. Since nothing uses the old layout anymore, its code is removed: `WideLayout`'s `articleChrome` prop (the article chrome is now its only layout), the `header.astro` component, the footer's `minimal` prop and its link row, and the unused Substack and GitHub icons (#352).
+
 ## Images: Viewer's Image Border No Longer Clipped
 
 **Severity:** Low  

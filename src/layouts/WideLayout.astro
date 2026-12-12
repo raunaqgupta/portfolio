@@ -19,6 +19,8 @@ interface Props {
     hero?: string;
     thumbnail?: string;
     date?: Date;
+    /** MDX pages using this as their `layout` set it in frontmatter. */
+    articleChrome?: boolean;
   };
 }
 
@@ -33,8 +35,9 @@ const {
   author,
   canonicalUrl,
   frontmatter,
-  articleChrome = false,
 } = Astro.props;
+const articleChrome =
+  Astro.props.articleChrome ?? frontmatter?.articleChrome ?? false;
 const title = Astro.props.title || frontmatter?.title || "Untitled";
 
 import BaseLayout from "../layouts/baseLayout.astro";

@@ -403,9 +403,11 @@ const description =
   }
 
   @media only screen and (max-width: 700px) {
+    /* Clear of the fixed section menu at the top, and the header's 16px
+       from the sides, so the card has the width the name needs (#354). */
     .intro-inner {
-      padding: 2em;
-      align-items: flex-start;
+      padding: 72px var(--exo-space-5) var(--exo-space-5);
+      align-items: stretch;
     }
 
     .row {
@@ -428,8 +430,12 @@ const description =
       border-top: 1px solid var(--color-border-1);
     }
 
+    /* The name stays on one line and shrinks with the screen, so it fits
+       beside the audio button inside the card (#354). */
     h1 {
-      font-size: 2.56rem;
+      min-width: 0;
+      font-size: clamp(1.5rem, 9vw, 2.56rem);
+      white-space: nowrap;
     }
 
     .name {

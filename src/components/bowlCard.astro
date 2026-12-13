@@ -4,7 +4,8 @@
 // moves away from the centre its corners follow the same warp as the grid
 // (bowl.ts), so a card leaving at the top widens along its top edge and
 // narrows along its bottom one, and a card arriving from the bottom does the
-// reverse. With reduced motion the card stays flat.
+// reverse. With reduced motion, or on mobile (700px wide or less, the
+// site's mobile breakpoint), the card stays flat (#354).
 //
 // A card taller than the viewport is flat while it covers the viewport. As it
 // arrives or leaves, it warps like a viewport-tall card lined up with the
@@ -59,6 +60,8 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
   }
 
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  // No warp on mobile: cards scroll flat there (#354).
+  const mobile = window.matchMedia("only screen and (max-width: 700px)");
   const cards = [...document.querySelectorAll<HTMLElement>(".bowl-card")];
   let frame = 0;
 
@@ -72,7 +75,7 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
     for (const card of cards) {
       const surface = card.firstElementChild as HTMLElement;
       const curve = Number(card.dataset.curve) || 0;
-      if (!motion.matches || !curve) {
+      if (!motion.matches || mobile.matches || !curve) {
         surface.style.transform = "";
         surface.style.clipPath = "";
         continue;
@@ -139,6 +142,7 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
   motion.addEventListener("change", schedule);
+  mobile.addEventListener("change", schedule);
   update();
 </script>
 
@@ -158,7 +162,7 @@ const { curve = 0.5, class: className, ...attrs } = Astro.props;
     will-change: transform;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: reduce), only screen and (max-width: 700px) {
     .bowl-card-surface {
       will-change: auto;
     }

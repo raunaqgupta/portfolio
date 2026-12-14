@@ -245,12 +245,29 @@ const description =
     align-items: center;
     gap: 64px;
     padding: 64px;
-    border: 1px solid var(--color-heading);
+    /* The card's colours, swapped for dark mode below: the spotlight is
+       the hover glow's colour at the cursor (see .tilt::before). */
+    --card-bg: rgba(255, 255, 255, 0.5);
+    --card-border: var(--color-heading);
+    --card-spotlight: rgba(255, 255, 255, 1);
+    border: 1px solid var(--card-border);
     border-radius: 0;
     /* Half see-through, so the grid background shows through. */
-    background-color: rgba(255, 255, 255, 0.5);
+    background-color: var(--card-bg);
     box-shadow: none;
     filter: none;
+  }
+
+  /* In dark mode the card is the page's dark background, still half
+     see-through, rather than a washed-out grey (#358). The border is a mid
+     grey instead of the near-white heading colour, and the hover glow is a
+     faint light lift, so the light text stays readable under the cursor. */
+  @media (prefers-color-scheme: dark) {
+    .row {
+      --card-bg: rgba(30, 34, 39, 0.6);
+      --card-border: #4f5861;
+      --card-spotlight: rgba(255, 255, 255, 0.09);
+    }
   }
 
   /* The hover tilt (see the script). The angles and perspective are set
@@ -273,10 +290,10 @@ const description =
   }
 
   /* While tilting, the background turns more opaque round the cursor: a
-     spotlight from full white under the pointer, falling back to the card's
-     0.5 white within 240px. It's a layer behind the content (isolation keeps
+     spotlight from the spotlight colour under the pointer (full white in
+     light mode), falling back to the card's background within 240px. It's a layer behind the content (isolation keeps
      it above the card's own background), so it can fade in and out; the
-     card's background stays the uniform 0.5 white underneath. No shadows,
+     card's background stays uniform underneath. No shadows,
      at rest or while tilting. */
   @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .tilt {
@@ -294,8 +311,8 @@ const description =
       pointer-events: none;
       background: radial-gradient(
         circle 240px at var(--mx) var(--my),
-        rgba(255, 255, 255, 1),
-        rgba(255, 255, 255, 0)
+        var(--card-spotlight),
+        transparent
       );
       opacity: 0;
       transition: opacity 0.25s ease;

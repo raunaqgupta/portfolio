@@ -306,8 +306,8 @@ const dotted = (date: Date) =>
     gap: 16px;
   }
 
-  /* The blog: each post its date in a thin weight over its title, 24px
-     apart, with no box round them. */
+  /* The blog: each post its date, light and grey at 14px, 4px over its
+     title, the posts 24px apart, with no box round them. */
   .posts {
     display: flex;
     flex-direction: column;
@@ -321,15 +321,16 @@ const dotted = (date: Date) =>
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 4px;
     color: var(--home-ink);
     font-size: 16px;
     line-height: normal;
   }
 
   .post time {
-    color: inherit;
-    font-weight: 100;
+    color: var(--color-body-tertiary);
+    font-size: 14px;
+    font-weight: 300;
   }
 
   .post:hover .post-title {

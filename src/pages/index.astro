@@ -7,6 +7,8 @@
 import LogoRing from "@components/logoRing.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
 import ResumeBody from "@components/resumeBody.astro";
+import Button from "exo-ds/button";
+import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import ArticleModal from "@components/articleModal.astro";
 import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
@@ -67,13 +69,14 @@ const dotted = (date: Date) =>
               I’m a product designer who has delivered enterprise web applications across startups, and
               larger organizations alongside product teams, and developers.
             </p>
-            <p class="name">
-              My name is traditionally pronounced as
-              <button class="pronounce" type="button" aria-label="/ˈrɔː.nʌk/, play pronunciation">
+            <div class="name">
+              <p>My name is traditionally pronounced as</p>
+              <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
+                <SpeakerLoudIcon aria-hidden="true" />
                 <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
-              </button>
+              </Button>
               <audio preload="none" src={PRONUNCIATION_URL}></audio>
-            </p>
+            </div>
             <p>
               Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
               discuss opportunities.
@@ -134,8 +137,8 @@ const dotted = (date: Date) =>
 </BaseLayout>
 
 <script>
-  // The IPA plays the recorded pronunciation, from the start each time it's
-  // pressed.
+  // The ghost button plays the recorded pronunciation, from the start each
+  // time it's pressed.
   document.querySelectorAll<HTMLElement>(".name").forEach((name) => {
     const button = name.querySelector<HTMLButtonElement>(".pronounce")!;
     const audio = name.querySelector("audio")!;
@@ -146,13 +149,9 @@ const dotted = (date: Date) =>
         if (audio.readyState > 0) audio.currentTime = 0;
       } catch {}
       audio.play()?.catch((error) => {
-        button.classList.remove("is-playing");
         console.warn("Pronunciation audio didn't play:", error);
       });
     });
-    audio.addEventListener("play", () => button.classList.add("is-playing"));
-    for (const end of ["pause", "ended", "error"])
-      audio.addEventListener(end, () => button.classList.remove("is-playing"));
   });
 </script>
 
@@ -261,29 +260,18 @@ const dotted = (date: Date) =>
     text-underline-position: from-font;
   }
 
-  .pronounce {
-    all: unset;
-    cursor: pointer;
-    border-radius: 2px;
+  /* The sentence, then exo-ds's ghost Button (as-is) that plays the
+     recording: the speaker icon and the IPA, 4px after the text. */
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
   }
 
-  .pronounce:hover,
-  .pronounce.is-playing {
-    color: var(--color-highlight);
-  }
-
-  .pronounce:focus-visible {
-    outline: 2px solid var(--color-highlight);
-    outline-offset: 2px;
-  }
-
-  /* The resume, in an outlined sheet 812px tall, as in the design, that
-     scrolls on its own. */
+  /* The resume, in an outlined sheet at its full length. */
   .resume-sheet {
     box-sizing: border-box;
-    max-height: 812px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
     padding: 0 24px 24px;
     border: 1px solid var(--home-line);
     border-radius: 6px;

@@ -6,15 +6,22 @@
 import { getCollection } from "astro:content";
 import { CATEGORIES, ROUTES } from "./constants";
 
+// Poems, recipes, micro posts and audio notes are listed too, under the
+// blog's Personal tab (#360).
 const HIDDEN_CATEGORIES: string[] = [
   CATEGORIES.PORTFOLIO,
-  CATEGORIES.RECIPE,
-  CATEGORIES.POEM,
-  CATEGORIES.AUDIO,
   CATEGORIES.COLLECTION,
-  CATEGORIES.MICRO,
   CATEGORIES.PROJECT,
 ];
+
+/**
+ * Whether a post goes under the blog's Personal tab: everything that isn't a
+ * post (poems, recipes, micro posts, audio notes), and posts marked
+ * `personal: true`. The rest are Technical.
+ */
+export function isPersonal(data: { category?: string; personal?: boolean }) {
+  return data.personal === true || (data.category ?? CATEGORIES.POST) !== CATEGORIES.POST;
+}
 
 export async function getBlogPosts() {
   let posts: Awaited<ReturnType<typeof getCollection<"articles">>> = [];

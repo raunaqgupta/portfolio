@@ -19,7 +19,7 @@ import FigmaIcon from "@icons/figma-logo.svg";
 import ArticleModal from "@components/articleModal.astro";
 import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
-import { getBlogPosts } from "../blogPosts";
+import { getBlogPosts, isPersonal } from "../blogPosts";
 import { SITE_URL } from "../constants";
 
 const PRONUNCIATION_URL =
@@ -49,8 +49,8 @@ const projects: CardRowItem[] = [
 const posts = await getBlogPosts();
 // The blog's two tabs: technical posts first, then the personal ones.
 const blogTabs = [
-  { id: "technical", label: "Technical", posts: posts.filter(({ entry }) => !entry.data.personal) },
-  { id: "personal", label: "Personal", posts: posts.filter(({ entry }) => entry.data.personal) },
+  { id: "technical", label: "Technical", posts: posts.filter(({ entry }) => !isPersonal(entry.data)) },
+  { id: "personal", label: "Personal", posts: posts.filter(({ entry }) => isPersonal(entry.data)) },
 ];
 
 const socials = [

@@ -19,8 +19,8 @@
 // without a sign-in; a card for an external site opens it in a new tab.
 import { getEntry } from "astro:content";
 import Button from "exo-ds/button";
-import ArrowLeft from "@icons/arrow-left.svg";
-import ArrowRight from "@icons/arrow-right.svg";
+import Icon from "exo-ds/icon";
+import { ArrowLeftIcon, ArrowRightIcon } from "exo-ds/icon/icons";
 import PortfolioLock from "./portfolioLock.astro";
 import { PORTFOLIO_FROM_PARAM, PORTFOLIO_FROM_VALUE, ROUTES } from "../constants";
 import { isGatedHref, isProjectPageHref } from "../utils";
@@ -74,11 +74,11 @@ const headingId = id ? `${id}-title` : undefined;
   <div class="card-row-header">
     <h2 class="card-row-title" id={headingId}>{title}</h2>
     <div class="card-row-nav" hidden>
-      <Button variant="ghost" size="sm" class="card-row-prev" aria-label={`Previous ${title.toLowerCase()}`} disabled>
-        <ArrowLeft aria-hidden="true" />
+      <Button variant="ghost" size="sm" icon class="card-row-prev" aria-label={`Previous ${title.toLowerCase()}`} disabled>
+        <Icon icon={ArrowLeftIcon} />
       </Button>
-      <Button variant="ghost" size="sm" class="card-row-next" aria-label={`Next ${title.toLowerCase()}`}>
-        <ArrowRight aria-hidden="true" />
+      <Button variant="ghost" size="sm" icon class="card-row-next" aria-label={`Next ${title.toLowerCase()}`}>
+        <Icon icon={ArrowRightIcon} />
       </Button>
     </div>
   </div>

@@ -35,6 +35,7 @@
 import { render } from "astro:content";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
+import { Cross2Icon } from "exo-ds/icon/icons";
 import "exo-ds/tokens.css";
 import Heading from "@components/Heading.astro";
 import PostDetails from "@components/PostDetails.astro";
@@ -98,7 +99,7 @@ const posts = await Promise.all(
       </a>
     </nav>
     <div class="bar">
-      <Button variant="icon" class="close" aria-label="Close"><Icon name="cross-2" /></Button>
+      <Button icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
     </div>
   </div>
 </dialog>

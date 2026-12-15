@@ -11,11 +11,15 @@ import ResumeBody from "@components/resumeBody.astro";
 import ResumeBackdrop from "@components/resumeBackdrop.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
+import {
+  DownloadIcon,
+  FigmaLogoIcon,
+  GitHubLogoIcon,
+  LinkedInLogoIcon,
+  SpeakerLoudIcon,
+} from "exo-ds/icon/icons";
 import Tabs from "exo-ds/tabs";
-import SpeakerLoudIcon from "@icons/speaker-loud.svg";
-import LinkedInIcon from "@icons/linkedin-logo.svg";
-import GitHubIcon from "@icons/github-logo.svg";
-import FigmaIcon from "@icons/figma-logo.svg";
+import Container from "exo-ds/container";
 import ArticleModal from "@components/articleModal.astro";
 import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
@@ -54,9 +58,9 @@ const blogTabs = [
 ];
 
 const socials = [
-  { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", Icon: LinkedInIcon },
-  { label: "GitHub", href: "https://www.github.com/raunaqgupta", Icon: GitHubIcon },
-  { label: "Figma", href: "https://www.figma.com/@raunaqgupta", Icon: FigmaIcon },
+  { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", icon: LinkedInLogoIcon },
+  { label: "GitHub", href: "https://www.github.com/raunaqgupta", icon: GitHubLogoIcon },
+  { label: "Figma", href: "https://www.figma.com/@raunaqgupta", icon: FigmaLogoIcon },
 ];
 // 11/18/2026 becomes 11.18.2026, as in the design. Dates are written as
 // days, which parse to midnight UTC, so read them back in UTC.
@@ -97,7 +101,7 @@ const dotted = (date: Date) =>
               <div class="name">
                 <p>My name is traditionally pronounced as</p>
                 <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
-                  <SpeakerLoudIcon aria-hidden="true" />
+                  <Icon icon={SpeakerLoudIcon} />
                   <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
                 </Button>
                 <audio preload="none" src={PRONUNCIATION_URL}></audio>
@@ -129,7 +133,7 @@ const dotted = (date: Date) =>
           <div class="section-header">
             <h2 class="section-title" id="resume-title">Resume</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
-              <Icon name="download" />
+              <Icon icon={DownloadIcon} />
               Download
             </Button>
           </div>
@@ -140,8 +144,11 @@ const dotted = (date: Date) =>
       </div>
 
       <div class="row">
-        <section class="col cell section" id="blog" aria-labelledby="blog-title">
-          <div class="section-header">
+        {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a
+            header that sticks to the top of the screen while its list
+            scrolls past, and the list below it. */}
+        <section class="col cell blog" id="blog" aria-labelledby="blog-title">
+          <Container as="header" class="section-header blog-header">
             <h2 class="section-title" id="blog-title">Blog</h2>
             {/* exo-ds Tabs, as-is: each item links to its list, and the
                 script below shows that list in place. */}
@@ -151,21 +158,23 @@ const dotted = (date: Date) =>
               stretch={false}
               items={blogTabs.map((tab, i) => ({ label: tab.label, href: `#blog-${tab.id}`, current: i === 0 }))}
             />
-          </div>
-          {
-            blogTabs.map((tab, i) => (
-              <ol class="posts" id={`blog-${tab.id}`} aria-label={`${tab.label} posts`} hidden={i !== 0}>
-                {tab.posts.map(({ entry, href }) => (
-                  <li>
-                    <a class="post no-decoration" href={href}>
-                      <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
-                      <span class="post-title">{entry.data.title}</span>
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            ))
-          }
+          </Container>
+          <Container as="div" class="blog-content">
+            {
+              blogTabs.map((tab, i) => (
+                <ol class="posts" id={`blog-${tab.id}`} aria-label={`${tab.label} posts`} hidden={i !== 0}>
+                  {tab.posts.map(({ entry, href }) => (
+                    <li>
+                      <a class="post no-decoration" href={href}>
+                        <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
+                        <span class="post-title">{entry.data.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              ))
+            }
+          </Container>
         </section>
       </div>
 
@@ -174,10 +183,10 @@ const dotted = (date: Date) =>
           <p>© Raunaq Gupta</p>
           <ul class="socials">
             {
-              socials.map(({ label, href, Icon }) => (
+              socials.map(({ label, href, icon }) => (
                 <li>
                   <a class="no-decoration" href={href} aria-label={label} title={label}>
-                    <Icon aria-hidden="true" />
+                    <Icon icon={icon} />
                   </a>
                 </li>
               ))
@@ -394,8 +403,37 @@ const dotted = (date: Date) =>
     font-size: 16px;
   }
 
+  /* The blog: its header, padded 24px, sticks to the top of the screen
+     over the cell's white while the list scrolls; the list is padded 24px
+     at the sides and bottom. */
+  .blog {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .blog :global(.blog-header) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 24px;
+    background-color: var(--home-bg);
+  }
+
+  .blog :global(.blog-content) {
+    padding: 0 24px 24px;
+  }
+
+  .blog h2.section-title {
+    margin: 0;
+    color: var(--home-ink);
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: normal;
+  }
+
   /* The title, with any actions at the right. */
-  .section-header {
+  .home :global(.section-header) {
     display: flex;
     align-items: center;
     justify-content: space-between;

@@ -1,14 +1,14 @@
 ---
 // The resume itself: a summary, then experience and education, newest first,
-// each entry stacked: dates, then role and organisation, then what was done.
-// Used by the resume section on the home page. Experience has no heading of
-// its own; the section's "Resume" title stands for it (#360).
+// after the Figma resume cell (#360): each group under a light italic heading,
+// each entry its dates over its role and organisation, then what was done.
+// Used by the resume section on the home page.
 import RangeItem from "./rangeItem.astro";
 import Olmdx from "./Ol.mdx.astro";
 import { getCollection, getEntries, render } from "astro:content";
 
 interface Props {
-  /** Heading level for "Education". */
+  /** Heading level for "Experience" and "Education". */
   level?: 2 | 3;
   /** Whether to open with the one-paragraph summary. */
   summary?: boolean;
@@ -61,7 +61,8 @@ const sortedEducation = [...education].sort(
     </section>
   )
 }
-<section>
+<section class="group">
+  <Heading class="group-heading">Experience</Heading>
   {
     sortedJobs.map((job) => (
       <RangeItem
@@ -75,10 +76,8 @@ const sortedEducation = [...education].sort(
     ))
   }
 </section>
-<section>
-  <div class="heading">
-    <Heading>Education</Heading>
-  </div>
+<section class="group">
+  <Heading class="group-heading">Education</Heading>
   {
     sortedEducation.map((item) => (
       <RangeItem
@@ -92,11 +91,25 @@ const sortedEducation = [...education].sort(
 </section>
 
 <style>
-  .heading :is(h2, h3) {
+  /* Experience, then Education, 32px apart; in each, the heading and the
+     entries 24px apart. */
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .group + .group {
+    margin-top: 32px;
+  }
+
+  .group-heading {
+    margin: 0;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: var(--color-heading);
-    font-size: var(--typography-h4);
+    font-size: 20px;
     font-weight: 200;
     font-style: italic;
-    margin-top: 2em;
+    line-height: 1.25;
   }
 </style>

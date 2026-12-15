@@ -2,50 +2,80 @@
 const { title, org, from, to } = Astro.props;
 ---
 
-<section>
-  <div class="time-range">
-    <time datetime={from}>{from.getFullYear()}</time> - {
-      to ? <time datetime={to}>{to.getFullYear()}</time> : <span>Current</span>
-    }
-  </div>
+<div class="entry">
+  <div class="entry-header">
+    <div class="time-range">
+      <time datetime={from}>{from.getFullYear()}</time> - {
+        to ? <time datetime={to}>{to.getFullYear()}</time> : <span>Current</span>
+      }
+    </div>
 
-  <div class="heading">
-    <h3>{title}</h3>
-    <div>{org}</div>
+    <div class="heading">
+      <h3>{title}</h3>
+      <div>{org}</div>
+    </div>
   </div>
-  <div class="content">
-    <slot />
-  </div>
-</section>
+  {
+    Astro.slots.has("default") && (
+      <div class="content">
+        <slot />
+      </div>
+    )
+  }
+</div>
 
 <style>
-  /* Stacked at every width: the dates, then the role over the organisation,
-     then the content (#360). */
-  section {
+  /* After the Figma resume entry (#360): the dates over the role and
+     organisation side by side, then what was done, 16px below, its
+     paragraphs 20px apart. */
+  .entry {
     display: flex;
     flex-direction: column;
-  }
-
-  section:not(:first-of-type) {
-    margin-top: var(--space-3);
+    gap: 16px;
+    line-height: 1.25;
   }
 
   .time-range {
-    font-size: 0.9em;
-    font-style: italic;
-    font-weight: 200;
     color: var(--color-body-secondary);
+    font-size: 14px;
+  }
+
+  .time-range time {
+    color: inherit;
   }
 
   .heading {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    column-gap: 8px;
+    font-size: 16px;
+    color: var(--color-body-primary);
   }
 
   h3 {
     margin: 0;
-    font-size: 1em;
+    color: var(--color-heading);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: inherit;
     font-weight: 600;
+    line-height: inherit;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-width: 600px;
+    color: var(--color-body-primary);
+  }
+
+  .content :global(:is(p, ol, li)) {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+
+  .content :global(ol) {
+    gap: 20px;
   }
 </style>

@@ -8,6 +8,7 @@ import LogoRing from "@components/logoRing.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
 import ResumeBody from "@components/resumeBody.astro";
 import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
 import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import ArticleModal from "@components/articleModal.astro";
 import Modal from "@components/modal.astro";
@@ -99,7 +100,13 @@ const dotted = (date: Date) =>
 
       <div class="row">
         <section class="col section" id="resume" aria-labelledby="resume-title">
-          <h2 class="section-title" id="resume-title">Resume</h2>
+          <div class="section-header">
+            <h2 class="section-title" id="resume-title">Resume</h2>
+            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+              <Icon name="download" />
+              Download
+            </Button>
+          </div>
           <article class="resume-sheet">
             <ResumeBody level={3} summary={false} />
           </article>
@@ -278,8 +285,16 @@ const dotted = (date: Date) =>
     background-color: var(--home-bg);
   }
 
-  /* The blog: each post an outlined box, its date in a thin weight over its
-     title. */
+  /* The title, with any actions at the right. */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  /* The blog: each post its date in a thin weight over its title, 24px
+     apart, with no box round them. */
   .posts {
     display: flex;
     flex-direction: column;
@@ -294,9 +309,6 @@ const dotted = (date: Date) =>
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 16px 12px;
-    border: 1px solid var(--home-line);
-    border-radius: 6px;
     color: var(--home-ink);
     font-size: 16px;
     line-height: normal;
@@ -307,8 +319,9 @@ const dotted = (date: Date) =>
     font-weight: 100;
   }
 
-  .post:hover {
-    border-color: var(--home-line-strong);
+  .post:hover .post-title {
+    text-decoration: underline;
+    text-underline-position: from-font;
   }
 
   .post:focus-visible {

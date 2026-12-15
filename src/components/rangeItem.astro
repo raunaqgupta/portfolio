@@ -25,10 +25,11 @@ const { title, org, from, to } = Astro.props;
 </div>
 
 <style>
-  /* After the Figma resume entry (#360): the dates over the role and
-     organisation side by side, then what was done, 16px below, its
-     paragraphs 12px apart (Figma body, #362) and, like every paragraph on the site, at most
-     80ch wide. */
+  /* After the Figma resume entry (#360; colours from node 94:153, #362):
+     the dates (#666) over the role and organisation (#333) side by side,
+     then what was done (#666), 16px below, its paragraphs 12px apart and,
+     like every paragraph on the site, at most 80ch wide. In dark mode, the
+     home page's ink and muted colours. */
   .entry {
     display: flex;
     flex-direction: column;
@@ -37,7 +38,7 @@ const { title, org, from, to } = Astro.props;
   }
 
   .time-range {
-    color: var(--color-body-secondary);
+    color: var(--home-muted, var(--color-body-secondary));
     font-size: 14px;
   }
 
@@ -50,12 +51,12 @@ const { title, org, from, to } = Astro.props;
     flex-wrap: wrap;
     column-gap: 8px;
     font-size: 16px;
-    color: var(--color-body-primary);
+    color: var(--home-ink, var(--color-heading));
   }
 
   h3 {
     margin: 0;
-    color: var(--color-heading);
+    color: inherit;
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: inherit;
     font-weight: 600;
@@ -66,7 +67,12 @@ const { title, org, from, to } = Astro.props;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    color: var(--color-body-primary);
+    color: var(--home-muted, var(--color-body-secondary));
+  }
+
+  /* Links in the same colour as the text round them, underlined. */
+  .content :global(a) {
+    color: inherit;
   }
 
   .content :global(:is(p, ol, li)) {

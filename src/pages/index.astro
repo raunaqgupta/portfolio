@@ -284,9 +284,12 @@ const dotted = (date: Date) =>
     position: relative;
   }
 
+  /* The column is white (the page background in dark mode), so the rows
+     show only in the gutters and the resume stays easy to read. */
   .row-resume > .col {
     position: relative;
     z-index: 1;
+    background-color: var(--home-bg);
   }
 
   /* The resume at its full length, with no outline. */

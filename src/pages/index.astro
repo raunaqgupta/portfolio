@@ -413,6 +413,14 @@ const dotted = (date: Date) =>
     list-style: none;
   }
 
+  /* The site underlines every link with a background-image (see
+     baseLayout.astro). exo-ds Tabs paint their own background only on
+     hover and on the current tab, so take the site's underline off the
+     others and leave exo-ds's look as it is. */
+  :global(.blog-tabs .exo-tabs__item:not([aria-current="page"], :hover)) {
+    background-image: none;
+  }
+
   .posts[hidden] {
     display: none;
   }

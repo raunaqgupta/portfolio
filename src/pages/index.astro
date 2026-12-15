@@ -5,6 +5,7 @@
 // bottom: an empty header row, the artwork, the introduction, projects,
 // portfolio, the resume, the blog and the footer.
 import LogoRing from "@components/logoRing.astro";
+import GridBackground from "@components/gridBackground.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
 import ResumeBody from "@components/resumeBody.astro";
 import ResumeBackdrop from "@components/resumeBackdrop.astro";
@@ -52,6 +53,8 @@ const dotted = (date: Date) =>
 
 <BaseLayout title="Home" description={description} canonicalUrl={SITE_URL}>
   <body>
+    {/* The original page's animated grid, fixed behind everything (#360). */}
+    <GridBackground cellSize={10.5} density={0.12} rate={12} hold={[400, 1200]} curve={0.5} />
     <main class="home">
       <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
 
@@ -187,6 +190,12 @@ const dotted = (date: Date) =>
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
+  }
+
+  /* Above the grid background, which is fixed behind the page. */
+  .home {
+    position: relative;
+    z-index: 1;
   }
 
   /* Each row: two gutters and the 800px column, ruled off below across the

@@ -11,8 +11,12 @@
 // The cards come from "collection" articles (collections), or are given
 // directly (items), e.g. side projects linking out to other sites.
 //
+// Each card is its artwork in a bordered box, with the project's label below
+// it, outside the box (Figma cell 90:216, #362). The box tilts toward the
+// cursor while the card is hovered.
+//
 // Cards for project pages behind Cloudflare Access (/portfolio/<slug>) show
-// a lock until the visitor has signed in, and aren't prefetched, so hovering
+// a lock before the label until the visitor has signed in, and aren't prefetched, so hovering
 // one doesn't start a sign-in (see portfolioLock.astro). Once signed in, a
 // card opens its project in place, in the article modal (articleModal.astro).
 // Side projects with a page here (/projects/<slug>) open in the same modal,
@@ -102,10 +106,12 @@ const headingId = id ? `${id}-title` : undefined;
               : {})}
           >
             <span class="card-art">
-              {isGatedHref(item.href) && <PortfolioLock />}
               {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
             </span>
-            <h3 class="card-title">{item.title}</h3>
+            <span class="card-label">
+              {isGatedHref(item.href) && <PortfolioLock inline />}
+              <h3 class="card-title">{item.title}</h3>
+            </span>
             {item.description && <span class="visually-hidden">{item.description}</span>}
             {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
           </a>
@@ -149,6 +155,51 @@ const headingId = id ? `${id}-title` : undefined;
   }
 
   document.querySelectorAll<HTMLElement>(".card-row").forEach(init);
+
+  // The card's box tilts in 3D toward the cursor while the card is hovered,
+  // as the intro card did (codepen.io/rawknuckles/pen/GGrWYJ, #292): up to
+  // 3deg on each axis, the side under the cursor dipping away. Only for a
+  // mouse (or other fine pointer that can hover) and not with reduced
+  // motion; the styles below match.
+  const tiltable = window.matchMedia(
+    "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+  );
+  // The pen's 300px perspective is 1.5x its 200px tiles; the same ratio to
+  // the box's longer side.
+  const PERSPECTIVE = 1.5;
+
+  document.querySelectorAll<HTMLElement>(".card-row .card").forEach((card) => {
+    const art = card.querySelector<HTMLElement>(".card-art")!;
+
+    const reset = () => {
+      art.style.setProperty("--rx", "0deg");
+      art.style.setProperty("--ry", "0deg");
+    };
+
+    card.addEventListener("mouseenter", () => {
+      if (!tiltable.matches) return;
+      const size = Math.max(art.offsetWidth, art.offsetHeight);
+      art.style.setProperty("--p", `${size * PERSPECTIVE}px`);
+    });
+
+    card.addEventListener("mousemove", (event) => {
+      if (!tiltable.matches) return;
+      // The layout size, unaffected by the tilt itself; the position from
+      // the box's on-screen rectangle. Clamped, so the label below the box
+      // tilts it no further than its bottom edge does.
+      const halfWidth = art.offsetWidth / 2;
+      const halfHeight = art.offsetHeight / 2;
+      const box = art.getBoundingClientRect();
+      const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+      const x = clamp(event.clientX - (box.left + box.width / 2), halfWidth);
+      const y = clamp(event.clientY - (box.top + box.height / 2), halfHeight);
+      art.style.setProperty("--ry", `${x / (halfWidth / 3)}deg`);
+      art.style.setProperty("--rx", `${-y / (halfHeight / 3)}deg`);
+    });
+
+    card.addEventListener("mouseleave", reset);
+    tiltable.addEventListener("change", reset);
+  });
 </script>
 
 <style>
@@ -177,8 +228,10 @@ const headingId = id ? `${id}-title` : undefined;
   .card-row-track {
     display: flex;
     gap: 16px;
-    margin: 0 -24px 0 0;
-    padding: 0 24px 0 0;
+    /* 8px above and below, so a tilted box's near edge isn't clipped by
+       the scroller. */
+    margin: -8px -24px -8px 0;
+    padding: 8px 24px 8px 0;
     list-style: none;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -205,25 +258,24 @@ const headingId = id ? `${id}-title` : undefined;
     }
   }
 
-  /* A 6:5 card (240 x 200 at full width): the artwork above, the title at
-     the bottom left. */
+  /* The card: a 6:5 box with the artwork (240 x 200 at full width), and
+     the label 8px below it, outside the box (Figma cell 90:216, #362). */
   .card {
-    box-sizing: border-box;
-    position: relative;
     display: flex;
     flex-direction: column;
+    gap: 8px;
+    color: var(--home-muted);
+  }
+
+  .card-art {
+    box-sizing: border-box;
+    position: relative;
+    display: block;
     aspect-ratio: 6 / 5;
     overflow: clip;
     background-color: var(--home-bg);
     border: 1px solid var(--home-line);
     border-radius: 6px;
-    color: var(--home-muted);
-  }
-
-  .card-art {
-    position: relative;
-    flex: 1;
-    min-height: 0;
   }
 
   .card-art img {
@@ -233,9 +285,23 @@ const headingId = id ? `${id}-title` : undefined;
     object-fit: cover;
   }
 
+  /* The lock (when there is one) 4px before the title, centred on its
+     first line (14px Inter's normal line is ~17px), so a title that wraps
+     runs on below it. */
+  .card-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .card-label :global(.portfolio-lock) {
+    margin-top: 1px;
+  }
+
   .card-title {
+    flex: 1;
+    min-width: 0;
     margin: 0;
-    padding: 12px;
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: 14px;
     font-weight: 700;
@@ -243,12 +309,32 @@ const headingId = id ? `${id}-title` : undefined;
     color: inherit;
   }
 
-  .card:hover {
+  .card:hover .card-art {
     border-color: var(--home-line-strong);
   }
 
   .card:focus-visible {
     outline: 2px solid var(--color-highlight);
     outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* The hover tilt (see the script): the angles and perspective come from
+     the cursor and the box's size, ease over 0.25s as in the pen, and
+     spring back flat when the cursor leaves. Pressed in while clicked. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .card-art {
+      --p: 360px;
+      --rx: 0deg;
+      --ry: 0deg;
+      transform: perspective(var(--p)) rotateY(var(--ry)) rotateX(var(--rx));
+      transition:
+        transform 0.25s ease,
+        border-color 0.25s ease;
+    }
+
+    .card:active .card-art {
+      transform: scale(0.98);
+    }
   }
 </style>

@@ -25,6 +25,9 @@
     "internal": {
       "type": "boolean"
     },
+    "personal": {
+      "type": "boolean"
+    },
     "description": {
       "type": "string"
     },

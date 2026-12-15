@@ -10,6 +10,9 @@ const articles = defineCollection({
       .enum(["recipe", "poem", "post", "micro", "audio", "portfolio", "collection", "project"])
       .optional(),
     internal: z.boolean().optional(),
+    // A non-technical post: listed under "Personal" in the home page's blog
+    // section rather than "Technical" (#360).
+    personal: z.boolean().optional(),
     // Case study specific fields
     description: z.string().optional(),
     organization: z.string().optional(),

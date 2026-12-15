@@ -11,7 +11,11 @@ import ResumeBody from "@components/resumeBody.astro";
 import ResumeBackdrop from "@components/resumeBackdrop.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
+import Tabs from "exo-ds/tabs";
 import SpeakerLoudIcon from "@icons/speaker-loud.svg";
+import LinkedInIcon from "@icons/linkedin-logo.svg";
+import GitHubIcon from "@icons/github-logo.svg";
+import FigmaIcon from "@icons/figma-logo.svg";
 import ArticleModal from "@components/articleModal.astro";
 import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
@@ -43,6 +47,17 @@ const projects: CardRowItem[] = [
 ];
 
 const posts = await getBlogPosts();
+// The blog's two tabs: technical posts first, then the personal ones.
+const blogTabs = [
+  { id: "technical", label: "Technical", posts: posts.filter(({ entry }) => !entry.data.personal) },
+  { id: "personal", label: "Personal", posts: posts.filter(({ entry }) => entry.data.personal) },
+];
+
+const socials = [
+  { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", Icon: LinkedInIcon },
+  { label: "GitHub", href: "https://www.github.com/raunaqgupta", Icon: GitHubIcon },
+  { label: "Figma", href: "https://www.figma.com/@raunaqgupta", Icon: FigmaIcon },
+];
 // 11/18/2026 becomes 11.18.2026, as in the design. Dates are written as
 // days, which parse to midnight UTC, so read them back in UTC.
 const dotted = (date: Date) =>
@@ -65,9 +80,9 @@ const dotted = (date: Date) =>
       fillColor="var(--exo-color-bg-subtle)"
     />
     <main class="home">
-      <div class="row row-strong row-top" aria-hidden="true"><div class="col"></div></div>
+      <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
 
-      <div class="row row-strong" id="home">
+      <div class="row" id="home">
         <section class="col cell intro" aria-labelledby="intro-title">
           <div class="artwork">
             <LogoRing />
@@ -96,7 +111,7 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
-      <div class="row row-strong">
+      <div class="row">
         <div class="col cell section">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
@@ -126,25 +141,48 @@ const dotted = (date: Date) =>
 
       <div class="row">
         <section class="col cell section" id="blog" aria-labelledby="blog-title">
-          <h2 class="section-title" id="blog-title">Blog</h2>
-          <ol class="posts">
-            {
-              posts.map(({ entry, href }) => (
-                <li>
-                  <a class="post no-decoration" href={href}>
-                    <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
-                    <span class="post-title">{entry.data.title}</span>
-                  </a>
-                </li>
-              ))
-            }
-          </ol>
+          <div class="section-header">
+            <h2 class="section-title" id="blog-title">Blog</h2>
+            {/* exo-ds Tabs, as-is: each item links to its list, and the
+                script below shows that list in place. */}
+            <Tabs
+              class="blog-tabs"
+              label="Blog posts"
+              stretch={false}
+              items={blogTabs.map((tab, i) => ({ label: tab.label, href: `#blog-${tab.id}`, current: i === 0 }))}
+            />
+          </div>
+          {
+            blogTabs.map((tab, i) => (
+              <ol class="posts" id={`blog-${tab.id}`} aria-label={`${tab.label} posts`} hidden={i !== 0}>
+                {tab.posts.map(({ entry, href }) => (
+                  <li>
+                    <a class="post no-decoration" href={href}>
+                      <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
+                      <span class="post-title">{entry.data.title}</span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            ))
+          }
         </section>
       </div>
 
       <footer class="row">
         <div class="col section footer">
           <p>© Raunaq Gupta</p>
+          <ul class="socials">
+            {
+              socials.map(({ label, href, Icon }) => (
+                <li>
+                  <a class="no-decoration" href={href} aria-label={label} title={label}>
+                    <Icon aria-hidden="true" />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
         </div>
       </footer>
     </main>
@@ -155,6 +193,25 @@ const dotted = (date: Date) =>
 </BaseLayout>
 
 <script>
+  // The blog's tabs show their list in place: the chosen tab becomes the
+  // current one and the other list is hidden.
+  document.querySelectorAll<HTMLElement>(".blog-tabs").forEach((nav) => {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>("a")];
+    links.forEach((link) => {
+      link.addEventListener("click", (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        for (const other of links) {
+          const list = document.querySelector<HTMLElement>(other.hash);
+          const current = other === link;
+          if (current) other.setAttribute("aria-current", "page");
+          else other.removeAttribute("aria-current");
+          if (list) list.hidden = !current;
+        }
+      });
+    });
+  });
+
   // The ghost button plays the recorded pronunciation, from the start each
   // time it's pressed.
   document.querySelectorAll<HTMLElement>(".name").forEach((name) => {
@@ -178,7 +235,7 @@ const dotted = (date: Date) =>
      counterparts from the site's palette. Shared with the card rows. */
   :global(body) {
     --home-bg: #fff;
-    --home-line: #eee;
+    --home-line: #ddd;
     --home-line-strong: #d8d8d8;
     --home-ink: #333;
     --home-muted: #666;
@@ -191,7 +248,7 @@ const dotted = (date: Date) =>
   @media (prefers-color-scheme: dark) {
     :global(body) {
       --home-bg: var(--color-bg);
-      --home-line: var(--color-border);
+      --home-line: var(--color-border-1);
       --home-line-strong: var(--color-border-1);
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
@@ -221,19 +278,6 @@ const dotted = (date: Date) =>
 
   .row-top .col {
     height: 64px;
-  }
-
-  /* The header, intro and projects rows are ruled a shade darker than the
-     rest (#ddd against #eee), as in the design; the projects cards take the
-     same colour for their outlines. */
-  .row-strong {
-    --home-line: #ddd;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .row-strong {
-      --home-line: var(--color-border-1);
-    }
   }
 
   /* Content cells are white (the page background in dark mode), so the
@@ -369,6 +413,10 @@ const dotted = (date: Date) =>
     list-style: none;
   }
 
+  .posts[hidden] {
+    display: none;
+  }
+
   .post {
     box-sizing: border-box;
     display: flex;
@@ -395,14 +443,50 @@ const dotted = (date: Date) =>
     outline-offset: 2px;
   }
 
+  /* The name at the left, the profile links at the right. */
+  .footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
   /* Light grey Inter at 14px. The copyright sign is the plain one (no
      emoji selector), so it's set in the same weight as the name. */
   .footer p {
     margin: 0;
-    color: var(--color-body-tertiary);
+    color: var(--color-body-secondary);
     font-size: 14px;
     font-weight: 300;
     line-height: normal;
+  }
+
+  /* 15px icons, 8px apart, in the footer's grey. */
+  .socials {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .socials a {
+    display: flex;
+    color: var(--color-body-secondary);
+    background-image: none;
+  }
+
+  .socials a:hover {
+    color: var(--home-ink);
+  }
+
+  .socials a:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  .socials :global(svg) {
+    width: 15px;
+    height: 15px;
   }
 
   :global(.visually-hidden) {

@@ -62,7 +62,7 @@ const sortedEducation = [...education].sort(
   )
 }
 <section class="group">
-  <Heading class="group-heading">Experience</Heading>
+  <Heading class="visually-hidden">Experience</Heading>
   {
     sortedJobs.map((job) => (
       <RangeItem
@@ -91,12 +91,12 @@ const sortedEducation = [...education].sort(
 </section>
 
 <style>
-  /* Experience, then Education, 32px apart; in each, the heading and the
-     entries 24px apart. */
+  /* Experience (its heading kept for screen readers only), then Education,
+     32px apart; in each, the heading and the entries 32px apart. */
   .group {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 32px;
   }
 
   .group + .group {

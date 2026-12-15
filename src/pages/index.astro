@@ -2,8 +2,8 @@
 // The home page, after the Figma frame "raunaqgupta.com" (#360): one 800px
 // column between two gutters, every section a row ruled off with a hairline
 // across the full width and the column outlined at its sides. Top to
-// bottom: an empty header row, the artwork, the introduction, projects,
-// portfolio, the resume, the blog and the footer.
+// bottom: an empty header row, the artwork beside the introduction,
+// projects, portfolio, the resume, the blog and the footer.
 import LogoRing from "@components/logoRing.astro";
 import GridBackground from "@components/gridBackground.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
@@ -56,55 +56,52 @@ const dotted = (date: Date) =>
     {/* The original page's animated grid, fixed behind everything (#360). */}
     <GridBackground cellSize={10.5} density={0.12} rate={12} hold={[400, 1200]} curve={0.5} />
     <main class="home">
-      <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
+      <div class="row row-strong row-top" aria-hidden="true"><div class="col"></div></div>
 
-      <div class="row" id="home">
-        <div class="col col-art">
+      <div class="row row-strong" id="home">
+        <section class="col cell intro" aria-labelledby="intro-title">
           <div class="artwork">
             <LogoRing />
           </div>
-        </div>
-      </div>
-
-      <div class="row">
-        <section class="col section intro" aria-labelledby="intro-title">
-          <h1 id="intro-title">This is the personal website of Raunaq Gupta.</h1>
-          <div class="intro-body">
-            <p>
-              I’m a product designer who has delivered enterprise web applications across startups, and
-              larger organizations alongside product teams, and developers.
-            </p>
-            <div class="name">
-              <p>My name is traditionally pronounced as</p>
-              <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
-                <SpeakerLoudIcon aria-hidden="true" />
-                <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
-              </Button>
-              <audio preload="none" src={PRONUNCIATION_URL}></audio>
+          <div class="intro-text">
+            <h1 id="intro-title">This is the personal website of Raunaq Gupta.</h1>
+            <div class="intro-body">
+              <p>
+                I’m a product designer who has delivered enterprise web applications across startups, and
+                larger organizations working alongside product teams, and developers.
+              </p>
+              <div class="name">
+                <p>My name is traditionally pronounced as</p>
+                <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
+                  <SpeakerLoudIcon aria-hidden="true" />
+                  <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
+                </Button>
+                <audio preload="none" src={PRONUNCIATION_URL}></audio>
+              </div>
+              <p>
+                Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
+                discuss opportunities.
+              </p>
             </div>
-            <p>
-              Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
-              discuss opportunities.
-            </p>
           </div>
         </section>
       </div>
 
-      <div class="row">
-        <div class="col section">
+      <div class="row row-strong">
+        <div class="col cell section">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
       </div>
 
       <div class="row">
-        <div class="col section">
+        <div class="col cell section">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
         </div>
       </div>
 
       <div class="row row-resume">
         <ResumeBackdrop />
-        <section class="col section" id="resume" aria-labelledby="resume-title">
+        <section class="col cell section" id="resume" aria-labelledby="resume-title">
           <div class="section-header">
             <h2 class="section-title" id="resume-title">Resume</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
@@ -119,7 +116,7 @@ const dotted = (date: Date) =>
       </div>
 
       <div class="row">
-        <section class="col section" id="blog" aria-labelledby="blog-title">
+        <section class="col cell section" id="blog" aria-labelledby="blog-title">
           <h2 class="section-title" id="blog-title">Blog</h2>
           <ol class="posts">
             {
@@ -217,18 +214,39 @@ const dotted = (date: Date) =>
     height: 64px;
   }
 
-  /* The artwork in a 24px-padded box, ruled off on its right. The column
-     is 192px tall, as in the design; the box runs its full height, so its
-     rule meets the row above with no gap, and the ring sits at its bottom. */
-  .col-art {
+  /* The header, intro and projects rows are ruled a shade darker than the
+     rest (#ddd against #eee), as in the design; the projects cards take the
+     same colour for their outlines. */
+  .row-strong {
+    --home-line: #ddd;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .row-strong {
+      --home-line: var(--color-border-1);
+    }
+  }
+
+  /* Content cells are white (the page background in dark mode), so the
+     grid shows only in the gutters, and in the empty header and footer. */
+  .cell {
+    background-color: var(--home-bg);
+  }
+
+  /* The intro: the artwork in a 210px cell ruled off on its right, then the
+     text. */
+  .intro {
     display: flex;
     align-items: stretch;
-    min-height: 192px;
   }
 
   .artwork {
+    box-sizing: border-box;
     display: flex;
-    align-items: flex-end;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 210px;
     padding: 24px;
     border-right: 1px solid var(--home-line);
   }
@@ -240,6 +258,15 @@ const dotted = (date: Date) =>
     max-height: none;
   }
 
+  .intro-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px;
+  }
+
   .section {
     display: flex;
     flex-direction: column;
@@ -247,7 +274,15 @@ const dotted = (date: Date) =>
     padding: 24px;
   }
 
-  .section :global(h1),
+  .intro h1 {
+    margin: 0;
+    color: var(--home-ink);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: normal;
+  }
+
   .section :global(h2.section-title),
   .section :global(.card-row-title) {
     margin: 0;
@@ -261,12 +296,12 @@ const dotted = (date: Date) =>
   .intro-body {
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
   }
 
   .intro p {
     margin: 0;
-    font-size: 16px;
+    font-size: 14px;
     line-height: normal;
   }
 
@@ -292,12 +327,11 @@ const dotted = (date: Date) =>
     position: relative;
   }
 
-  /* The column is white (the page background in dark mode), so the rows
-     show only in the gutters and the resume stays easy to read. */
+  /* The column sits above the drifting rows, which show only in the
+     gutters. */
   .row-resume > .col {
     position: relative;
     z-index: 1;
-    background-color: var(--home-bg);
   }
 
   /* The resume at its full length, with no outline; its type follows the
@@ -352,12 +386,13 @@ const dotted = (date: Date) =>
     outline-offset: 2px;
   }
 
-  /* The plain copyright sign (no emoji selector), so it's set in Inter
-     Thin with the name rather than as an emoji. */
+  /* Light grey Inter at 14px. The copyright sign is the plain one (no
+     emoji selector), so it's set in the same weight as the name. */
   .footer p {
     margin: 0;
+    color: var(--color-body-tertiary);
     font-size: 14px;
-    font-weight: 100;
+    font-weight: 300;
     line-height: normal;
   }
 
@@ -379,6 +414,20 @@ const dotted = (date: Date) =>
 
     .col {
       border-inline: none;
+    }
+  }
+
+  /* On phones the artwork sits above the text, ruled off below it. */
+  @media only screen and (max-width: 600px) {
+    .intro {
+      flex-direction: column;
+    }
+
+    .artwork {
+      justify-content: flex-start;
+      width: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--home-line);
     }
   }
 </style>

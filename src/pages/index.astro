@@ -292,9 +292,15 @@ const dotted = (date: Date) =>
     background-color: var(--home-bg);
   }
 
-  /* The resume at its full length, with no outline. */
+  /* The resume at its full length, with no outline, its body text 16px like
+     the rest of the page rather than the site's larger article size. */
   .resume-sheet {
     box-sizing: border-box;
+    font-size: 16px;
+  }
+
+  .resume-sheet :global(:is(p, ul, ol)) {
+    font-size: inherit;
   }
 
   /* The title, with any actions at the right. */

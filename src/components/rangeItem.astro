@@ -27,7 +27,7 @@ const { title, org, from, to } = Astro.props;
 <style>
   /* After the Figma resume entry (#360): the dates over the role and
      organisation side by side, then what was done, 16px below, its
-     paragraphs 20px apart and, like every paragraph on the site, at most
+     paragraphs 12px apart (Figma body, #362) and, like every paragraph on the site, at most
      80ch wide. */
   .entry {
     display: flex;
@@ -65,7 +65,7 @@ const { title, org, from, to } = Astro.props;
   .content {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 12px;
     color: var(--color-body-primary);
   }
 
@@ -81,6 +81,6 @@ const { title, org, from, to } = Astro.props;
   }
 
   .content :global(ol) {
-    gap: 20px;
+    gap: 12px;
   }
 </style>

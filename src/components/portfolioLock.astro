@@ -6,12 +6,22 @@
 // visitor turns out to be signed in, <html data-portfolio-unlocked> hides it
 // (src/scripts/portfolioAccess.ts). It's absolutely positioned, so showing or
 // hiding it doesn't move anything.
+//
+// The inline form is just the lock icon, in the flow before a card's label
+// (the Figma home page cards, #362); it's hidden the same way once unlocked.
 import LockIcon from "@icons/lock-closed.svg";
+
+interface Props {
+  /** The bare icon in the text flow, instead of the corner badge. */
+  inline?: boolean;
+}
+
+const { inline = false } = Astro.props;
 ---
 
-<span class="portfolio-lock">
+<span class:list={["portfolio-lock", { inline }]}>
   <LockIcon class="icon" aria-hidden="true" />
-  <span aria-hidden="true">Locked</span>
+  {!inline && <span aria-hidden="true">Locked</span>}
   <span class="visually-hidden">(Locked, sign in to view)</span>
 </span>
 
@@ -40,6 +50,20 @@ import LockIcon from "@icons/lock-closed.svg";
     letter-spacing: 0.04em;
     text-transform: uppercase;
     pointer-events: none;
+  }
+
+  /* Only the icon, in line, in the label's colour. */
+  .portfolio-lock.inline {
+    position: relative;
+    z-index: auto;
+    top: auto;
+    right: auto;
+    flex: none;
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
   }
 
   .icon {

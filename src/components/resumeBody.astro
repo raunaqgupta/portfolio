@@ -1,5 +1,7 @@
 ---
-// The resume itself: a summary, then experience and education, newest first.
+// The resume itself: a summary, then experience and education, newest first,
+// after the Figma resume cell (#360): each group under a light italic heading,
+// each entry its dates over its role and organisation, then what was done.
 // Used by the resume section on the home page.
 import RangeItem from "./rangeItem.astro";
 import Olmdx from "./Ol.mdx.astro";
@@ -59,10 +61,8 @@ const sortedEducation = [...education].sort(
     </section>
   )
 }
-<section>
-  <div class="heading">
-    <Heading>Experience</Heading>
-  </div>
+<section class="group">
+  <Heading class="visually-hidden">Experience</Heading>
   {
     sortedJobs.map((job) => (
       <RangeItem
@@ -76,10 +76,8 @@ const sortedEducation = [...education].sort(
     ))
   }
 </section>
-<section>
-  <div class="heading">
-    <Heading>Education</Heading>
-  </div>
+<section class="group">
+  <Heading class="group-heading">Education</Heading>
   {
     sortedEducation.map((item) => (
       <RangeItem
@@ -93,18 +91,25 @@ const sortedEducation = [...education].sort(
 </section>
 
 <style>
-  .heading {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    column-gap: var(--space-2);
+  /* Experience (its heading kept for screen readers only), then Education,
+     32px apart; in each, the heading and the entries 32px apart. */
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
   }
 
-  .heading :is(h2, h3) {
-    grid-column: 1;
+  .group + .group {
+    margin-top: 32px;
+  }
+
+  .group-heading {
+    margin: 0;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: var(--color-heading);
-    font-size: var(--typography-h4);
+    font-size: 20px;
     font-weight: 200;
     font-style: italic;
-    margin-top: 2em;
+    line-height: 1.25;
   }
 </style>

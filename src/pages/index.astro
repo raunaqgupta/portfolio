@@ -1,89 +1,183 @@
 ---
+// The home page, after the Figma frame "raunaqgupta.com" (#360): one 800px
+// column between two gutters, every section a row ruled off with a hairline
+// across the full width and the column outlined at its sides. Top to
+// bottom: an empty header row, the artwork beside the introduction,
+// projects, portfolio, the resume, the blog and the footer.
 import LogoRing from "@components/logoRing.astro";
 import GridBackground from "@components/gridBackground.astro";
-import BowlCard from "@components/bowlCard.astro";
-import Showcase from "@components/showcase.astro";
-import Projects from "@components/projects.astro";
-import ResumeFill from "@components/resumeFill.astro";
-import BlogTimeline from "@components/blogTimeline.astro";
+import CardRow, { type CardRowItem } from "@components/cardRow.astro";
+import ResumeBody from "@components/resumeBody.astro";
+import ResumeBackdrop from "@components/resumeBackdrop.astro";
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import {
+  DownloadIcon,
+  FigmaLogoIcon,
+  GitHubLogoIcon,
+  LinkedInLogoIcon,
+  SpeakerLoudIcon,
+} from "exo-ds/icon/icons";
+import Container from "exo-ds/container";
 import ArticleModal from "@components/articleModal.astro";
 import Modal from "@components/modal.astro";
-import SectionMenu from "@components/sectionMenu.astro";
-import SpeakerLoudIcon from "@icons/speaker-loud.svg";
 import BaseLayout from "../layouts/baseLayout.astro";
+import { getBlogPosts } from "../blogPosts";
 import { SITE_URL } from "../constants";
-
-// The grid's warp; the cards bend with it as they scroll.
-const CURVE = 0.5;
 
 const PRONUNCIATION_URL =
   "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
 
-// The sections below, in order, for the section menu in the header.
-const SECTIONS = [
-  { id: "home", label: "Introduction" },
-  { id: "projects", label: "Projects" },
-  { id: "portfolio", label: "Portfolio" },
-  { id: "resume", label: "Resume" },
-  { id: "blog", label: "Blog" },
-];
-
 const description =
   "Personal website of Raunaq Gupta - Design technologist with 10+ years of experience shipping enterprise web applications and developer tools.";
+
+// Title, description and image from the live site's meta tags, or for a
+// project with a page of its own here (/projects/[slug]), from that page.
+const projects: CardRowItem[] = [
+  {
+    title: "Somewhat Magical Jev Ball",
+    description: "What if Jev was a seemingly all-knowing dark-colored sphere?",
+    href: "https://somewhatmagicaljevball.com",
+    image: "/projects/somewhatmagicaljevball.png",
+    external: true,
+  },
+  {
+    title: "Flux",
+    description: "Building an internal forum using PlanetScale",
+    href: "/projects/flux-planetscale",
+    image: "/projects/flux.png",
+  },
+];
+
+const posts = await getBlogPosts();
+
+const socials = [
+  { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", icon: LinkedInLogoIcon },
+  { label: "GitHub", href: "https://www.github.com/raunaqgupta", icon: GitHubLogoIcon },
+  { label: "Figma", href: "https://www.figma.com/@raunaqgupta", icon: FigmaLogoIcon },
+];
+// 11/18/2026 becomes 11.18.2026, as in the design. Dates are written as
+// days, which parse to midnight UTC, so read them back in UTC.
+const dotted = (date: Date) =>
+  date
+    .toLocaleDateString("en-US", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "UTC" })
+    .replaceAll("/", ".");
 ---
 
 <BaseLayout title="Home" description={description} canonicalUrl={SITE_URL}>
   <body>
+    {/* The original page's animated grid, fixed behind everything (#360),
+        its lines and cells both in exo-ds's subtle background colour. */}
     <GridBackground
       cellSize={10.5}
       density={0.12}
       rate={12}
       hold={[400, 1200]}
-      curve={CURVE}
+      curve={0.5}
+      lineColor="var(--exo-color-bg-subtle)"
+      fillColor="var(--exo-color-bg-subtle)"
     />
-    <header class="site-header">
-      <SectionMenu sections={SECTIONS} />
-    </header>
-    <main>
-      <BowlCard curve={CURVE} class="card intro" id="home">
-        <div class="intro-inner">
-          <div class="row tilt">
-            <div class="artwork">
-              <LogoRing />
-            </div>
+    <main class="home">
+      <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
 
-            <div class="content">
+      <div class="row" id="home">
+        <section class="col cell intro" aria-labelledby="intro-title">
+          <div class="artwork">
+            <LogoRing />
+          </div>
+          <div class="intro-text">
+            <h1 id="intro-title">This is the personal website of Raunaq Gupta.</h1>
+            <div class="intro-body">
+              <p>
+                I’m a product designer who has delivered enterprise web applications across startups, and
+                larger organizations working alongside product teams, and developers.
+              </p>
               <div class="name">
-                <button
-                  class="pronounce"
-                  type="button"
-                  aria-label="Play pronunciation of Raunaq"
-                >
-                  <SpeakerLoudIcon aria-hidden="true" />
-                </button>
-                <h1>
-                  <span class="visually-hidden">Raunaq, pronounced </span>
+                <p>My name is traditionally pronounced as</p>
+                <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
+                  <Icon icon={SpeakerLoudIcon} />
                   <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
-                </h1>
-                <audio preload="auto" src={PRONUNCIATION_URL}></audio>
+                </Button>
+                <audio preload="none" src={PRONUNCIATION_URL}></audio>
               </div>
               <p>
-                I'm a product, and design specialist with over 10 years of experience shipping enterprise web
-                applications across startups and large organizations.
+                Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
+                discuss opportunities.
               </p>
-              <p>Reach out at <a href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to discuss opportunities.</p>
             </div>
           </div>
+        </section>
+      </div>
+
+      <div class="row">
+        <div class="col cell section">
+          <CardRow title="Projects" id="projects" items={projects} />
         </div>
-      </BowlCard>
+      </div>
 
-      <Projects id="projects" curve={CURVE} />
+      <div class="row">
+        <div class="col cell section">
+          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+        </div>
+      </div>
 
-      <Showcase collections={["o11y", "planetscale"]} curve={CURVE} id="portfolio" />
+      <div class="row row-resume">
+        <ResumeBackdrop />
+        <section class="col cell section" id="resume" aria-labelledby="resume-title">
+          <div class="section-header">
+            <h2 class="section-title" id="resume-title">Resume</h2>
+            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+              <Icon icon={DownloadIcon} />
+              Download
+            </Button>
+          </div>
+          <article class="resume-sheet">
+            <ResumeBody level={3} summary={false} />
+          </article>
+        </section>
+      </div>
 
-      <ResumeFill id="resume" curve={CURVE} />
+      <div class="row">
+        {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a
+            header that sticks to the top of the screen while the list
+            scrolls past, and the list below it. */}
+        <section class="col cell blog" id="blog" aria-labelledby="blog-title">
+          <Container as="header" class="section-header blog-header">
+            <h2 class="section-title" id="blog-title">Blog</h2>
+          </Container>
+          <Container as="div" class="blog-content">
+            <ol class="posts">
+              {
+                posts.map(({ entry, href }) => (
+                  <li>
+                    <a class="post no-decoration" href={href}>
+                      <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
+                      <span class="post-title">{entry.data.title}</span>
+                    </a>
+                  </li>
+                ))
+              }
+            </ol>
+          </Container>
+        </section>
+      </div>
 
-      <BlogTimeline id="blog" curve={CURVE} />
+      <footer class="row">
+        <div class="col section footer">
+          <p>© Raunaq Gupta</p>
+          <ul class="socials">
+            {
+              socials.map(({ label, href, icon }) => (
+                <li>
+                  <a class="no-decoration" href={href} aria-label={label} title={label}>
+                    <Icon icon={icon} />
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </footer>
     </main>
     <ArticleModal />
     {/* Images in the article modal's projects and posts open here (#345). */}
@@ -92,58 +186,8 @@ const description =
 </BaseLayout>
 
 <script>
-  // The card tilts in 3D toward the cursor while hovered, after the cards in
-  // codepen.io/rawknuckles/pen/GGrWYJ: up to 3deg on each axis, the side under
-  // the cursor dipping away. Only for a mouse (or other fine pointer that
-  // can hover) and not with reduced motion; the styles below match.
-  const tiltable = window.matchMedia(
-    "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
-  );
-  // The pen's 300px perspective is 1.5x its 200px tiles. The same 300px on
-  // this ~960px card would bow its near edge out by ~9%; keeping the pen's
-  // ratio to the card's longer side gives it the pen's ~2%.
-  const PERSPECTIVE = 1.5;
-
-  document.querySelectorAll<HTMLElement>(".tilt").forEach((card) => {
-    const reset = () => {
-      card.style.setProperty("--rx", "0deg");
-      card.style.setProperty("--ry", "0deg");
-      card.classList.remove("is-tilting");
-    };
-
-    card.addEventListener("mouseenter", () => {
-      if (!tiltable.matches) return;
-      const size = Math.max(card.offsetWidth, card.offsetHeight);
-      card.style.setProperty("--p", `${size * PERSPECTIVE}px`);
-    });
-
-    card.addEventListener("mousemove", (event) => {
-      if (!tiltable.matches) return;
-      // The layout size, unaffected by the tilt itself; the position from the
-      // card's on-screen box, which is right whatever it's nested in.
-      const halfWidth = card.offsetWidth / 2;
-      const halfHeight = card.offsetHeight / 2;
-      const box = card.getBoundingClientRect();
-      const x = event.clientX - (box.left + box.width / 2);
-      const y = event.clientY - (box.top + box.height / 2);
-      // The pen's formula: 3deg at the edges.
-      card.style.setProperty("--ry", `${x / (halfWidth / 3)}deg`);
-      card.style.setProperty("--rx", `${-y / (halfHeight / 3)}deg`);
-      // The cursor's position across the card, for the background's
-      // spotlight (see the styles): 0% to 100% from the top-left corner.
-      card.style.setProperty("--mx", `${50 + (x / box.width) * 100}%`);
-      card.style.setProperty("--my", `${50 + (y / box.height) * 100}%`);
-      card.classList.add("is-tilting");
-    });
-
-    // mouseleave, unlike the pen's mouseout, doesn't fire when the cursor
-    // moves between the card's children.
-    card.addEventListener("mouseleave", reset);
-    tiltable.addEventListener("change", reset);
-  });
-
-  // The audio button plays the recorded pronunciation, from the start each
-  // time it's pressed. The clip is small, so it's preloaded with the page.
+  // The ghost button plays the recorded pronunciation, from the start each
+  // time it's pressed.
   document.querySelectorAll<HTMLElement>(".name").forEach((name) => {
     const button = name.querySelector<HTMLButtonElement>(".pronounce")!;
     const audio = name.querySelector("audio")!;
@@ -153,263 +197,298 @@ const description =
       try {
         if (audio.readyState > 0) audio.currentTime = 0;
       } catch {}
-      // play() runs inside the click, so autoplay rules allow it.
-      const playing = audio.play();
-      playing?.catch((error) => {
-        button.classList.remove("is-playing");
+      audio.play()?.catch((error) => {
         console.warn("Pronunciation audio didn't play:", error);
       });
     });
-    audio.addEventListener("play", () => button.classList.add("is-playing"));
-    for (const end of ["pause", "ended", "error"])
-      audio.addEventListener(end, () => button.classList.remove("is-playing"));
   });
 </script>
 
 <style>
-  body {
+  /* The design's colours: hairlines, ink and a white page, with dark-mode
+     counterparts from the site's palette. Shared with the card rows. */
+  :global(body) {
+    --home-bg: #fff;
+    --home-line: #ddd;
+    --home-line-strong: #d8d8d8;
+    --home-ink: #333;
+    --home-muted: #666;
     margin: 0;
-    background-color: var(--color-bg);
-    color: var(--color-body-primary);
-    font-family: sans-serif;
-    font-size: 1.12em;
-    line-height: 28px;
+    background-color: var(--home-bg);
+    color: var(--home-ink);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
 
-  /* The header (Figma "header", #328): fixed across the top of the page,
-     transparent, with the section menu at its top left inside 16px of
-     padding. Above main (z-index 1) and the showcase's pinned panels inside
-     it. The page scrolls under it, so it lets clicks through to whatever is
-     under its empty part; only the menu takes them. The Menu keeps exo-ds's
-     look. */
-  .site-header {
-    box-sizing: border-box;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: var(--exo-space-5);
-    background: transparent;
-    pointer-events: none;
+  @media (prefers-color-scheme: dark) {
+    :global(body) {
+      --home-bg: var(--color-bg);
+      --home-line: var(--color-border-1);
+      --home-line-strong: var(--color-border-1);
+      --home-ink: var(--color-heading);
+      --home-muted: var(--color-body-secondary);
+    }
   }
 
-  /* The menu's nav is a flex box, so the body's 28px line-height doesn't
-     add a line box round the trigger: the header is the trigger's height
-     plus its padding, as in Figma. */
-  .site-header > :global(*) {
-    display: flex;
-    pointer-events: auto;
-  }
-
-  /* Above the grid background. Clipped, because the bent cards reach past
-     the viewport's sides and would otherwise make the page scroll sideways.
-     Clip, unlike hidden, doesn't make main a scroll container. */
-  main {
+  /* Above the grid background, which is fixed behind the page. */
+  .home {
     position: relative;
     z-index: 1;
-    overflow: clip;
   }
 
-  /* The intro fills the viewport; its content sits in the middle. */
-  main > :global(.intro) {
-    min-height: 100vh;
-    min-height: 100dvh;
-  }
-
-  .intro-inner {
-    box-sizing: border-box;
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    /* Room for the card at its Figma width: 64 + 264 + 64 + 501 + 64px,
-       plus its 1px borders. */
-    max-width: 959px;
-    margin: auto;
-  }
-
-  /* The card (Figma "intro-card"): a 1px outlined box with square corners
-     and 64px of padding, holding the artwork column and the text column
-     64px apart. The text column's left border is the divider; it sits inside
-     the padding, so it stops short of the card's outer border. */
+  /* Each row: two gutters and the 800px column, ruled off below across the
+     full width. */
   .row {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 800px) 1fr;
+    border-bottom: 1px solid var(--home-line);
+  }
+
+  .col {
+    grid-column: 2;
+    box-sizing: border-box;
+    min-width: 0;
+    border-inline: 1px solid var(--home-line);
+  }
+
+  .row-top .col {
+    height: 64px;
+  }
+
+  /* Content cells are white (the page background in dark mode), so the
+     grid shows only in the gutters, and in the empty header and footer. */
+  .cell {
+    background-color: var(--home-bg);
+  }
+
+  /* The intro: the artwork in a 210px cell ruled off on its right, then the
+     text. */
+  .intro {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .artwork {
     box-sizing: border-box;
     display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 64px;
-    padding: 64px;
-    /* The card's colours, swapped for dark mode below: the spotlight is
-       the hover glow's colour at the cursor (see .tilt::before). */
-    --card-bg: rgba(255, 255, 255, 0.5);
-    --card-border: var(--color-heading);
-    --card-spotlight: rgba(255, 255, 255, 1);
-    border: 1px solid var(--card-border);
-    border-radius: 0;
-    /* Half see-through, so the grid background shows through. */
-    background-color: var(--card-bg);
-    box-shadow: none;
-    filter: none;
-  }
-
-  /* In dark mode the card is the page's dark background, still half
-     see-through, rather than a washed-out grey (#358). The border is a mid
-     grey instead of the near-white heading colour, and the hover glow is a
-     faint light lift, so the light text stays readable under the cursor. */
-  @media (prefers-color-scheme: dark) {
-    .row {
-      --card-bg: rgba(30, 34, 39, 0.6);
-      --card-border: #4f5861;
-      --card-spotlight: rgba(255, 255, 255, 0.09);
-    }
-  }
-
-  /* The hover tilt (see the script). The angles and perspective are set
-     from the cursor and the card's size; they ease over 0.25s, as in the
-     pen, and spring back flat when the cursor leaves. */
-  @media (hover: hover) and (pointer: fine) {
-    .tilt {
-      --p: 1440px;
-      --rx: 0deg;
-      --ry: 0deg;
-      transform: perspective(var(--p)) rotateY(var(--ry)) rotateX(var(--rx));
-      transition: transform 0.25s ease;
-    }
-
-    /* Pressed in while clicked, but not while the ring is being dragged:
-       pressing the canvas makes the card :active too. */
-    .tilt:active:not(:has(canvas:active)) {
-      transform: scale(0.98);
-    }
-  }
-
-  /* While tilting, the background turns more opaque round the cursor: a
-     spotlight from the spotlight colour under the pointer (full white in
-     light mode), falling back to the card's background within 240px. It's a layer behind the content (isolation keeps
-     it above the card's own background), so it can fade in and out; the
-     card's background stays uniform underneath. No shadows,
-     at rest or while tilting. */
-  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-    .tilt {
-      --mx: 50%;
-      --my: 50%;
-      position: relative;
-      isolation: isolate;
-    }
-
-    .tilt::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background: radial-gradient(
-        circle 240px at var(--mx) var(--my),
-        var(--card-spotlight),
-        transparent
-      );
-      opacity: 0;
-      transition: opacity 0.25s ease;
-    }
-
-    .tilt.is-tilting::before {
-      opacity: 1;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .tilt,
-    .tilt:active:not(:has(canvas:active)) {
-      transform: none;
-    }
-  }
-
-  /* The artwork column takes the leftover width and centres the 264px ring,
-     so the padding and gap keep clear space round it. */
-  .artwork {
-    flex: 1 1 auto;
-    display: flex;
+    flex: none;
     align-items: center;
     justify-content: center;
+    width: 210px;
+    padding: 24px;
+    border-right: 1px solid var(--home-line);
   }
 
-  .row :global(.logo-ring) {
-    width: 264px;
-    height: 264px;
-    max-width: 100%;
+  .artwork :global(.logo-ring) {
+    width: 142px;
+    height: 142px;
+    max-width: none;
     max-height: none;
-    aspect-ratio: 1;
   }
 
-  .content {
-    box-sizing: border-box;
-    flex: 0 1 501px;
+  .intro-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px;
+  }
+
+  .section {
     display: flex;
     flex-direction: column;
-    gap: 18px;
-    padding: 24px 24px 24px 64px;
-    border-left: 1px solid var(--color-border-1);
+    gap: 24px;
+    padding: 24px;
   }
 
-  .content p {
+  .intro h1 {
     margin: 0;
-    font-size: var(--typography-body);
+    color: var(--home-ink);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: normal;
   }
 
-  /* Pronunciation: an audio button beside the name in IPA. */
+  .section :global(h2.section-title),
+  .section :global(.card-row-title) {
+    margin: 0;
+    color: var(--home-ink);
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  .intro-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .intro p {
+    margin: 0;
+    font-size: 14px;
+    line-height: normal;
+  }
+
+  .intro a.mail {
+    color: inherit;
+    background-image: none;
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+
+  /* The sentence, then exo-ds's ghost Button (as-is) that plays the
+     recording: the speaker icon and the IPA, 4px after the text. */
   .name {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-3);
+    gap: 4px;
   }
 
-  .pronounce {
-    all: unset;
-    flex: none;
+  /* The resume's row holds the drifting "résumé" backdrop across its full
+     width, behind the column. */
+  .row-resume {
+    position: relative;
+  }
+
+  /* The column sits above the drifting rows, which show only in the
+     gutters. */
+  .row-resume > .col {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The resume at its full length, with no outline; its type follows the
+     Figma resume cell (see resumeBody.astro and rangeItem.astro). */
+  .resume-sheet {
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+
+  /* The blog: its header, padded 24px, sticks to the top of the screen
+     over the cell's white while the list scrolls; the list is padded 24px
+     at the sides and bottom. */
+  .blog {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .blog :global(.blog-header) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 24px;
+    background-color: var(--home-bg);
+  }
+
+  .blog :global(.blog-content) {
+    padding: 0 24px 24px;
+  }
+
+  .blog h2.section-title {
+    margin: 0;
+    color: var(--home-ink);
+    font-family: inherit;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  /* The title, with any actions at the right. */
+  .home :global(.section-header) {
     display: flex;
     align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background-color: var(--color-heading);
-    color: var(--color-bg);
-    cursor: pointer;
-    transition:
-      transform 150ms ease-out,
-      background-color 150ms;
+    justify-content: space-between;
+    gap: 16px;
   }
 
-  .pronounce :global(svg) {
-    width: 24px;
-    height: 24px;
+  /* The blog: each post its date, light and grey at 14px, 4px over its
+     title, the posts 24px apart, with no box round them. */
+  .posts {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .pronounce:hover {
-    transform: scale(1.06);
+  .post {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--home-ink);
+    font-size: 16px;
+    line-height: normal;
   }
 
-  .pronounce:active {
-    transform: scale(0.96);
+  .post time {
+    color: var(--color-body-secondary);
+    font-size: 14px;
+    font-weight: 300;
   }
 
-  .pronounce:focus-visible {
+  .post:hover .post-title {
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+
+  .post:focus-visible {
     outline: 2px solid var(--color-highlight);
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 
-  /* While the recording plays. */
-  .pronounce.is-playing {
-    background-color: var(--color-highlight);
+  /* The name at the left, the profile links at the right. */
+  .footer {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
   }
 
-  .visually-hidden {
+  /* Light grey Inter at 14px. The copyright sign is the plain one (no
+     emoji selector), so it's set in the same weight as the name. */
+  .footer p {
+    margin: 0;
+    color: var(--color-body-secondary);
+    font-size: 14px;
+    font-weight: 300;
+    line-height: normal;
+  }
+
+  /* 15px icons, 8px apart, in the footer's grey. */
+  .socials {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .socials a {
+    display: flex;
+    color: var(--color-body-secondary);
+    background-image: none;
+  }
+
+  .socials a:hover {
+    color: var(--home-ink);
+  }
+
+  .socials a:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  .socials :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  :global(.visually-hidden) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -419,44 +498,28 @@ const description =
     white-space: nowrap;
   }
 
-  @media only screen and (max-width: 700px) {
-    /* Clear of the fixed section menu at the top, and the header's 16px
-       from the sides, so the card has the width the name needs (#354). */
-    .intro-inner {
-      padding: 72px var(--exo-space-5) var(--exo-space-5);
-      align-items: stretch;
-    }
-
+  /* On narrow screens the gutters go and the column takes the width. */
+  @media only screen and (max-width: 848px) {
     .row {
+      grid-template-columns: 0 minmax(0, 1fr) 0;
+    }
+
+    .col {
+      border-inline: none;
+    }
+  }
+
+  /* On phones the artwork sits above the text, ruled off below it. */
+  @media only screen and (max-width: 600px) {
+    .intro {
       flex-direction: column;
-      align-items: stretch;
-      gap: 24px;
-      width: 100%;
-      padding: 24px;
     }
 
-    .row :global(.logo-ring) {
-      width: min(var(--ring-size), 100%);
-      height: auto;
-    }
-
-    .content {
-      flex: none;
-      padding: 24px 0 0;
-      border-left: none;
-      border-top: 1px solid var(--color-border-1);
-    }
-
-    /* The name stays on one line and shrinks with the screen, so it fits
-       beside the audio button inside the card (#354). */
-    h1 {
-      min-width: 0;
-      font-size: clamp(1.5rem, 9vw, 2.56rem);
-      white-space: nowrap;
-    }
-
-    .name {
-      gap: var(--space-2);
+    .artwork {
+      justify-content: flex-start;
+      width: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--home-line);
     }
   }
 </style>

@@ -1,12 +1,14 @@
 ---
-// The resume itself: a summary, then experience and education, newest first.
-// Used by the resume section on the home page.
+// The resume itself: a summary, then experience and education, newest first,
+// each entry stacked: dates, then role and organisation, then what was done.
+// Used by the resume section on the home page. Experience has no heading of
+// its own; the section's "Resume" title stands for it (#360).
 import RangeItem from "./rangeItem.astro";
 import Olmdx from "./Ol.mdx.astro";
 import { getCollection, getEntries, render } from "astro:content";
 
 interface Props {
-  /** Heading level for "Experience" and "Education". */
+  /** Heading level for "Education". */
   level?: 2 | 3;
   /** Whether to open with the one-paragraph summary. */
   summary?: boolean;
@@ -60,9 +62,6 @@ const sortedEducation = [...education].sort(
   )
 }
 <section>
-  <div class="heading">
-    <Heading>Experience</Heading>
-  </div>
   {
     sortedJobs.map((job) => (
       <RangeItem
@@ -93,14 +92,7 @@ const sortedEducation = [...education].sort(
 </section>
 
 <style>
-  .heading {
-    display: grid;
-    grid-template-columns: 120px 1fr;
-    column-gap: var(--space-2);
-  }
-
   .heading :is(h2, h3) {
-    grid-column: 1;
     color: var(--color-heading);
     font-size: var(--typography-h4);
     font-weight: 200;

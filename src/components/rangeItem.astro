@@ -1,6 +1,5 @@
 ---
 const { title, org, from, to } = Astro.props;
-import DotIcon from "@icons/dot.svg";
 ---
 
 <section>
@@ -12,7 +11,6 @@ import DotIcon from "@icons/dot.svg";
 
   <div class="heading">
     <h3>{title}</h3>
-    <DotIcon class="separator" />
     <div>{org}</div>
   </div>
   <div class="content">
@@ -21,11 +19,11 @@ import DotIcon from "@icons/dot.svg";
 </section>
 
 <style>
+  /* Stacked at every width: the dates, then the role over the organisation,
+     then the content (#360). */
   section {
-    display: grid;
-    grid-template-rows: auto;
-    grid-template-columns: 120px 1fr;
-    column-gap: var(--space-2);
+    display: flex;
+    flex-direction: column;
   }
 
   section:not(:first-of-type) {
@@ -33,7 +31,6 @@ import DotIcon from "@icons/dot.svg";
   }
 
   .time-range {
-    text-align: left;
     font-size: 0.9em;
     font-style: italic;
     font-weight: 200;
@@ -41,52 +38,14 @@ import DotIcon from "@icons/dot.svg";
   }
 
   .heading {
-    align-self: start;
     display: flex;
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: center;
-    gap: var(--space-1);
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   h3 {
     margin: 0;
     font-size: 1em;
     font-weight: 600;
-  }
-
-  .separator {
-    color: var(--color-body-tertiary);
-    font-size: 0.8em;
-  }
-
-  .content {
-    grid-column: 2 / 3;
-  }
-
-  @media only screen and (max-width: 700px) {
-    section {
-      gap: 0;
-    }
-
-    .time-range {
-      grid-column: 1 / 3;
-      text-align: left;
-    }
-
-    .heading {
-      grid-column: 1 / 3;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0;
-    }
-
-    .separator {
-      display: none;
-    }
-
-    .content {
-      grid-column: 1 / 3;
-    }
   }
 </style>

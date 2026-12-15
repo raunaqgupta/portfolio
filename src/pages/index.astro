@@ -7,6 +7,7 @@
 import LogoRing from "@components/logoRing.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
 import ResumeBody from "@components/resumeBody.astro";
+import ResumeBackdrop from "@components/resumeBackdrop.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
 import SpeakerLoudIcon from "@icons/speaker-loud.svg";
@@ -98,7 +99,8 @@ const dotted = (date: Date) =>
         </div>
       </div>
 
-      <div class="row">
+      <div class="row row-resume">
+        <ResumeBackdrop />
         <section class="col section" id="resume" aria-labelledby="resume-title">
           <div class="section-header">
             <h2 class="section-title" id="resume-title">Resume</h2>
@@ -276,13 +278,20 @@ const dotted = (date: Date) =>
     gap: 4px;
   }
 
-  /* The resume, in an outlined sheet at its full length. */
+  /* The resume's row holds the drifting "résumé" backdrop across its full
+     width, behind the column. */
+  .row-resume {
+    position: relative;
+  }
+
+  .row-resume > .col {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The resume at its full length, with no outline. */
   .resume-sheet {
     box-sizing: border-box;
-    padding: 0 24px 24px;
-    border: 1px solid var(--home-line);
-    border-radius: 6px;
-    background-color: var(--home-bg);
   }
 
   /* The title, with any actions at the right. */

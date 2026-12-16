@@ -8,19 +8,18 @@
 // pages sit behind a password (#322), and that would put their content
 // in the public home page. Once the visitor is signed in (portfolioAccess.ts),
 // a project card fetches /portfolio/[slug] with the visitor's session cookie and
-// shows that page's content here, with links to the previous and next project
-// (#324). Locked, a card opens the password dialog (unlockModal.astro, #365)
+// shows that page's content here (#324), with no links to other projects
+// (#368). Locked, a card opens the password dialog (unlockModal.astro, #365)
 // instead, and a correct password then opens the project here.
 //
 // The projects section's cards open here too (#341): a side project's page at
 // /projects/[slug] is public, so its card loads that page the same way as a
-// portfolio project, signed in or not, with previous and next links through
-// the section's other projects; a card that links to a blog post opens the
+// portfolio project, signed in or not; a card that links to a blog post opens the
 // post, as the blog section's links do.
 //
 // The close button is exo-ds's icon Button (square, icon only), used as-is
 // with no styles of its own. It sits at the end of the modal's content, after
-// the article or project and its Previous/Next links, centred under a divider
+// the article or project, centred under a divider
 // as wide as the content's column, and scrolls with the page. The content
 // starts at the top of the modal.
 //
@@ -40,8 +39,6 @@ import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
-import ArrowLeft from "@icons/arrow-left.svg";
-import ArrowRight from "@icons/arrow-right.svg";
 import { getBlogPosts } from "../blogPosts";
 import { SITE_NAME } from "../constants";
 import { formatDate } from "../utils";
@@ -80,22 +77,6 @@ const posts = await Promise.all(
 <dialog class="article-modal" tabindex="-1" autofocus>
   <div class="inner">
     <div class="body"></div>
-    <nav class="project-nav" aria-label="More projects" hidden>
-      <a class="project-link prev" rel="prev" hidden>
-        <ArrowLeft class="icon" aria-hidden="true" />
-        <span class="project-link-text">
-          <span class="project-link-label">Previous project</span>
-          <span class="project-link-title"></span>
-        </span>
-      </a>
-      <a class="project-link next" rel="next" hidden>
-        <span class="project-link-text">
-          <span class="project-link-label">Next project</span>
-          <span class="project-link-title"></span>
-        </span>
-        <ArrowRight class="icon" aria-hidden="true" />
-      </a>
-    </nav>
     <div class="bar">
       <Button icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
     </div>
@@ -114,7 +95,6 @@ const posts = await Promise.all(
   );
   const body = dialog?.querySelector<HTMLElement>(".body");
   const closeBtn = dialog?.querySelector<HTMLButtonElement>("button.close");
-  const projectNav = dialog?.querySelector<HTMLElement>(".project-nav");
 
   const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -124,36 +104,30 @@ const posts = await Promise.all(
     ).map((template) => [normalize(template.dataset.article!), template]),
   );
 
-  // The project cards, in the order they're shown: each project's path, the
-  // URL its card links to (for the portfolio's, with the ?from=portfolio
-  // marker), its title, whether it's behind the password, and the cards it's
-  // browsed with: the portfolio's (gated) or the projects section's (#341).
+  // The project cards: each project's path, the URL its card links to (for
+  // the portfolio's, with the ?from=portfolio marker), its title, and whether
+  // it's behind the password (the portfolio's) or not (the projects
+  // section's, #341).
   interface Project {
     path: string;
     href: string;
     title: string;
     gated: boolean;
-    list: Project[];
   }
   const projects = new Map<string, Project>();
-  const portfolioList: Project[] = [];
-  const sideProjectList: Project[] = [];
   for (const link of document.querySelectorAll<HTMLAnchorElement>(
     "main a[data-portfolio-link], main a[data-project-link]",
   )) {
     const path = normalize(link.pathname);
     if (link.origin !== location.origin || projects.has(path)) continue;
     const gated = link.hasAttribute("data-portfolio-link");
-    const list = gated ? portfolioList : sideProjectList;
     const project = {
       path,
       href: link.href,
       title: link.dataset.projectTitle ?? link.textContent?.trim() ?? "",
       gated,
-      list,
     };
     projects.set(path, project);
-    list.push(project);
   }
 
   const signedIn = () =>
@@ -230,7 +204,6 @@ const posts = await Promise.all(
 
     generation++;
     currentProject = null;
-    setProjectNav(null);
     dialog.removeAttribute("aria-busy");
     body.replaceChildren(template.content.cloneNode(true));
     document.title = template.dataset.documentTitle ?? listTitle;
@@ -337,31 +310,6 @@ const posts = await Promise.all(
     return promise;
   }
 
-  function setLink(link: HTMLAnchorElement | null | undefined, project?: Project) {
-    if (!link) return;
-    link.hidden = !project;
-    if (project) {
-      link.href = project.href;
-      link.querySelector(".project-link-title")!.textContent = project.title;
-    } else {
-      link.removeAttribute("href");
-    }
-  }
-
-  // The links to the projects either side of this one, in its section's
-  // cards' order.
-  function setProjectNav(path: string | null) {
-    if (!projectNav) return;
-    const projectList = (path && projects.get(path)?.list) || [];
-    const i = path ? projectList.findIndex((p) => p.path === path) : -1;
-    projectNav.hidden = i < 0 || projectList.length < 2;
-    setLink(projectNav.querySelector<HTMLAnchorElement>(".prev"), i > 0 ? projectList[i - 1] : undefined);
-    setLink(
-      projectNav.querySelector<HTMLAnchorElement>(".next"),
-      i >= 0 ? projectList[i + 1] : undefined,
-    );
-  }
-
   // Couldn't load the project in place (signed out after all, offline, ...):
   // go to its page instead, where the visitor can enter the password.
   // The modal's history entry already has the project's URL, so this
@@ -402,7 +350,6 @@ const posts = await Promise.all(
     status.textContent = `Loading ${project.title}…`;
     body.replaceChildren(status);
     dialog.setAttribute("aria-busy", "true");
-    setProjectNav(null);
     document.title = `${SITE_NAME} / ${project.title}`;
     show(project.title);
 
@@ -433,15 +380,7 @@ const posts = await Promise.all(
     dialog.removeAttribute("aria-busy");
     dialog.setAttribute("aria-label", result.title);
     document.title = result.documentTitle;
-    setProjectNav(path);
     toTop();
-
-    // Fetch the neighbours ahead, so moving to them is quick.
-    const { list } = project;
-    const i = list.findIndex((p) => p.path === path);
-    for (const next of [list[i + 1], list[i - 1]]) {
-      if (next) loadProject(next.path).catch(() => {});
-    }
   }
 
   // ---- Navigation ----
@@ -536,7 +475,6 @@ const posts = await Promise.all(
   dialog?.addEventListener("close", () => {
     generation++;
     body?.replaceChildren();
-    setProjectNav(null);
     dialog.removeAttribute("aria-label");
     dialog.removeAttribute("aria-busy");
     document.title = listTitle;
@@ -649,75 +587,7 @@ const posts = await Promise.all(
     color: var(--color-body-secondary);
   }
 
-  /* Previous and next project, below the project. */
-  .project-nav {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-2);
-    margin-top: var(--space-4);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--color-border-1);
-  }
-
-  .project-nav[hidden],
-  .project-link[hidden] {
-    display: none;
-  }
-
-  .project-link {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    max-width: 50%;
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--color-heading);
-    color: var(--color-heading);
-    text-decoration: none;
-    background: none;
-  }
-
-  .project-link.next {
-    margin-left: auto;
-    text-align: right;
-  }
-
-  .project-link:hover,
-  .project-link:focus-visible {
-    background-color: var(--color-bg-1);
-  }
-
-  .project-link:focus-visible {
-    outline: 2px solid var(--color-highlight);
-    outline-offset: 2px;
-  }
-
-  .project-link .icon {
-    flex: none;
-    width: 15px;
-    height: 15px;
-  }
-
-  .project-link-text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .project-link-label {
-    font-size: 12px;
-    line-height: 16px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--color-body-secondary);
-  }
-
-  .project-link-title {
-    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-weight: 900;
-    line-height: 1.3;
-  }
-
-  /* The end of the page, after the content and the Previous/Next links: a
+  /* The end of the page, after the content: a
      divider in exo-ds's border colour (exo-ds has no divider component), as
      wide as the content's column, with the close button centred
      var(--space-2) below it. It scrolls with the content. The Button itself
@@ -760,14 +630,6 @@ const posts = await Promise.all(
 
     .inner:has(> .body > .post) .bar {
       width: min(100%, 800px);
-    }
-
-    .project-nav {
-      flex-direction: column;
-    }
-
-    .project-link {
-      max-width: none;
     }
   }
 </style>

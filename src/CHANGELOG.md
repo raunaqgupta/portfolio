@@ -4,6 +4,16 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Portfolio: No Links to Other Projects on a Project's Page
+
+**Severity:** Low  
+**Timestamp:** 2026-12-16T03:50:00Z  
+**Heading:** Change
+
+A project's page no longer links to other projects. The "Case study: …" and "Collection: …" links at the end of the case studies and the PlanetScale collection are gone, and the article modal no longer shows Previous project / Next project links (or fetches the neighbouring projects ahead) under a portfolio or side project. The collection pages' grids of their own case studies stay (#368).
+
+---
+
 ## Portfolio: Project Pages Use Passwords Instead of Cloudflare Access
 
 **Severity:** Medium  

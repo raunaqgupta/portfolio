@@ -239,22 +239,36 @@ const dotted = (date: Date) =>
   }
 
   /* Each row: two gutters and the 800px column, ruled off below across the
-     full width. */
+     full width. As in the Jev Ball (#373), the rule is dashed across the
+     gutters and solid only where it closes the column: the row draws the
+     dashes in its last pixel and the column draws its solid edge over
+     them. Dashes are a gradient, not a dashed border, which WebKit doesn't
+     always paint. */
   .row {
     display: grid;
     grid-template-columns: 1fr minmax(0, 800px) 1fr;
-    border-bottom: 1px solid var(--home-line);
+    padding-bottom: 1px;
+    background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
+      repeat-x;
   }
 
   .col {
     grid-column: 2;
     box-sizing: border-box;
     min-width: 0;
-    border-inline: 1px solid var(--home-line);
+    margin-bottom: -1px;
+    border: 1px solid var(--exo-color-border-strong);
+    border-top: none;
   }
 
+  /* The empty header row surrounds no content, so its sides are dashed;
+     its rule stays solid across the column, where it is the intro's top. */
   .row-top .col {
     height: 64px;
+    border-inline: none;
+    background:
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
   }
 
   /* Content cells are white (the page background in dark mode), so the
@@ -278,7 +292,7 @@ const dotted = (date: Date) =>
     justify-content: center;
     width: 210px;
     padding: 24px;
-    border-right: 1px solid var(--home-line);
+    border-right: 1px solid var(--exo-color-border-strong);
   }
 
   .artwork :global(.logo-ring) {
@@ -510,6 +524,10 @@ const dotted = (date: Date) =>
     .col {
       border-inline: none;
     }
+
+    .row-top .col {
+      background: none;
+    }
   }
 
   /* On phones the artwork sits above the text, ruled off below it. */
@@ -522,7 +540,7 @@ const dotted = (date: Date) =>
       justify-content: flex-start;
       width: auto;
       border-right: none;
-      border-bottom: 1px solid var(--home-line);
+      border-bottom: 1px solid var(--exo-color-border-strong);
     }
   }
 </style>

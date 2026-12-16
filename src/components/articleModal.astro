@@ -20,8 +20,9 @@
 // The dialog fills the viewport and repeats the home page's grid (Figma
 // website node 114:1029, #371): a header row with exo-ds's ghost close
 // Button at the right of the 800px column, the article row with the title
-// and the content, and an empty footer row whose column runs on to the
-// bottom of the viewport. The title is the modal's, so the content's own
+// and the content, and an empty footer row as tall as the home page's
+// footer. A post shorter than the viewport stretches its article row, so
+// the footer row stays at that height at the bottom of the viewport (#378). The title is the modal's, so the content's own
 // heading isn't shown. The dialog is the scroll container. Opening it puts
 // focus on the close button, at its top; Escape and the button close it.
 import { render } from "astro:content";
@@ -599,12 +600,14 @@ const posts = await Promise.all(
     background-color: var(--home-bg, var(--color-bg));
   }
 
-  /* Header, article and an empty end row that fills the rest of the
-     viewport, so the column's lines run to its bottom. */
+  /* Header, article and an empty end row the height of the home page's
+     footer (24px padding around its 17px line, and its 1px rule). The
+     article row takes any height left over, so the end row stays at the
+     bottom of the viewport. */
   .page {
     box-sizing: border-box;
     display: grid;
-    grid-template-rows: auto auto minmax(73px, 1fr);
+    grid-template-rows: auto 1fr 66px;
     min-height: 100%;
   }
 

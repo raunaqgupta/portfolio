@@ -20,6 +20,9 @@
     // Astro writes dist/404.html; serve it, with a 404, for unknown paths.
     "not_found_handling": "404-page"
   },
+  // The image Worker (r2-image) behind /portfolio/img/* (workers/portfolioImages.js).
+  // `remote` makes `wrangler dev` use the deployed one.
+  "services": [{ "binding": "IMAGES", "service": "r2-image", "remote": true }],
   // Branch builds get a preview at <branch>-portfolio.raunaqgupta.workers.dev.
   "preview_urls": true,
   "observability": {

@@ -2,7 +2,7 @@
 // Pages for side projects that have no site of their own ("project"
 // articles), linked from the home page's projects section. Laid out like a
 // portfolio project page, but public: not behind a password (#339).
-import WideLayout from "@layouts/WideLayout.astro";
+import ArticleLayout from "@layouts/ArticleLayout.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Ulmdx from "@components/ul.mdx.astro";
@@ -41,7 +41,7 @@ const description =
 const canonicalUrl = `${SITE_URL}${ROUTES.PROJECTS}/${entry.id}`;
 ---
 
-<WideLayout
+<ArticleLayout
   title={entry.data.title}
   description={description}
   image={entry.data.hero || entry.data.thumbnail}
@@ -53,4 +53,4 @@ const canonicalUrl = `${SITE_URL}${ROUTES.PROJECTS}/${entry.id}`;
   <Prose>
     <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />
   </Prose>
-</WideLayout>
+</ArticleLayout>

@@ -1,0 +1,76 @@
+/* An article's or project's content as in the Figma article frames
+   (website nodes 114:1029, the modal, and 114:1155, the page; #371): parts
+   24px apart, black 14px copy with 16px between paragraphs, 20px
+   regular-weight section headings and a flat hero. Shared by the home page's
+   article modal (articleModal.astro) and the article pages
+   (ArticleLayout.astro), whose content sits in an .article-content element. */
+
+.article-content {
+  --article-ink: #000;
+  --typography-body: 14px;
+  --typography-h3: 16px;
+  --typography-h4: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  color: var(--article-ink);
+  font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .article-content {
+    --article-ink: var(--color-heading);
+  }
+}
+
+.article-content > *,
+.article-content .post > *,
+.article-content .project > *,
+.article-content .prose > * {
+  margin: 0;
+}
+
+.article-content .post,
+.article-content .project {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.article-content .prose {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: none;
+}
+
+.article-content .prose p,
+.article-content .prose li {
+  max-width: none;
+  color: var(--article-ink);
+  line-height: 1.25;
+}
+
+.article-content .prose h2 {
+  margin-top: 8px;
+  color: var(--article-ink);
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+/* The hero: a flat #fafafa panel, no border or rounding. Doubled class so
+   it wins over hero.astro's own styles, whatever order they load in. */
+.article-content .hero.hero {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: #fafafa;
+}
+
+@media (prefers-color-scheme: dark) {
+  .article-content .hero.hero {
+    background-color: var(--color-bg-1);
+  }
+}

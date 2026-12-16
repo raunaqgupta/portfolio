@@ -1,5 +1,5 @@
 ---
-import WideLayout from "@layouts/WideLayout.astro";
+import ArticleLayout from "@layouts/ArticleLayout.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
 import Ulmdx from "@components/ul.mdx.astro";
@@ -58,7 +58,7 @@ const returnVars = {
 };
 ---
 
-<WideLayout
+<ArticleLayout
   title={entry.data.title}
   description={description}
   image={entry.data.hero || entry.data.thumbnail}
@@ -93,4 +93,4 @@ const returnVars = {
   <Prose>
     <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />
   </Prose>
-</WideLayout>
+</ArticleLayout>

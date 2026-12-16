@@ -29,6 +29,7 @@ import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
 import { Cross2Icon } from "exo-ds/icon/icons";
 import "exo-ds/tokens.css";
+import "../styles/articleContent.css";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
@@ -78,7 +79,7 @@ const posts = await Promise.all(
     <div class="row row-article">
       <div class="col article-col">
         <h2 class="title" id="article-modal-title"></h2>
-        <div class="body"></div>
+        <div class="body article-content"></div>
       </div>
     </div>
     <div class="row row-end">
@@ -302,7 +303,7 @@ const posts = await Promise.all(
     if (!main) throw new Error(`Project ${path} has no content`);
 
     const title =
-      main.querySelector("h1")?.textContent?.trim() ||
+      main.querySelector(".article-title, h1")?.textContent?.trim() ||
       projects.get(path)?.title ||
       "";
 
@@ -310,10 +311,13 @@ const posts = await Promise.all(
     // wouldn't run, and the viewer needs them. Its heading doesn't either:
     // the title is in the modal's header.
     main
-      .querySelectorAll(":scope > dialog, :scope > .heading, script, noscript")
+      .querySelectorAll(":scope > dialog, :scope > .heading, :scope > .article-title, script, noscript")
       .forEach((node) => node.remove());
+    // ArticleLayout puts the content in an .article-content of its own; the
+    // modal's body is one already.
+    const source = main.querySelector(":scope > .article-content") ?? main;
     const content = document.createDocumentFragment();
-    content.append(...Array.from(main.childNodes, (n) => document.importNode(n, true)));
+    content.append(...Array.from(source.childNodes, (n) => document.importNode(n, true)));
 
     return {
       title,
@@ -636,9 +640,9 @@ const posts = await Promise.all(
     padding: 24px;
   }
 
-  /* Figma's 20px regular titles: the modal's and the content's sections. */
-  .title,
-  .body :global(.prose h2) {
+  /* Figma's 20px regular title. The content is styled by
+     articleContent.css, shared with the article pages. */
+  .title {
     margin: 0;
     color: var(--modal-ink);
     font-family: inherit;
@@ -647,97 +651,9 @@ const posts = await Promise.all(
     line-height: 1.25;
   }
 
-  /* The content: parts 24px apart, 14px copy with 16px between
-     paragraphs. */
-  .body {
-    --typography-body: 14px;
-    --typography-h3: 16px;
-    --typography-h4: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    color: var(--modal-ink);
-  }
-
-  .body > :global(*),
-  .body :global(.post > *),
-  .body :global(.project > *),
-  .body :global(.prose > *) {
-    margin: 0;
-  }
-
-  .body :global(.post),
-  .body :global(.project) {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  .body :global(.prose) {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    max-width: none;
-  }
-
-  .body :global(.prose p),
-  .body :global(.prose li) {
-    max-width: none;
-    color: var(--modal-ink);
-    line-height: 1.25;
-  }
-
-  .body :global(.prose h2) {
-    margin-top: 8px;
-  }
-
-  /* Figma's hero: a flat #fafafa panel, no border or rounding.
-     :global(.article-modal) is there to win over the styles that come in
-     with a project. */
-  :global(.article-modal) .body :global(.hero) {
-    border: 0;
-    border-radius: 0;
-    background-color: #fafafa;
-  }
-
-  /* Figma's gallery: three columns of images with no gaps, divided by 1px
-     lines. */
-  :global(.article-modal) .body :global(.gallery) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0;
-    border-top: 1px solid var(--home-line, var(--color-border-1));
-    border-left: 1px solid var(--home-line, var(--color-border-1));
-  }
-
-  /* Fewer than three images take only as many columns, full width. */
-  :global(.article-modal) .body :global(.gallery:has(> .gallery-item:nth-child(2):last-child)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  :global(.article-modal) .body :global(.gallery:has(> .gallery-item:only-child)) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  :global(.article-modal) .body :global(.gallery-item) {
-    border-right: 1px solid var(--home-line, var(--color-border-1));
-    border-bottom: 1px solid var(--home-line, var(--color-border-1));
-  }
-
-  :global(.article-modal) .body :global(.gallery-item img) {
-    display: block;
-    border: 0;
-    border-radius: 0;
-  }
-
   .body :global(.status) {
     margin: 0;
     color: var(--color-body-secondary);
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(.article-modal) .body :global(.hero) {
-      background-color: var(--color-bg-1);
-    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -764,9 +680,4 @@ const posts = await Promise.all(
     }
   }
 
-  @media only screen and (max-width: 600px) {
-    :global(.article-modal) .body :global(.gallery) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
 </style>

@@ -1,5 +1,7 @@
 ---
-import NarrowLayout from "@layouts/NarrowLayout.astro";
+import ArticleLayout from "@layouts/ArticleLayout.astro";
+import PostDetails from "@components/PostDetails.astro";
+import { formatDate } from "../../utils";
 import Imgmdx from "@components/img.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
 import Prose from "@components/Prose.astro";
@@ -36,7 +38,7 @@ const canonicalUrl = `${SITE_URL}/blog/${entry.id}`;
 const publishedTime = entry.data.date.toISOString();
 ---
 
-<NarrowLayout
+<ArticleLayout
   title={entry.data.title}
   description={description}
   type="article"
@@ -44,8 +46,13 @@ const publishedTime = entry.data.date.toISOString();
   canonicalUrl={canonicalUrl}
   frontmatter={entry.data}
 >
-  <Prose><Content components={{ img: Imgmdx, pre: Codemdx }} /></Prose>
-</NarrowLayout>
+  <article class="post">
+    <PostDetails>
+      <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
+    </PostDetails>
+    <Prose><Content components={{ img: Imgmdx, pre: Codemdx }} /></Prose>
+  </article>
+</ArticleLayout>
 
 <style>
   .date,

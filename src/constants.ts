@@ -34,8 +34,8 @@ export const CATEGORIES = {
 
 // Project pages under /portfolio/ sit behind Cloudflare Access (see #322).
 // Images on those pages are served from the www origin under this path, so
-// Access covers them too; a Pages Function proxies them to the image Worker
-// (functions/portfolio/img/[[path]].js).
+// Access covers them too; the site's Worker proxies them to the image Worker
+// (workers/site.js, workers/portfolioImages.js).
 export const GATED_IMAGE_PATH = "/portfolio/img";
 
 // Opening a project in place on the home page (#324). The home page's

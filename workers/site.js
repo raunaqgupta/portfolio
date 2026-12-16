@@ -1,7 +1,6 @@
-// Entry point if the site is deployed as a Worker with static assets
-// (wrangler.jsonc). Only /portfolio/img/* reaches it (assets.run_worker_first);
-// everything else is served from ./dist. The live site is deployed with
-// Cloudflare Pages, which uses functions/ instead.
+// Entry point of the site's Worker (wrangler.jsonc; #364). Only
+// /portfolio/img/* reaches it (assets.run_worker_first); everything else is
+// served from ./dist as a static asset.
 import { IMAGE_PATH_PREFIX, serveImage } from "./portfolioImages.js";
 
 export default {

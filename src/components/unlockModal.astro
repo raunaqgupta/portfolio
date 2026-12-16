@@ -14,9 +14,8 @@ import Modal from "exo-ds/modal";
 import TextInput from "exo-ds/text-input";
 ---
 
-<Modal id="portfolio-unlock" title="Enter the password" width="sm">
+<Modal id="portfolio-unlock" title="Enter password" width="sm">
   <form id="portfolio-unlock-form" class="unlock-form" method="post" action="/unlock">
-    <p>Portfolio projects are shared with a password. Enter the one you were given.</p>
     <input type="hidden" name="next" value="/" />
     <Field id="portfolio-password" label="Password">
       <TextInput
@@ -50,12 +49,7 @@ import TextInput from "exo-ds/text-input";
     gap: 16px;
   }
 
-  /* The modal body's text, not the site's article paragraphs. */
   .unlock-form p {
     margin: 0;
-  }
-
-  .unlock-form p:not(.exo-field__error) {
-    font: inherit;
   }
 </style>

@@ -5,8 +5,8 @@
 // - /portfolio/*: project pages behind a password (#365, workers/portfolioGate.js).
 //   With a session, images under /portfolio/img/* are proxied to the image
 //   Worker and everything else is a static asset; without one, the visitor is
-//   sent to the unlock page.
-// - /unlock: POST checks a password; GET goes to the unlock page (/unlock/).
+//   sent to the password dialog on the home page (/?unlock=<url>).
+// - /unlock: POST checks a password.
 // - /lock: ends the session.
 import { IMAGE_PATH_PREFIX, serveImage } from "./portfolioImages.js";
 import { GATED_PREFIX, LOCK_PATH, UNLOCK_PATH, lock, locked, session, unlock } from "./portfolioGate.js";

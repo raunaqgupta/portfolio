@@ -7,7 +7,7 @@
 //
 // Unlocked means the tiny protected file /portfolio/_status.json answers 200
 // with {"ok":true}. Without a session, the Worker answers it with a redirect
-// to the unlock page, which a manual-redirect fetch sees as opaque. Anything
+// to the password dialog, which a manual-redirect fetch sees as opaque. Anything
 // else (errors, other statuses, HTML instead of JSON) stays locked.
 
 const ATTRIBUTE = "data-portfolio-unlocked";
@@ -30,7 +30,7 @@ async function canReadStatus(): Promise<boolean> {
     cache: "no-store",
   });
   // An opaque redirect (type "opaqueredirect", status 0) means the Worker
-  // sent the request to the unlock page.
+  // sent the request to the password dialog.
   if (response.type === "opaqueredirect" || response.status !== 200) return false;
   const body = (await json(response)) as { ok?: unknown } | null;
   return body?.ok === true;
@@ -53,6 +53,12 @@ function setUnlocked(unlocked: boolean) {
 }
 
 let checked: Promise<boolean> | undefined;
+
+/** After a correct password (portfolioUnlock.ts): drops every lock now. */
+export function markUnlocked() {
+  setUnlocked(true);
+  checked = Promise.resolve(true);
+}
 
 /** Runs the check once per page load and applies its answer. */
 export function checkPortfolioAccess(): Promise<boolean> {

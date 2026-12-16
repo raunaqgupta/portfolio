@@ -30,5 +30,7 @@ npm run passwords -- list
 npm run passwords -- revoke acme
 ```
 
-Add `--local` to work on `wrangler dev`'s local KV. For `wrangler dev`, put
+Without a session, `/portfolio/*` redirects to `/?unlock=<page>`, which opens
+the password dialog (`src/components/unlockModal.astro`). Add `--local` to work
+on `wrangler dev`'s local KV. For `wrangler dev`, put
 `AUTH_SECRET=<anything>` in `.dev.vars`. `/lock` ends your session.

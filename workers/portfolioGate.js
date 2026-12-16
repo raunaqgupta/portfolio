@@ -1,10 +1,13 @@
 // Password access to the project pages under /portfolio/ (#365).
 //
 // Every /portfolio/* request (pages, _status.json, /portfolio/img/*) needs a
-// session cookie; without one the visitor is sent to /unlock/?next=<url>.
-// The unlock page posts a password to /unlock, which looks it up in the
-// PASSWORDS KV namespace and, if it's there and hasn't expired, sets the
-// cookie and sends the visitor on to `next`.
+// session cookie; without one the visitor is sent to the home page as
+// /?unlock=<url>, which opens the password dialog (unlockModal.astro). The
+// dialog, like a locked card on the home page, posts the password to /unlock,
+// which looks it up in the PASSWORDS KV namespace and, if it's there and
+// hasn't expired, sets the cookie. Asked for JSON (the dialog's fetch), it
+// answers { ok: true } or { error: "invalid" | "limited" }; a plain form post
+// is sent on to `next`, or back to the dialog with ?error=.
 //
 // Passwords: each one is a KV entry keyed by passwordKey(password), a SHA-256
 // of the password, so a lookup is a single read and KV never holds the
@@ -120,12 +123,24 @@ function redirect(location, headers = {}) {
 }
 
 function unlockPage(next, error) {
-  const params = new URLSearchParams({ next });
+  const params = new URLSearchParams({ unlock: next });
   if (error) params.set("error", error);
-  return `${UNLOCK_PATH}/?${params}`;
+  return `/?${params}`;
 }
 
-/** A /portfolio/* request without a session: off to the unlock page. */
+function wantsJson(request) {
+  return (request.headers.get("Accept") ?? "").includes("application/json");
+}
+
+function failure(request, next, error) {
+  if (!wantsJson(request)) return redirect(unlockPage(next, error));
+  return Response.json(
+    { error },
+    { status: error === "limited" ? 429 : 401, headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+/** A /portfolio/* request without a session: off to the password dialog. */
 export function locked(request) {
   const url = new URL(request.url);
   return new Response(null, {
@@ -148,12 +163,12 @@ export async function unlock(request, env) {
     const { success } = await env.UNLOCK_LIMITER.limit({ key: ip });
     if (!success) {
       console.log(JSON.stringify({ event: "unlock_limited", ip }));
-      return redirect(unlockPage(next, "limited"));
+      return failure(request, next, "limited");
     }
   }
 
   if (typeof password !== "string" || !password || password.length > MAX_PASSWORD_LENGTH) {
-    return redirect(unlockPage(next, "invalid"));
+    return failure(request, next, "invalid");
   }
 
   const key = await passwordKey(password.trim());
@@ -162,14 +177,18 @@ export async function unlock(request, env) {
   const expiresAt = entryExpiry(entry);
   if (!entry || expiresAt <= now || !env.AUTH_SECRET) {
     console.log(JSON.stringify({ event: "unlock_failed", ip, expired: Boolean(entry) }));
-    return redirect(unlockPage(next, "invalid"));
+    return failure(request, next, "invalid");
   }
 
   const sessionEnd = Math.min(now + SESSION_SECONDS, expiresAt);
   const value = `${key}.${sessionEnd}`;
   const signature = await sign(env.AUTH_SECRET, value);
   console.log(JSON.stringify({ event: "unlock", label: entry.label, ip }));
-  return redirect(next, { "Set-Cookie": cookieHeader(`${value}.${signature}`, sessionEnd - now) });
+  const cookie = cookieHeader(`${value}.${signature}`, sessionEnd - now);
+  if (wantsJson(request)) {
+    return Response.json({ ok: true }, { headers: { "Set-Cookie": cookie, "Cache-Control": "no-store" } });
+  }
+  return redirect(next, { "Set-Cookie": cookie });
 }
 
 /** GET /lock: ends the session. */

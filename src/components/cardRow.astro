@@ -4,6 +4,11 @@
 // buttons at the top right, and the cards below, 16px apart: three to a
 // row's width on wider screens (240px each in the 800px column), one on
 // mobile.
+// The header and the row are exo-ds Containers, as-is, as in the blog
+// (Figma cells 90:197 and 90:216): the header padded 24px, and the row
+// running the cell's full width with its 24px inset as padding inside the
+// scroller, so a tilted card and its focus ring have room and aren't
+// clipped at the row's edges.
 // The row scrolls sideways, by swipe, trackpad or the buttons; each button
 // moves it one card and is disabled at its end. The buttons only show when
 // the cards don't all fit, so there's something to scroll to.
@@ -23,6 +28,7 @@
 // without a sign-in; a card for an external site opens it in a new tab.
 import { getEntry } from "astro:content";
 import Button from "exo-ds/button";
+import Container from "exo-ds/container";
 import Icon from "exo-ds/icon";
 import { ArrowLeftIcon, ArrowRightIcon } from "exo-ds/icon/icons";
 import PortfolioLock from "./portfolioLock.astro";
@@ -75,7 +81,7 @@ const headingId = id ? `${id}-title` : undefined;
 ---
 
 <section class="card-row" id={id} aria-labelledby={headingId}>
-  <div class="card-row-header">
+  <Container as="header" class="card-row-header">
     <h2 class="card-row-title" id={headingId}>{title}</h2>
     <div class="card-row-nav" hidden>
       <Button variant="ghost" size="sm" icon class="card-row-prev" aria-label={`Previous ${title.toLowerCase()}`} disabled>
@@ -85,45 +91,48 @@ const headingId = id ? `${id}-title` : undefined;
         <Icon icon={ArrowRightIcon} />
       </Button>
     </div>
-  </div>
-  <ol class="card-row-track">
-    {
-      items.map((item) => (
-        <li class="card-row-item">
-          <a
-            class="card no-decoration"
-            href={item.href}
-            {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
-            {...(isGatedHref(item.href)
-              ? {
-                  "data-astro-prefetch": "false",
-                  "data-portfolio-link": "",
-                  "data-project-title": item.title,
-                }
-              : {})}
-            {...(isProjectPageHref(item.href)
-              ? { "data-project-link": "", "data-project-title": item.title }
-              : {})}
-          >
-            <span class="card-art">
-              {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
-            </span>
-            <span class="card-label">
-              {isGatedHref(item.href) && <PortfolioLock inline />}
-              <h3 class="card-title">{item.title}</h3>
-            </span>
-            {item.description && <span class="visually-hidden">{item.description}</span>}
-            {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
-          </a>
-        </li>
-      ))
-    }
-  </ol>
+  </Container>
+  <Container as="div" class="card-row-track">
+    <ol class="card-row-list">
+      {
+        items.map((item) => (
+          <li class="card-row-item">
+            <a
+              class="card no-decoration"
+              href={item.href}
+              {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
+              {...(isGatedHref(item.href)
+                ? {
+                    "data-astro-prefetch": "false",
+                    "data-portfolio-link": "",
+                    "data-project-title": item.title,
+                  }
+                : {})}
+              {...(isProjectPageHref(item.href)
+                ? { "data-project-link": "", "data-project-title": item.title }
+                : {})}
+            >
+              <span class="card-art">
+                {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
+              </span>
+              <span class="card-label">
+                {isGatedHref(item.href) && <PortfolioLock inline />}
+                <h3 class="card-title">{item.title}</h3>
+              </span>
+              {item.description && <span class="visually-hidden">{item.description}</span>}
+              {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </Container>
 </section>
 
 <script>
   function init(section: HTMLElement) {
     const track = section.querySelector<HTMLElement>(".card-row-track")!;
+    const list = section.querySelector<HTMLElement>(".card-row-list")!;
     const prev = section.querySelector<HTMLButtonElement>(".card-row-prev")!;
     const next = section.querySelector<HTMLButtonElement>(".card-row-next")!;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -131,7 +140,7 @@ const headingId = id ? `${id}-title` : undefined;
     // One card and its gap.
     const step = () => {
       const first = track.querySelector<HTMLElement>(".card-row-item");
-      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
       return (first?.offsetWidth ?? track.clientWidth) + gap;
     };
 
@@ -208,13 +217,15 @@ const headingId = id ? `${id}-title` : undefined;
     container-type: inline-size;
     display: flex;
     flex-direction: column;
-    gap: 24px;
   }
 
-  .card-row-header {
+  /* The title and the buttons, padded 24px, with 16px below; the row's
+     8px top padding makes up the design's 24px to the cards. */
+  .card-row :global(.card-row-header) {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    padding: 24px 24px 16px;
   }
 
   .card-row-nav:not([hidden]) {
@@ -223,38 +234,46 @@ const headingId = id ? `${id}-title` : undefined;
     gap: 8px;
   }
 
-  /* The row runs out to the column's right border, past the section's
-     padding, so a card cut off at the edge shows there's more. */
-  .card-row-track {
-    display: flex;
-    gap: 16px;
-    /* 8px above and below, so a tilted box's near edge isn't clipped by
-       the scroller. */
-    margin: -8px -24px -8px 0;
-    padding: 8px 24px 8px 0;
-    list-style: none;
+  /* The scroller spans the cell, its border to border, with the 24px
+     inset inside it (8px above, for a tilted box's top edge), so the
+     cards scroll out to the column's borders on both sides and a card
+     cut off at the edge shows there's more. */
+  .card-row :global(.card-row-track) {
+    padding: 8px 24px 24px;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: 0 24px;
+    scroll-padding-inline: 24px;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
   }
 
-  .card-row-track::-webkit-scrollbar {
+  .card-row :global(.card-row-track)::-webkit-scrollbar {
     display: none;
+  }
+
+  /* Sized to its cards, so the scroller's right padding follows the last
+     one. */
+  .card-row-list {
+    display: flex;
+    gap: 16px;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .card-row-item {
     flex: none;
-    /* Three fit the row exactly, with the two 16px gaps between them. */
-    width: calc((100cqi - 32px) / 3);
+    /* Three fit inside the 24px insets exactly, with the two 16px gaps
+       between them. */
+    width: calc((100cqi - 48px - 32px) / 3);
     scroll-snap-align: start;
   }
 
   /* One at a time on mobile, the next just peeking in at the edge. */
   @media only screen and (max-width: 700px) {
     .card-row-item {
-      width: 100cqi;
+      width: calc(100cqi - 48px);
     }
   }
 

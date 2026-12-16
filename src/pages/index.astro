@@ -214,6 +214,9 @@ const dotted = (date: Date) =>
     --home-bg: #fff;
     --home-line: #ddd;
     --home-line-strong: #d8d8d8;
+    /* Lines outside the column, as in the Jev Ball (#373): paler, and
+       dashed 3px on, 3px off. */
+    --home-line-dashed: #eee;
     --home-ink: #333;
     --home-muted: #666;
     margin: 0;
@@ -227,6 +230,7 @@ const dotted = (date: Date) =>
       --home-bg: var(--color-bg);
       --home-line: var(--color-border-1);
       --home-line-strong: var(--color-border-1);
+      --home-line-dashed: color-mix(in srgb, var(--color-border-1) 55%, var(--color-bg));
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
@@ -239,22 +243,36 @@ const dotted = (date: Date) =>
   }
 
   /* Each row: two gutters and the 800px column, ruled off below across the
-     full width. */
+     full width. As in the Jev Ball (#373), the rule is dashed across the
+     gutters and solid only where it closes the column: the row draws the
+     dashes in its last pixel and the column draws its solid edge over
+     them. Dashes are a gradient, not a dashed border, which WebKit doesn't
+     always paint. */
   .row {
     display: grid;
     grid-template-columns: 1fr minmax(0, 800px) 1fr;
-    border-bottom: 1px solid var(--home-line);
+    padding-bottom: 1px;
+    background: linear-gradient(to right, var(--home-line-dashed) 50%, transparent 0) left bottom / 6px 1px
+      repeat-x;
   }
 
   .col {
     grid-column: 2;
     box-sizing: border-box;
     min-width: 0;
-    border-inline: 1px solid var(--home-line);
+    margin-bottom: -1px;
+    border: 1px solid var(--home-line);
+    border-top: none;
   }
 
+  /* The empty header row surrounds no content, so its sides are dashed;
+     its rule stays solid across the column, where it is the intro's top. */
   .row-top .col {
     height: 64px;
+    border-inline: none;
+    background:
+      linear-gradient(var(--home-line-dashed) 50%, transparent 0) left top / 1px 6px repeat-y,
+      linear-gradient(var(--home-line-dashed) 50%, transparent 0) right top / 1px 6px repeat-y;
   }
 
   /* Content cells are white (the page background in dark mode), so the
@@ -509,6 +527,10 @@ const dotted = (date: Date) =>
 
     .col {
       border-inline: none;
+    }
+
+    .row-top .col {
+      background: none;
     }
   }
 

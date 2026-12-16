@@ -226,7 +226,27 @@ const posts = await Promise.all(
 
   // The project page's own styles (Astro inlines them), less those this page
   // shares, so the project looks as it does on its own page without
-  // restyling anything here.
+  // restyling anything here. Rules for the page itself (html, body, :root,
+  // such as WideLayout's body padding and width) are left out too: they'd
+  // restyle the home page behind the modal (#371).
+  const PAGE_SELECTOR = /(^|[\s,>+~(])(html|body|:root)(?![\w-])/;
+
+  function contentRules(rules: CSSRuleList, known: Set<string>): string[] {
+    const kept: string[] = [];
+    for (const rule of rules) {
+      if (known.has(rule.cssText)) continue;
+      if (rule instanceof CSSStyleRule) {
+        if (!PAGE_SELECTOR.test(rule.selectorText)) kept.push(rule.cssText);
+      } else if (rule instanceof CSSMediaRule) {
+        const inner = contentRules(rule.cssRules, known);
+        if (inner.length) kept.push(`@media ${rule.conditionText} {\n${inner.join("\n")}\n}`);
+      } else {
+        kept.push(rule.cssText);
+      }
+    }
+    return kept;
+  }
+
   function projectCss(doc: Document) {
     const known = knownRules();
     const rules: string[] = [];
@@ -234,9 +254,7 @@ const posts = await Promise.all(
       try {
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(style.textContent ?? "");
-        for (const rule of sheet.cssRules) {
-          if (!known.has(rule.cssText)) rules.push(rule.cssText);
-        }
+        rules.push(...contentRules(sheet.cssRules, known));
       } catch {}
     }
     return rules.join("\n");

@@ -150,11 +150,9 @@ const dotted = (date: Date) =>
             <ol class="posts">
               {
                 posts.map(({ entry, href }) => (
-                  <li>
-                    <a class="post no-decoration" href={href}>
-                      <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
-                      <span class="post-title">{entry.data.title}</span>
-                    </a>
+                  <li class="post">
+                    <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
+                    <a class="post-title" href={href}>{entry.data.title}</a>
                   </li>
                 ))
               }
@@ -423,7 +421,8 @@ const dotted = (date: Date) =>
   }
 
   /* The blog: each post its date, light and grey at 14px, 4px over its
-     title, the posts 24px apart, with no box round them. */
+     title, the posts 24px apart, with no box round them. Only the title
+     is a link, a regular one (#376). */
   .posts {
     display: flex;
     flex-direction: column;
@@ -449,14 +448,10 @@ const dotted = (date: Date) =>
     font-weight: 300;
   }
 
-  .post:hover .post-title {
-    text-decoration: underline;
-    text-underline-position: from-font;
-  }
-
-  .post:focus-visible {
-    outline: 2px solid var(--color-highlight);
-    outline-offset: 2px;
+  /* The title alone, not the whole row, so the link is only as wide as
+     its text. */
+  .post-title {
+    align-self: flex-start;
   }
 
   /* The name at the left, the profile links at the right. */

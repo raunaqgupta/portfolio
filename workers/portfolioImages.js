@@ -1,8 +1,8 @@
-// Serves images for project pages behind Cloudflare Access (#322).
+// Serves images for project pages behind a password (#322, #365).
 //
 // Project pages load their images from /portfolio/img/<path> on the site's
-// own origin instead of the public image Worker, so the Access application
-// that covers /portfolio/* covers the images too. This proxies such a request
+// own origin instead of the public image Worker, so the password gate that
+// covers /portfolio/* covers the images too (workers/site.js). This proxies such a request
 // to the image Worker (r2-image, which reads the "photos" R2 bucket and
 // applies the ?w=, ?h=, ?q= and ?f= transforms), keeping the query string.
 //
@@ -46,8 +46,8 @@ export async function serveImage(request, images) {
     const value = upstream.headers.get(name);
     if (value) headers.set(name, value);
   }
-  // Only for the signed-in visitor's browser, never a shared cache: Access
-  // decides on every request that reaches the site.
+  // Only for the unlocked visitor's browser, never a shared cache: the
+  // password gate decides on every request that reaches the site.
   headers.set("Cache-Control", upstream.ok ? "private, max-age=86400" : "no-store");
   headers.set("X-Content-Type-Options", "nosniff");
 

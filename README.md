@@ -18,3 +18,17 @@ deployed by Workers Builds:
 
 Locally, `npm run build && npx wrangler dev` serves the built site with the
 Worker, including the `/portfolio/img/*` proxy (`workers/site.js`).
+
+# Passwords for /portfolio/*
+
+Project pages under `/portfolio/` need a password (#365, `workers/portfolioGate.js`).
+Manage passwords with wrangler signed in (`npx wrangler login`):
+
+```sh
+npm run passwords -- add acme --expires 2027-01-31   # prints a generated password
+npm run passwords -- list
+npm run passwords -- revoke acme
+```
+
+Add `--local` to work on `wrangler dev`'s local KV. For `wrangler dev`, put
+`AUTH_SECRET=<anything>` in `.dev.vars`. `/lock` ends your session.

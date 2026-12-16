@@ -49,7 +49,7 @@ export function getDescription(
 }
 
 /**
- * Whether a link points at a project page behind Cloudflare Access
+ * Whether a link points at a project page behind a password
  * (/portfolio/<slug>). Such links render locked until the visitor has signed
  * in (see src/scripts/portfolioAccess.ts).
  */
@@ -74,7 +74,7 @@ function isSiteHrefUnder(href: string | undefined, route: string): boolean {
 
 /**
  * On a gated project page, an image from the public image Worker is loaded
- * through the www origin instead (GATED_IMAGE_PATH), so Access covers it.
+ * through the www origin instead (GATED_IMAGE_PATH), so the password gate covers it.
  * Other URLs, and images on any other page, are returned unchanged.
  */
 export function gatedImageUrl(src: string, pagePath: string): string;

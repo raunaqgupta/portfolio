@@ -4,6 +4,15 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Portfolio: Project Pages Use Passwords Instead of Cloudflare Access
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-16T02:00:00Z  
+**Heading:** Feature
+
+**Description:**  
+The project pages under `/portfolio/` now ask for a password instead of a Cloudflare Access email PIN. The site's Worker checks every `/portfolio/*` request (pages, `_status.json` and images) for a session cookie, and without one sends the visitor to the new `/unlock/` page with the page they wanted as `next`, so the home page's `?from=portfolio` round trip still works. The password is looked up in the `PASSWORDS` KV namespace by its SHA-256. Each password has a label naming who it was shared with, and optionally an expiry. A correct one sets an HMAC-signed, `HttpOnly` cookie for 30 days, or until the password expires if that's sooner. Revoking a password ends its sessions within a minute and leaves the others working. Attempts are limited to 10 a minute per IP, and each unlock is logged with its label. `npm run passwords -- add|list|revoke` manages passwords, and `/lock` ends a session. The lock badges now check `/portfolio/_status.json` only, and comments that described Access now describe the password gate (#365).
+
 ## Layout: Every Page Uses the Article Page Design
 
 **Severity:** Medium  

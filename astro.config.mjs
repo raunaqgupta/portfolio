@@ -22,7 +22,7 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      // Project pages sit behind Cloudflare Access (#322); keep them out.
+      // Project pages sit behind a password (#322); keep them out.
       filter: (page) => !new URL(page).pathname.startsWith("/portfolio/"),
     }),
     sentry({

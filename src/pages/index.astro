@@ -111,13 +111,13 @@ const dotted = (date: Date) =>
       </div>
 
       <div class="row">
-        <div class="col cell section">
+        <div class="col cell">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
       </div>
 
       <div class="row">
-        <div class="col cell section">
+        <div class="col cell">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
         </div>
       </div>
@@ -314,7 +314,7 @@ const dotted = (date: Date) =>
   }
 
   .section :global(h2.section-title),
-  .section :global(.card-row-title) {
+  .home :global(.card-row-title) {
     margin: 0;
     color: var(--home-ink);
     font-family: inherit;

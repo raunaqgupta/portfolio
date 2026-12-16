@@ -163,7 +163,7 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
-      <footer class="row">
+      <footer class="row row-footer">
         <div class="col section footer">
           <p>© Raunaq Gupta</p>
           <ul class="socials">
@@ -269,6 +269,17 @@ const dotted = (date: Date) =>
     background:
       linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
       linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
+  }
+
+  /* The footer row is the page's last and isn't ruled off below (#378). */
+  .row-footer {
+    padding-bottom: 0;
+    background: none;
+  }
+
+  .row-footer .col {
+    margin-bottom: 0;
+    border-bottom: none;
   }
 
   /* Content cells are white (the page background in dark mode), so the

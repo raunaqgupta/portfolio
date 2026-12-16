@@ -134,16 +134,14 @@ const socials = [
   /* Ruled off below as on the home page (#373): dashed across the gutters,
      solid where the column draws its own edge over the dashes. */
   header,
-  .row-article,
-  .row-end {
+  .row-article {
     padding-bottom: 1px;
     background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
       repeat-x;
   }
 
   header > .col,
-  .row-article > .col,
-  .row-end > .col {
+  .row-article > .col {
     margin-bottom: -1px;
     border-bottom: 1px solid var(--exo-color-border-strong);
   }
@@ -190,7 +188,8 @@ const socials = [
   }
 
   /* The copyright at the left, the profile links at the right, as on the
-     home page's footer, and the same height. */
+     home page's footer, the same height and, like it, not ruled off
+     below. */
   .footer {
     display: flex;
     align-items: center;

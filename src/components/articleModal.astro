@@ -601,13 +601,13 @@ const posts = await Promise.all(
   }
 
   /* Header, article and an empty end row the height of the home page's
-     footer (24px padding around its 17px line, and its 1px rule). The
+     footer (24px padding around its 17px line). The
      article row takes any height left over, so the end row stays at the
      bottom of the viewport. */
   .page {
     box-sizing: border-box;
     display: grid;
-    grid-template-rows: auto 1fr 66px;
+    grid-template-rows: auto 1fr 65px;
     min-height: 100%;
   }
 

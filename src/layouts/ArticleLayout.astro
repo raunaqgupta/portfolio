@@ -95,8 +95,6 @@ const socials = [
   body {
     --home-bg: #fff;
     --home-line: #ddd;
-    /* Lines outside the column, as in the Jev Ball (#373). */
-    --home-line-dashed: #eee;
     --page-ink: #000;
     box-sizing: border-box;
     display: grid;
@@ -114,7 +112,6 @@ const socials = [
     body {
       --home-bg: var(--color-bg);
       --home-line: var(--color-border-1);
-      --home-line-dashed: color-mix(in srgb, var(--color-border-1) 55%, var(--color-bg));
       --page-ink: var(--color-heading);
     }
   }
@@ -128,7 +125,7 @@ const socials = [
     grid-column: 2;
     box-sizing: border-box;
     min-width: 0;
-    border-inline: 1px solid var(--home-line);
+    border-inline: 1px solid var(--exo-color-border-strong);
   }
 
   /* Ruled off below as on the home page (#373): dashed across the gutters,
@@ -136,14 +133,14 @@ const socials = [
   header,
   .row-article {
     padding-bottom: 1px;
-    background: linear-gradient(to right, var(--home-line-dashed) 50%, transparent 0) left bottom / 6px 1px
+    background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
       repeat-x;
   }
 
   header > .col,
   .row-article > .col {
     margin-bottom: -1px;
-    border-bottom: 1px solid var(--home-line);
+    border-bottom: 1px solid var(--exo-color-border-strong);
   }
 
   .bar {

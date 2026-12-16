@@ -618,7 +618,7 @@ const posts = await Promise.all(
     grid-column: 2;
     box-sizing: border-box;
     min-width: 0;
-    border-inline: 1px solid var(--home-line, var(--color-border-1));
+    border-inline: 1px solid var(--exo-color-border-strong);
   }
 
   /* Ruled off below as on the home page (#373): dashed across the gutters,
@@ -626,22 +626,22 @@ const posts = await Promise.all(
   .row-top,
   .row-article {
     padding-bottom: 1px;
-    background: linear-gradient(to right, var(--home-line-dashed, var(--color-border-1)) 50%, transparent 0)
+    background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0)
       left bottom / 6px 1px repeat-x;
   }
 
   .row-top > .col,
   .row-article > .col {
     margin-bottom: -1px;
-    border-bottom: 1px solid var(--home-line, var(--color-border-1));
+    border-bottom: 1px solid var(--exo-color-border-strong);
   }
 
   /* The empty end row surrounds no content: its sides are dashed. */
   .row-end > .col {
     border-inline: none;
     background:
-      linear-gradient(var(--home-line-dashed, var(--color-border-1)) 50%, transparent 0) left top / 1px 6px repeat-y,
-      linear-gradient(var(--home-line-dashed, var(--color-border-1)) 50%, transparent 0) right top / 1px 6px
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px
         repeat-y;
   }
 

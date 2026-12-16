@@ -214,9 +214,6 @@ const dotted = (date: Date) =>
     --home-bg: #fff;
     --home-line: #ddd;
     --home-line-strong: #d8d8d8;
-    /* Lines outside the column, as in the Jev Ball (#373): paler, and
-       dashed 3px on, 3px off. */
-    --home-line-dashed: #eee;
     --home-ink: #333;
     --home-muted: #666;
     margin: 0;
@@ -230,7 +227,6 @@ const dotted = (date: Date) =>
       --home-bg: var(--color-bg);
       --home-line: var(--color-border-1);
       --home-line-strong: var(--color-border-1);
-      --home-line-dashed: color-mix(in srgb, var(--color-border-1) 55%, var(--color-bg));
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
@@ -252,7 +248,7 @@ const dotted = (date: Date) =>
     display: grid;
     grid-template-columns: 1fr minmax(0, 800px) 1fr;
     padding-bottom: 1px;
-    background: linear-gradient(to right, var(--home-line-dashed) 50%, transparent 0) left bottom / 6px 1px
+    background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
       repeat-x;
   }
 
@@ -261,7 +257,7 @@ const dotted = (date: Date) =>
     box-sizing: border-box;
     min-width: 0;
     margin-bottom: -1px;
-    border: 1px solid var(--home-line);
+    border: 1px solid var(--exo-color-border-strong);
     border-top: none;
   }
 
@@ -271,8 +267,8 @@ const dotted = (date: Date) =>
     height: 64px;
     border-inline: none;
     background:
-      linear-gradient(var(--home-line-dashed) 50%, transparent 0) left top / 1px 6px repeat-y,
-      linear-gradient(var(--home-line-dashed) 50%, transparent 0) right top / 1px 6px repeat-y;
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
   }
 
   /* Content cells are white (the page background in dark mode), so the
@@ -296,7 +292,7 @@ const dotted = (date: Date) =>
     justify-content: center;
     width: 210px;
     padding: 24px;
-    border-right: 1px solid var(--home-line);
+    border-right: 1px solid var(--exo-color-border-strong);
   }
 
   .artwork :global(.logo-ring) {
@@ -544,7 +540,7 @@ const dotted = (date: Date) =>
       justify-content: flex-start;
       width: auto;
       border-right: none;
-      border-bottom: 1px solid var(--home-line);
+      border-bottom: 1px solid var(--exo-color-border-strong);
     }
   }
 </style>

@@ -32,16 +32,16 @@ export const CATEGORIES = {
   PROJECT: "project",
 } as const;
 
-// Project pages under /portfolio/ sit behind Cloudflare Access (see #322).
+// Project pages under /portfolio/ sit behind a password (see #322, #365).
 // Images on those pages are served from the www origin under this path, so
-// Access covers them too; the site's Worker proxies them to the image Worker
-// (workers/site.js, workers/portfolioImages.js).
+// the password gate covers them too; the site's Worker proxies them to the
+// image Worker (workers/site.js, workers/portfolioImages.js).
 export const GATED_IMAGE_PATH = "/portfolio/img";
 
 // Opening a project in place on the home page (#324). The home page's
-// portfolio cards link to /portfolio/<slug>?from=portfolio. Access keeps that
-// whole URL, query included, as where to return after sign-in or an approved
-// access request, so the marker survives the round trip; the project page
+// portfolio cards link to /portfolio/<slug>?from=portfolio. A locked
+// visit to that URL goes to /?unlock=<that URL>, query included, and on to it
+// once the password is accepted, so the marker survives the round trip; the project page
 // then sends the visitor back to the home page with ?project=<slug>, which
 // opens the project in the portfolio section's article modal. The marker is
 // also kept in localStorage under PORTFOLIO_RETURN_KEY, in case the visitor

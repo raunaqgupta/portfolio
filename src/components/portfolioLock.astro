@@ -1,5 +1,5 @@
 ---
-// The locked state of a link to a project page behind Cloudflare Access
+// The locked state of a link to a project page behind a password
 // (/portfolio/<slug>; see #322): a "Locked" badge in the top-right corner of
 // the nearest positioned ancestor (the card's image), and the same said to
 // screen readers as part of the link's name. Rendered locked; once the
@@ -22,7 +22,7 @@ const { inline = false } = Astro.props;
 <span class:list={["portfolio-lock", { inline }]}>
   <LockIcon class="icon" aria-hidden="true" />
   {!inline && <span aria-hidden="true">Locked</span>}
-  <span class="visually-hidden">(Locked, sign in to view)</span>
+  <span class="visually-hidden">(Locked, needs a password)</span>
 </span>
 
 <script>

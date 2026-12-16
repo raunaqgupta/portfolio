@@ -20,6 +20,7 @@ import {
 } from "exo-ds/icon/icons";
 import Container from "exo-ds/container";
 import ArticleModal from "@components/articleModal.astro";
+import UnlockModal from "@components/unlockModal.astro";
 import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { getBlogPosts } from "../blogPosts";
@@ -180,6 +181,8 @@ const dotted = (date: Date) =>
       </footer>
     </main>
     <ArticleModal />
+    {/* The password for the portfolio projects (#365). */}
+    <UnlockModal />
     {/* Images in the article modal's projects and posts open here (#345). */}
     <Modal scope="dialog.article-modal .body" />
   </body>

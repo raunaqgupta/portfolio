@@ -17,24 +17,16 @@
 // portfolio project, signed in or not; a card that links to a blog post opens the
 // post, as the blog section's links do.
 //
-// The close button is exo-ds's icon Button (square, icon only), used as-is
-// with no styles of its own. It sits at the end of the modal's content, after
-// the article or project, centred under a divider
-// as wide as the content's column, and scrolls with the page. The content
-// starts at the top of the modal.
-//
-// Opening puts focus on the dialog itself (autofocus, tabindex="-1"), not on
-// the close button or a link in the content: those sit further down, and
-// focusing them scrolled the modal down to them. The dialog is the modal's
-// scroll container, so focusing it never scrolls it, keyboard users still
-// start inside the modal (the arrow keys and Space scroll it, Tab reaches the
-// links and the button), and Escape still closes it.
+// The dialog is exo-ds's Modal, used as-is (Figma website node 111:899,
+// #371): an 800px panel over the page with the article's or project's title
+// and the ghost close button in its header, and the content scrolling in its
+// body. The title moves into that header, so the content's own heading isn't
+// shown. Modal's own script closes it on Escape, a backdrop click and the
+// close button, and puts focus on the close button when it opens, at the top
+// of the panel.
 import { render } from "astro:content";
-import Button from "exo-ds/button";
-import Icon from "exo-ds/icon";
-import { Cross2Icon } from "exo-ds/icon/icons";
+import Modal from "exo-ds/modal";
 import "exo-ds/tokens.css";
-import Heading from "@components/Heading.astro";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
@@ -54,7 +46,8 @@ const posts = await Promise.all(
 ---
 
 {
-  /* Mirrors /blog/[slug]'s NarrowLayout: the date, the title, the post. */
+  /* Mirrors /blog/[slug]'s NarrowLayout: the date and the post. The title is
+     the modal's. */
   posts.map(({ href, title, date, Content }) => (
     <template
       data-article={href}
@@ -65,7 +58,6 @@ const posts = await Promise.all(
         <PostDetails>
           <time datetime={date.toISOString()}>{formatDate(date)}</time>
         </PostDetails>
-        <Heading title={title} />
         <Prose>
           <Content components={{ img: Imgmdx, pre: Codemdx }} />
         </Prose>
@@ -74,14 +66,9 @@ const posts = await Promise.all(
   ))
 }
 
-<dialog class="article-modal" tabindex="-1" autofocus>
-  <div class="inner">
-    <div class="body"></div>
-    <div class="bar">
-      <Button icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
-    </div>
-  </div>
-</dialog>
+<Modal id="article-modal" class="article-modal" title="" width="800px">
+  <div class="body"></div>
+</Modal>
 
 <script>
   import {
@@ -94,7 +81,9 @@ const posts = await Promise.all(
     "dialog.article-modal",
   );
   const body = dialog?.querySelector<HTMLElement>(".body");
-  const closeBtn = dialog?.querySelector<HTMLButtonElement>("button.close");
+  const heading = dialog?.querySelector<HTMLElement>(".exo-modal__title");
+  // Modal's scroll container.
+  const scroller = dialog?.querySelector<HTMLElement>(".exo-modal__body");
 
   const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -168,29 +157,26 @@ const posts = await Promise.all(
     );
   }
 
-  // Scrolls the modal (the dialog is its scroll container) back to the top,
-  // now and again once the browser has laid out and painted what was just
-  // put in it, in case anything scrolled it in between.
+  // Scrolls the modal's body back to the top, now and again once the
+  // browser has laid out and painted what was just put in it, in case
+  // anything scrolled it in between.
   function toTop() {
-    if (!dialog) return;
+    if (!dialog || !scroller) return;
     const current = generation;
-    dialog.scrollTop = 0;
+    scroller.scrollTop = 0;
     requestAnimationFrame(() => {
-      if (current === generation && dialog.open) dialog.scrollTop = 0;
+      if (current === generation && dialog.open) scroller.scrollTop = 0;
     });
   }
 
-  // Shows the modal, if it isn't already, at the top, with focus on the
-  // dialog itself: on nothing in it that's further down, which would scroll
-  // the modal to it.
-  function show(label: string) {
+  // Shows the modal with this title, if it isn't already open, at the top.
+  function show(title: string) {
     if (!dialog) return;
-    dialog.setAttribute("aria-label", label);
+    if (heading) heading.textContent = title;
     if (!dialog.open) {
       pageScrollY = window.scrollY;
       dialog.showModal();
     }
-    dialog.focus({ preventScroll: true });
     toTop();
   }
 
@@ -279,18 +265,20 @@ const posts = await Promise.all(
     const main = doc.querySelector("main");
     if (!main) throw new Error(`Project ${path} has no content`);
 
-    // The page's own image viewer and scripts don't come along: scripts
-    // wouldn't run, and the viewer needs them.
-    main
-      .querySelectorAll(":scope > dialog, script, noscript")
-      .forEach((node) => node.remove());
-    const content = document.createDocumentFragment();
-    content.append(...Array.from(main.childNodes, (n) => document.importNode(n, true)));
-
     const title =
       main.querySelector("h1")?.textContent?.trim() ||
       projects.get(path)?.title ||
       "";
+
+    // The page's own image viewer and scripts don't come along: scripts
+    // wouldn't run, and the viewer needs them. Its heading doesn't either:
+    // the title is in the modal's header.
+    main
+      .querySelectorAll(":scope > dialog, :scope > .heading, script, noscript")
+      .forEach((node) => node.remove());
+    const content = document.createDocumentFragment();
+    content.append(...Array.from(main.childNodes, (n) => document.importNode(n, true)));
+
     return {
       title,
       documentTitle: doc.title || `${SITE_NAME} / ${title}`,
@@ -378,7 +366,7 @@ const posts = await Promise.all(
     article.append(result.content.cloneNode(true));
     body.replaceChildren(article);
     dialog.removeAttribute("aria-busy");
-    dialog.setAttribute("aria-label", result.title);
+    if (heading) heading.textContent = result.title;
     document.title = result.documentTitle;
     toTop();
   }
@@ -469,18 +457,28 @@ const posts = await Promise.all(
     }
   });
 
-  closeBtn?.addEventListener("click", () => dialog?.close());
-
-  // Runs for the close button, Escape and Back alike.
+  // Runs for the close button, Escape, a backdrop click and Back alike.
   dialog?.addEventListener("close", () => {
     generation++;
     body?.replaceChildren();
-    dialog.removeAttribute("aria-label");
+    if (heading) heading.textContent = "";
     dialog.removeAttribute("aria-busy");
     document.title = listTitle;
 
     const project = currentProject;
     currentProject = null;
+    // Modal's script returns focus to whatever had it when the modal opened;
+    // this runs after it, so the card below gets it instead.
+    setTimeout(() => restoreFocus(project));
+
+    // Closed from inside the modal while still on the article URL: step back
+    // to the page it opened from instead of leaving the article URL in place.
+    if (history.state?.articleModal && isArticle(normalize(location.pathname))) {
+      history.back();
+    }
+  });
+
+  function restoreFocus(project: string | null) {
     if (project) {
       // A project returns to its section, at the card of the project last
       // shown, which may not be the one that opened it.
@@ -501,13 +499,7 @@ const posts = await Promise.all(
         window.scrollTo({ top: pageScrollY, behavior: "instant" });
       }
     }
-
-    // Closed from inside the modal while still on the article URL: step back
-    // to the page it opened from instead of leaving the article URL in place.
-    if (history.state?.articleModal && isArticle(normalize(location.pathname))) {
-      history.back();
-    }
-  });
+  }
 
   // Sent back from a project page (/?project=<slug>, see #324): open that
   // project here, over the portfolio section. The page's own entry becomes
@@ -533,103 +525,87 @@ const posts = await Promise.all(
     overflow: hidden;
   }
 
-  dialog {
-    box-sizing: border-box;
-    position: fixed;
-    inset: 0;
-    width: 100vw;
-    max-width: 100vw;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100vh;
-    max-height: 100dvh;
+  /* Modal is used as-is; only its content is laid out here, as in Figma:
+     the body's parts 24px apart, 14px copy with 16px between paragraphs, and
+     20px regular-weight section headings. The site's type sizes are set for
+     the body through its own --typography-* properties. */
+  .body {
+    --typography-body: 0.875rem;
+    --typography-h2: 1.25rem;
+    --typography-h3: 1rem;
+    --typography-h4: 0.875rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .body > :global(*) {
     margin: 0;
-    padding: 0;
+  }
+
+  .body :global(.post),
+  .body :global(.project) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .body :global(.post > *),
+  .body :global(.project > *) {
+    margin: 0;
+  }
+
+  .body :global(.prose) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-width: none;
+  }
+
+  .body :global(.prose > *) {
+    margin: 0;
+  }
+
+  .body :global(.prose p) {
+    line-height: 1.25;
+  }
+
+  .body :global(.prose h2) {
+    margin-top: var(--space-1);
+    font-weight: normal;
+  }
+
+  /* A project's galleries, as Figma's "gallery": three columns of images
+     with no gaps, divided by 1px lines. :global(.article-modal) is the
+     Modal's dialog (exo-ds renders it, so it has no scope attribute); with it
+     these win over the gallery's own styles, which come in with the
+     project. */
+  :global(.article-modal) .body :global(.gallery) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--color-border-1);
+    border-left: 1px solid var(--color-border-1);
+  }
+
+  :global(.article-modal) .body :global(.gallery-item) {
+    border-right: 1px solid var(--color-border-1);
+    border-bottom: 1px solid var(--color-border-1);
+  }
+
+  :global(.article-modal) .body :global(.gallery-item img) {
+    display: block;
     border: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background-color: var(--color-bg);
-    color: var(--color-body-primary);
+    border-radius: 0;
   }
 
-  /* The dialog takes focus when it opens (see the script), only so keyboard
-     users start inside it: it isn't a control, so it shows no ring. */
-  dialog:focus {
-    outline: none;
-  }
-
-  dialog::backdrop {
-    background-color: var(--color-bg);
-  }
-
-  /* Mirrors WideLayout's body and main so a project reads as it does on its
-     own page. The content starts at the top of the modal, var(--space-4) from
-     its edge so the first line isn't flush against it, and the close button
-     ends var(--space-4) above its bottom edge. */
-  .inner {
-    box-sizing: border-box;
-    max-width: 120ch;
-    margin: 0 auto;
-    padding: var(--space-4) 4em;
-  }
-
-  /* Blog posts sit in NarrowLayout's narrower column: its main's 800px, less
-     its 4em of side padding (none under 700px). */
-  .post {
-    box-sizing: border-box;
-    max-width: 800px;
-    margin: 0 auto;
-    padding-inline: 4em;
-  }
-
-  .status {
-    margin: var(--space-4) 0;
+  .body :global(.status) {
+    margin: 0;
     color: var(--color-body-secondary);
   }
 
-  /* The end of the page, after the content: a
-     divider in exo-ds's border colour (exo-ds has no divider component), as
-     wide as the content's column, with the close button centred
-     var(--space-2) below it. It scrolls with the content. The Button itself
-     isn't styled here. */
-  .bar {
-    box-sizing: border-box;
-    display: flex;
-    justify-content: center;
-    margin: var(--space-4) auto 0;
-    padding-top: var(--space-2);
-    border-top: var(--exo-border-width-1, 1px) solid var(--exo-color-border);
-  }
-
-  /* A blog post's column: .post's 800px less its 4em of side padding. */
-  .inner:has(> .body > .post) .bar {
-    width: calc(min(100%, 800px) - 8em);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    dialog[open] {
-      animation: article-modal-in 200ms ease-out;
-    }
-  }
-
-  @keyframes article-modal-in {
-    from {
-      opacity: 0;
-      transform: translateY(16px);
-    }
-  }
-
   @media only screen and (max-width: 700px) {
-    .inner {
-      padding-inline: 1.5em;
-    }
-
-    .post {
-      padding-inline: 0;
-    }
-
-    .inner:has(> .body > .post) .bar {
-      width: min(100%, 800px);
+    :global(.article-modal) .body :global(.gallery) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

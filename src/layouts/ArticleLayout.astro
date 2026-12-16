@@ -3,7 +3,10 @@
 // (website node 114:1155, #371): the home page's grid of an 800px column
 // between two gutters, every row ruled off across the full width. A header
 // row with the ring artwork linking home, the article row with the title and
-// the content, and the footer row with the copyright and profile links. The
+// the content, and the footer row with the copyright and profile links. A
+// post shorter than the viewport stretches its article row, so the footer
+// keeps the home page footer's height at the bottom of the viewport (#378).
+// The
 // home page's article modal (articleModal.astro) shows the same article row
 // and loads a project's <main> from here, so the title is in it as
 // .article-title, which the modal leaves out (it has a title of its own).
@@ -98,7 +101,7 @@ const socials = [
     --page-ink: #000;
     box-sizing: border-box;
     display: grid;
-    grid-template-rows: auto auto 1fr;
+    grid-template-rows: auto 1fr auto;
     min-height: 100vh;
     min-height: 100dvh;
     margin: 0;
@@ -185,10 +188,11 @@ const socials = [
   }
 
   /* The copyright at the left, the profile links at the right, as on the
-     home page, at the top of a row that runs to the bottom of the viewport. */
+     home page's footer, the same height and, like it, not ruled off
+     below. */
   .footer {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     padding: 24px;
   }

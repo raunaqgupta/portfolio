@@ -1,7 +1,7 @@
 ---
 // Pages for side projects that have no site of their own ("project"
 // articles), linked from the home page's projects section. Laid out like a
-// portfolio project page, but public: not behind Cloudflare Access (#339).
+// portfolio project page, but public: not behind a password (#339).
 import WideLayout from "@layouts/WideLayout.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
@@ -48,7 +48,6 @@ const canonicalUrl = `${SITE_URL}${ROUTES.PROJECTS}/${entry.id}`;
   type="article"
   canonicalUrl={canonicalUrl}
   frontmatter={entry.data}
-  articleChrome
 >
   <Hero imageUrl={entry.data.hero} />
   <Prose>

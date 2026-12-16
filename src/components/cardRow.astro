@@ -1,0 +1,359 @@
+---
+// A home page section of cards in one row (Figma "section.projects" and
+// "section.portfolio", #360): the title at the top left, previous and next
+// buttons at the top right, and the cards below, 16px apart: three to a
+// row's width on wider screens (240px each in the 800px column), one on
+// mobile.
+// The header and the row are exo-ds Containers, as-is, as in the blog
+// (Figma cells 90:197 and 90:216): the header padded 24px, and the row
+// running the cell's full width with its 24px inset as padding inside the
+// scroller, so a tilted card and its focus ring have room and aren't
+// clipped at the row's edges.
+// The row scrolls sideways, by swipe, trackpad or the buttons; each button
+// moves it one card and is disabled at its end. The buttons only show when
+// the cards don't all fit, so there's something to scroll to.
+//
+// The cards come from "collection" articles (collections), or are given
+// directly (items), e.g. side projects linking out to other sites.
+//
+// Each card is its artwork in a bordered box, with the project's label below
+// it, outside the box (Figma cell 90:216, #362). The box tilts toward the
+// cursor while the card is hovered.
+//
+// Cards for project pages behind a password (/portfolio/<slug>) show
+// a lock before the label until the visitor has signed in, and aren't prefetched, so hovering
+// one doesn't start a sign-in (see portfolioLock.astro). Once signed in, a
+// card opens its project in place, in the article modal (articleModal.astro).
+// Side projects with a page here (/projects/<slug>) open in the same modal,
+// without a sign-in; a card for an external site opens it in a new tab.
+import { getEntry } from "astro:content";
+import Button from "exo-ds/button";
+import Container from "exo-ds/container";
+import Icon from "exo-ds/icon";
+import { ArrowLeftIcon, ArrowRightIcon } from "exo-ds/icon/icons";
+import PortfolioLock from "./portfolioLock.astro";
+import { PORTFOLIO_FROM_PARAM, PORTFOLIO_FROM_VALUE, ROUTES } from "../constants";
+import { isGatedHref, isProjectPageHref } from "../utils";
+
+export interface CardRowItem {
+  title: string;
+  href: string;
+  /** The card's artwork. */
+  image: string;
+  /** Read out with the title; not shown. */
+  description?: string;
+  /** Opens in a new tab. */
+  external?: boolean;
+}
+
+interface Props {
+  title: string;
+  id?: string;
+  /** Ids of "collection" articles, in order; each one's caseStudies are shown. */
+  collections?: string[];
+  /** Cards given directly, shown after any from collections. */
+  items?: CardRowItem[];
+}
+
+const { title, id, collections = [], items: given = [] } = Astro.props;
+
+const fromCollections: CardRowItem[] = (
+  await Promise.all(
+    collections.map(async (id) => {
+      const entry = await getEntry("articles", id);
+      if (!entry) throw new Error(`CardRow: no collection "${id}"`);
+      const studies = (
+        await Promise.all((entry.data.caseStudies ?? []).map((ref) => getEntry(ref)))
+      ).filter((study) => study && study.data.published !== false);
+      return studies.map((s) => ({
+        title: s!.data.title,
+        // Marks the visit as coming from here, so a visitor who has to sign in
+        // or request access comes back to this section (#324).
+        href: `${ROUTES.PORTFOLIO}/${s!.id}?${PORTFOLIO_FROM_PARAM}=${PORTFOLIO_FROM_VALUE}`,
+        image: s!.data.thumbnail ?? s!.data.hero,
+      }));
+    }),
+  )
+).flat();
+
+const items = [...fromCollections, ...given];
+const headingId = id ? `${id}-title` : undefined;
+---
+
+<section class="card-row" id={id} aria-labelledby={headingId}>
+  <Container as="header" class="card-row-header">
+    <h2 class="card-row-title" id={headingId}>{title}</h2>
+    <div class="card-row-nav" hidden>
+      <Button variant="ghost" size="sm" icon class="card-row-prev" aria-label={`Previous ${title.toLowerCase()}`} disabled>
+        <Icon icon={ArrowLeftIcon} />
+      </Button>
+      <Button variant="ghost" size="sm" icon class="card-row-next" aria-label={`Next ${title.toLowerCase()}`}>
+        <Icon icon={ArrowRightIcon} />
+      </Button>
+    </div>
+  </Container>
+  <Container as="div" class="card-row-track">
+    <ol class="card-row-list">
+      {
+        items.map((item) => (
+          <li class="card-row-item">
+            <a
+              class="card no-decoration"
+              href={item.href}
+              {...(item.external ? { target: "_blank", rel: "noopener" } : {})}
+              {...(isGatedHref(item.href)
+                ? {
+                    "data-astro-prefetch": "false",
+                    "data-portfolio-link": "",
+                    "data-project-title": item.title,
+                  }
+                : {})}
+              {...(isProjectPageHref(item.href)
+                ? { "data-project-link": "", "data-project-title": item.title }
+                : {})}
+            >
+              <span class="card-art">
+                {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
+              </span>
+              <span class="card-label">
+                {isGatedHref(item.href) && <PortfolioLock inline />}
+                <h3 class="card-title">{item.title}</h3>
+              </span>
+              {item.description && <span class="visually-hidden">{item.description}</span>}
+              {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </Container>
+</section>
+
+<script>
+  function init(section: HTMLElement) {
+    const track = section.querySelector<HTMLElement>(".card-row-track")!;
+    const list = section.querySelector<HTMLElement>(".card-row-list")!;
+    const prev = section.querySelector<HTMLButtonElement>(".card-row-prev")!;
+    const next = section.querySelector<HTMLButtonElement>(".card-row-next")!;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    // One card and its gap.
+    const step = () => {
+      const first = track.querySelector<HTMLElement>(".card-row-item");
+      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
+      return (first?.offsetWidth ?? track.clientWidth) + gap;
+    };
+
+    const nav = section.querySelector<HTMLElement>(".card-row-nav")!;
+
+    const update = () => {
+      const max = track.scrollWidth - track.clientWidth;
+      nav.hidden = max <= 1;
+      prev.disabled = track.scrollLeft <= 1;
+      next.disabled = track.scrollLeft >= max - 1;
+    };
+
+    const move = (dir: 1 | -1) =>
+      track.scrollBy({ left: dir * step(), behavior: reduce.matches ? "instant" : "smooth" });
+
+    prev.addEventListener("click", () => move(-1));
+    next.addEventListener("click", () => move(1));
+    track.addEventListener("scroll", update, { passive: true });
+    new ResizeObserver(update).observe(track);
+    update();
+  }
+
+  document.querySelectorAll<HTMLElement>(".card-row").forEach(init);
+
+  // The card's box tilts in 3D toward the cursor while the card is hovered,
+  // as the intro card did (codepen.io/rawknuckles/pen/GGrWYJ, #292): up to
+  // 3deg on each axis, the side under the cursor dipping away. Only for a
+  // mouse (or other fine pointer that can hover) and not with reduced
+  // motion; the styles below match.
+  const tiltable = window.matchMedia(
+    "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+  );
+  // The pen's 300px perspective is 1.5x its 200px tiles; the same ratio to
+  // the box's longer side.
+  const PERSPECTIVE = 1.5;
+
+  document.querySelectorAll<HTMLElement>(".card-row .card").forEach((card) => {
+    const art = card.querySelector<HTMLElement>(".card-art")!;
+
+    const reset = () => {
+      art.style.setProperty("--rx", "0deg");
+      art.style.setProperty("--ry", "0deg");
+    };
+
+    card.addEventListener("mouseenter", () => {
+      if (!tiltable.matches) return;
+      const size = Math.max(art.offsetWidth, art.offsetHeight);
+      art.style.setProperty("--p", `${size * PERSPECTIVE}px`);
+    });
+
+    card.addEventListener("mousemove", (event) => {
+      if (!tiltable.matches) return;
+      // The layout size, unaffected by the tilt itself; the position from
+      // the box's on-screen rectangle. Clamped, so the label below the box
+      // tilts it no further than its bottom edge does.
+      const halfWidth = art.offsetWidth / 2;
+      const halfHeight = art.offsetHeight / 2;
+      const box = art.getBoundingClientRect();
+      const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+      const x = clamp(event.clientX - (box.left + box.width / 2), halfWidth);
+      const y = clamp(event.clientY - (box.top + box.height / 2), halfHeight);
+      art.style.setProperty("--ry", `${x / (halfWidth / 3)}deg`);
+      art.style.setProperty("--rx", `${-y / (halfHeight / 3)}deg`);
+    });
+
+    card.addEventListener("mouseleave", reset);
+    tiltable.addEventListener("change", reset);
+  });
+</script>
+
+<style>
+  /* A container, so the cards can size to the row's width. */
+  .card-row {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* The title and the buttons, padded 24px, with 16px below; the row's
+     8px top padding makes up the design's 24px to the cards. */
+  .card-row :global(.card-row-header) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 24px 16px;
+  }
+
+  .card-row-nav:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* The scroller spans the cell, its border to border, with the 24px
+     inset inside it (8px above, for a tilted box's top edge), so the
+     cards scroll out to the column's borders on both sides and a card
+     cut off at the edge shows there's more. */
+  .card-row :global(.card-row-track) {
+    padding: 8px 24px 24px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 24px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .card-row :global(.card-row-track)::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Sized to its cards, so the scroller's right padding follows the last
+     one. */
+  .card-row-list {
+    display: flex;
+    gap: 16px;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .card-row-item {
+    flex: none;
+    /* Three fit inside the 24px insets exactly, with the two 16px gaps
+       between them. */
+    width: calc((100cqi - 48px - 32px) / 3);
+    scroll-snap-align: start;
+  }
+
+  /* One at a time on mobile, the next just peeking in at the edge. */
+  @media only screen and (max-width: 700px) {
+    .card-row-item {
+      width: calc(100cqi - 48px);
+    }
+  }
+
+  /* The card: a 6:5 box with the artwork (240 x 200 at full width), and
+     the label 8px below it, outside the box (Figma cell 90:216, #362). */
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--home-muted);
+  }
+
+  .card-art {
+    box-sizing: border-box;
+    position: relative;
+    display: block;
+    aspect-ratio: 6 / 5;
+    overflow: clip;
+    background-color: var(--home-bg);
+    border: 1px solid var(--home-line);
+    border-radius: 6px;
+  }
+
+  .card-art img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The lock (when there is one) 4px before the title, centred on its
+     first line (14px Inter's normal line is ~17px), so a title that wraps
+     runs on below it. */
+  .card-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .card-label :global(.portfolio-lock) {
+    margin-top: 1px;
+  }
+
+  .card-title {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: normal;
+    color: inherit;
+  }
+
+  .card:hover .card-art {
+    border-color: var(--home-line-strong);
+  }
+
+  .card:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  /* The hover tilt (see the script): the angles and perspective come from
+     the cursor and the box's size, ease over 0.25s as in the pen, and
+     spring back flat when the cursor leaves. Pressed in while clicked. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .card-art {
+      --p: 360px;
+      --rx: 0deg;
+      --ry: 0deg;
+      transform: perspective(var(--p)) rotateY(var(--ry)) rotateX(var(--rx));
+      transition:
+        transform 0.25s ease,
+        border-color 0.25s ease;
+    }
+
+    .card:active .card-art {
+      transform: scale(0.98);
+    }
+  }
+</style>

@@ -9,13 +9,9 @@ hero: https://r2-image.raunaqgupta.workers.dev/planetscale/hero.png?f=avif
 caseStudy: true
 caseStudies:
   - dbaas-planetscale
-  - login-concept-planetscale
-  - docs-planetscale
 ---
 import Gallery from '@components/gallery.astro';
 import Grid from '@components/grid.collection.astro';
-import PageLink from '@components/pageLink.astro';
-import FlexColumn from '@components/flexColumn.astro';
 import { getCollection, reference } from 'astro:content';
 
 export const allCaseStudies = await getCollection('articles', ({ data }) => {
@@ -40,7 +36,3 @@ PlanetScale raised a Series B round of $22 million led by Andreessen Horowitz in
 ## Case studies
 
 <Grid type="collection" collection={caseStudiesFor(frontmatter.caseStudies)} />
-
-<FlexColumn>
-  <PageLink direction="prev" label="Collection: Designing Observability SaaS across 4 products in 4 years" url="/collection/o11y" />
-</FlexColumn>

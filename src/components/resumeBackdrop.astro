@@ -1,0 +1,155 @@
+---
+// The resume section's background (#360), brought over from the old home
+// page's resume (resumeFill.astro): rows of outlined "résumé" strings in a
+// range of sizes, small in the middle and large at the top and bottom, that
+// drift right to left as the page scrolls, the larger rows faster. The rows
+// fill the viewport and stay pinned to it while the section is on screen,
+// clipped to the section, so they never show behind the rows above or below.
+//
+// Place it as the first child of a positioned element; it fills that element
+// and sits behind its content. With reduced motion, or without JavaScript,
+// the rows sit still.
+
+// Font sizes of the rows, top to bottom, from the old design (in px at its
+// 704px tall fill). Script scales them so the rows fill the viewport.
+const SIZES = [131, 96, 64, 42, 64, 96, 131];
+// Each row repeats the word often enough to cover the widest viewport plus
+// one more word, so wrapping never shows a gap.
+const REPEAT = 16;
+---
+
+<div class="resume-backdrop" aria-hidden="true">
+  <div class="resume-backdrop-rows">
+    {
+      SIZES.map((size) => (
+        <div class="resume-backdrop-row" style={`--size: ${size};`}>
+          <span class="resume-backdrop-strip">
+            {Array.from({ length: REPEAT }, () => (
+              <span class="resume-backdrop-word">résumé</span>
+            ))}
+          </span>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  // Sum of the rows' line heights in the design, in em of each row's size.
+  const LINE = 1.2;
+
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+
+  function init(backdrop: HTMLElement) {
+    const rowsBox = backdrop.querySelector<HTMLElement>(".resume-backdrop-rows")!;
+    const rows = [...backdrop.querySelectorAll<HTMLElement>(".resume-backdrop-row")];
+    const sizes = rows.map((row) => Number(row.style.getPropertyValue("--size")));
+    const total = sizes.reduce((sum, size) => sum + size * LINE, 0);
+    // Width of one word and its gap in each row, so the drift can wrap.
+    let periods: number[] = [];
+    let frame = 0;
+
+    // Scale the rows so together they fill the viewport's height.
+    function size() {
+      const scale = rowsBox.clientHeight / total;
+      rows.forEach((row, i) => {
+        row.style.fontSize = `${sizes[i] * scale}px`;
+      });
+      periods = rows.map((row) => {
+        const words = row.querySelectorAll<HTMLElement>(".resume-backdrop-word");
+        return words.length > 1 ? words[1].offsetLeft - words[0].offsetLeft : 0;
+      });
+    }
+
+    function update() {
+      frame = 0;
+      const vh = window.innerHeight;
+      // How far the page has scrolled since the section's top entered the
+      // viewport from below.
+      const scrolled = vh - backdrop.getBoundingClientRect().top;
+      const width = rowsBox.clientWidth;
+      rows.forEach((row, i) => {
+        const period = periods[i];
+        if (!motion.matches || !period) {
+          row.style.setProperty("--shift", "0px");
+          return;
+        }
+        // The smallest row crosses the viewport in about a viewport's height
+        // of scrolling, the largest in about half that, as before.
+        const speed = (width / vh) * (0.8 + (sizes[i] / 131) * 1.2);
+        // Each row starts a word to the left, so it's full from the start,
+        // and wraps by one word as it drifts.
+        const moved = Math.max(0, scrolled) * speed;
+        row.style.setProperty("--shift", `${-period - (moved % period)}px`);
+      });
+    }
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    window.addEventListener("scroll", schedule, { passive: true });
+    motion.addEventListener("change", schedule);
+    new ResizeObserver(() => {
+      size();
+      schedule();
+    }).observe(rowsBox);
+    document.fonts?.ready.then(() => {
+      size();
+      schedule();
+    });
+    size();
+    update();
+  }
+
+  document.querySelectorAll<HTMLElement>(".resume-backdrop").forEach(init);
+</script>
+
+<style>
+  /* Fills its positioned parent, behind the content, clipped to it. Clip,
+     unlike hidden, isn't a scroll container, so the rows can stick. */
+  .resume-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: clip;
+    pointer-events: none;
+  }
+
+  /* As tall as the viewport, pinned to its top while the section scrolls by. */
+  .resume-backdrop-rows {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+
+  .resume-backdrop-row {
+    flex: none;
+    /* Script sets the size; this fallback keeps the design's proportions. */
+    font-size: calc(var(--size) * 0.1vh);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .resume-backdrop-strip {
+    display: inline-block;
+    transform: translateX(var(--shift, 0px));
+    will-change: transform;
+  }
+
+  .resume-backdrop-word {
+    display: inline-block;
+    margin-right: 0.3em;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-style: italic;
+    font-weight: 900;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--exo-color-info-bg);
+    paint-order: stroke;
+  }
+</style>

@@ -4,6 +4,52 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Portfolio: No Links to Other Projects on a Project's Page
+
+**Severity:** Low  
+**Timestamp:** 2026-12-16T03:50:00Z  
+**Heading:** Change
+
+A project's page no longer links to other projects. The "Case study: …" and "Collection: …" links at the end of the case studies and the PlanetScale collection are gone, and the article modal no longer shows Previous project / Next project links (or fetches the neighbouring projects ahead) under a portfolio or side project. The collection pages' grids of their own case studies stay (#368).
+
+---
+
+## Portfolio: Project Pages Use Passwords Instead of Cloudflare Access
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-16T02:00:00Z  
+**Heading:** Feature
+
+**Description:**  
+The project pages under `/portfolio/` now ask for a password instead of a Cloudflare Access email PIN. The site's Worker checks every `/portfolio/*` request (pages, `_status.json` and images) for a session cookie, and without one sends the visitor to the home page as `/?unlock=<page>`, which opens a password dialog (exo-ds Modal) and goes on to that page once the password is accepted. A locked portfolio card on the home page opens the same dialog, and a correct password opens the project in place. The password is looked up in the `PASSWORDS` KV namespace by its SHA-256. Each password has a label naming who it was shared with, and optionally an expiry. A correct one sets an HMAC-signed, `HttpOnly` cookie for 30 days, or until the password expires if that's sooner. Revoking a password ends its sessions within a minute and leaves the others working. Attempts are limited to 10 a minute per IP, and each unlock is logged with its label. `npm run passwords -- add|list|revoke` manages passwords, and `/lock` ends a session. The lock badges now check `/portfolio/_status.json` only, and comments that described Access now describe the password gate (#365).
+
+## Layout: Every Page Uses the Article Page Design
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-11T16:30:00Z  
+**Heading:** Design
+
+**Description:**  
+`/audio-samples`, `/collection/<slug>` and `/internal` were the last pages still on the old layout, with the logo-and-nav header and the footer with Substack and GitHub links. They now use the Figma article page chrome (node 84:324) like blog, portfolio and project pages: the ring artwork linking home at the top and the copyright-only footer. Since nothing uses the old layout anymore, its code is removed: `WideLayout`'s `articleChrome` prop (the article chrome is now its only layout), the `header.astro` component, the footer's `minimal` prop and its link row, and the unused Substack and GitHub icons (#352).
+
+## Images: Viewer's Image Border No Longer Clipped
+
+**Severity:** Low  
+**Timestamp:** 2026-12-10T19:00:00Z  
+**Heading:** Bug Fix
+
+**Description:**  
+In the image viewer (`modal.astro`), the image's rounded border was cut off at the top and bottom on wide screens. The image is limited to 100% of the viewer's content area, but those limits applied to the image alone, so its 1px border sat just outside the area and was hidden by its `overflow: hidden`. The image now counts its border toward the limits (`box-sizing: border-box`), so all four sides show and it still fits without scrolling. The viewer does the same with its own padding and border, which at phone widths had pushed its right edge off the screen (#347).
+
+## Images: Gallery Images Open Expanded in the Article Modal
+
+**Severity:** Medium  
+**Timestamp:** 2026-12-10T18:00:00Z  
+**Heading:** Interaction
+
+**Description:**  
+Clicking an image in a gallery now opens it in the image viewer wherever the gallery is shown. On the home page, projects open in the article modal, which loads each project's page and leaves out its image viewer and scripts, and the home page had no viewer of its own, so gallery images there showed a pointer but did nothing. The viewer (`modal.astro`) is now also on the home page, for images in the article modal's content (its new `scope` prop; pages keep `main`), and it handles clicks on the document instead of binding each image on load, so images put in later work too, with previous/next through the images of the project or post shown. It's found by its own class rather than as the page's first `dialog`, Escape closes only the viewer when it's open over the article modal, and it closes with the dialog its image came from. Gallery images can be focused with Tab and opened with Enter or Space, with a focus ring (#345).
+
 ## Projects: Flux Moves From the Portfolio
 
 **Severity:** Low  

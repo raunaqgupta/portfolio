@@ -10,6 +10,7 @@ const {
   isDownload,
   preIcon: PreIcon,
   postIcon: PostIcon,
+  "aria-label": ariaLabel,
 } = Astro.props;
 
 import ExternalLinkIcon from "../assets/icons/external-link.svg";
@@ -20,6 +21,7 @@ import ExternalLinkIcon from "../assets/icons/external-link.svg";
     <a
       class:list={["button", { responsive: isResponsive }]}
       href={url}
+      aria-label={ariaLabel}
       {...(isExternalLink
         ? { target: "_blank", rel: "noopener noreferrer" }
         : {})}
@@ -35,7 +37,12 @@ import ExternalLinkIcon from "../assets/icons/external-link.svg";
       )}
     </a>
   ) : (
-    <button class={className} type="button" data-action={url}>
+    <button
+      class={className}
+      type="button"
+      data-action={url}
+      aria-label={ariaLabel}
+    >
       {PreIcon && <PreIcon />}
       {iconOnly ? "" : label}
       {PostIcon && <PostIcon />}

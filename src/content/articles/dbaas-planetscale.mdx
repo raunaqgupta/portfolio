@@ -1,5 +1,5 @@
 ---
-title: What does a database-as-a-service look like?
+title: PlanetScale
 description: Spinning up databases in seconds with PlanetScale
 organization: PlanetScale
 product: PlanetScale
@@ -31,7 +31,6 @@ byod:
   - https://r2-image.raunaqgupta.workers.dev/dbaas-planetscale/byod-2.png?f=avif
 ---
 import Gallery from '@components/gallery.astro';
-import PageLink from '@components/pageLink.astro';
 import FlexColumn from '@components/flexColumn.astro';
 
 ## v0: Building a demo
@@ -79,17 +78,6 @@ My job then was to help design the user flows and UI components to make this pro
 
 Any SaaS product needs to have a solid foundation of user experience patterns that make it easy for users to onboard, understand the product's value, and manage their accounts. In the case of PlanetScale, this meant focusing on the login and signup flows, billing, and user roles and permissions.
 
-### Login and signup flows
-
-Read about how I revamped the login workflow to showcase the free tier in the case study below.
-
-<PageLink direction="next" label="Case study: Revamping the login workflow to showcase the free tier" url="/portfolio/login-concept-planetscale" />
-
 ### Billing
 
 <Gallery collection={frontmatter.billing}/>
-
-<FlexColumn>
-  <PageLink direction="prev" label="Case study: Secure Application on Cisco Observability Platform" url="/portfolio/appsec" />
-  <PageLink direction="next" label="Case study: Revamping the login workflow to showcase the free tier" url="/portfolio/login-concept-planetscale" />
-</FlexColumn>

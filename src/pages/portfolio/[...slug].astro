@@ -43,8 +43,8 @@ const { Content } = await render(entry);
 const description =
   entry.data.description || getDescription(undefined, entry.body);
 const canonicalUrl = `${SITE_URL}/portfolio/${entry.id}`;
-// Behind Cloudflare Access (#322): images load through the www origin so
-// Access covers them too (the MDX image and gallery components do the same).
+// Behind the password gate (#322): images load through the www origin so
+// the password gate covers them too (the MDX image and gallery components do the same).
 const hero = gatedImageUrl(entry.data.hero, Astro.url.pathname);
 
 // Visits that started from the home page's portfolio section go back there,
@@ -66,7 +66,6 @@ const returnVars = {
   canonicalUrl={canonicalUrl}
   frontmatter={entry.data}
   robots="noindex, nofollow"
-  articleChrome
 >
   {/* Runs before the page is drawn, so it doesn't flash before leaving. */}
   <script is:inline define:vars={returnVars}>
@@ -74,7 +73,7 @@ const returnVars = {
       let back =
         new URLSearchParams(location.search).get(fromParam) === fromValue;
       // A card clicked while signed out also remembers the project here, in
-      // case Access brings the visitor back without the query. It's used
+      // case the visitor comes back without the query. It's used
       // once, and only for a week.
       try {
         const saved = JSON.parse(localStorage.getItem(returnKey) ?? "null");

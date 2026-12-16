@@ -15,8 +15,6 @@ screens:
   - https://r2-image.raunaqgupta.workers.dev/docs-planetscale/inline-image-zoom.png?f=avif
 ---
 import Gallery from '@components/gallery.astro';
-import PageLink from '@components/pageLink.astro';
-import FlexColumn from '@components/flexColumn.astro';
 
 PlanetScale documentation was refreshed to maintain strong brand consistency across all end-user touchpoints. I launched two novel design patterns:
 
@@ -28,8 +26,3 @@ All illustrations by [Shaun Middlebusher](https://www.linkedin.com/in/shaun-midd
 ## Screens
 
 <Gallery collection={frontmatter.screens}/>
-
-<FlexColumn>
-  <PageLink direction="prev" label="Case study: Revamping the login workflow to showcase the free tier" url="/portfolio/login-concept-planetscale" />
-  <PageLink direction="next" label="Collection: Designing observability SaaS across 4 products in 4 years" url="/collection/o11y" />
-</FlexColumn>

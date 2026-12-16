@@ -1,20 +1,23 @@
-// Serves images for project pages behind Cloudflare Access (#322).
+// Serves images for project pages behind a password (#322, #365).
 //
 // Project pages load their images from /portfolio/img/<path> on the site's
-// own origin instead of the public image Worker, so the Access application
-// that covers /portfolio/* covers the images too. This proxies such a request
+// own origin instead of the public image Worker, so the password gate that
+// covers /portfolio/* covers the images too (workers/site.js). This proxies such a request
 // to the image Worker (r2-image, which reads the "photos" R2 bucket and
 // applies the ?w=, ?h=, ?q= and ?f= transforms), keeping the query string.
 //
-// Used by the Pages Function in functions/portfolio/img/[[path]].js (the
-// site is deployed with Cloudflare Pages) and by workers/site.js, should the
-// site move to Workers with static assets (wrangler.jsonc).
+// Used by the site's Worker, workers/site.js (wrangler.jsonc), which reaches
+// the image Worker through its IMAGES service binding: a Worker can't fetch
+// another Worker's workers.dev URL on the same account (error 1042).
 
 export const IMAGE_PATH_PREFIX = "/portfolio/img/";
 export const IMAGE_ORIGIN = "https://r2-image.raunaqgupta.workers.dev";
 
-/** @param {Request} request */
-export async function serveImage(request) {
+/**
+ * @param {Request} request
+ * @param {{ fetch: typeof fetch }} images The image Worker (service binding).
+ */
+export async function serveImage(request, images) {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("Method not allowed", {
       status: 405,
@@ -32,7 +35,7 @@ export async function serveImage(request) {
     return new Response("Not found", { status: 404 });
   }
 
-  const upstream = await fetch(`${IMAGE_ORIGIN}/${path}${url.search}`, {
+  const upstream = await images.fetch(`${IMAGE_ORIGIN}/${path}${url.search}`, {
     method: request.method,
     // The image Worker picks a format from Accept when ?f=auto.
     headers: { Accept: request.headers.get("Accept") ?? "image/*" },
@@ -43,8 +46,8 @@ export async function serveImage(request) {
     const value = upstream.headers.get(name);
     if (value) headers.set(name, value);
   }
-  // Only for the signed-in visitor's browser, never a shared cache: Access
-  // decides on every request that reaches the site.
+  // Only for the unlocked visitor's browser, never a shared cache: the
+  // password gate decides on every request that reaches the site.
   headers.set("Cache-Control", upstream.ok ? "private, max-age=86400" : "no-store");
   headers.set("X-Content-Type-Options", "nosniff");
 

@@ -4,7 +4,7 @@ import ArrowRightIcon from "@icons/arrow-right.svg";
 import PortfolioLock from "./portfolioLock.astro";
 import { isGatedHref } from "../utils";
 
-// Project pages behind Cloudflare Access show a lock and aren't prefetched.
+// Project pages behind a password show a lock and aren't prefetched.
 const gated = isGatedHref(url);
 ---
 

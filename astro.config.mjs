@@ -22,7 +22,7 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      // Project pages sit behind Cloudflare Access (#322); keep them out.
+      // Project pages sit behind a password (#322); keep them out.
       filter: (page) => !new URL(page).pathname.startsWith("/portfolio/"),
     }),
     sentry({
@@ -55,13 +55,14 @@ export default defineConfig({
       cssVariable: "--font-cal-sans",
     },
     {
-      // Card titles and wordmarks on the home page; italic for the resume
-      // section's repeating rows, regular for its sheet's header, and thin
-      // for the blog section's dates.
+      // The home page's type. Inter is a variable font: declare its whole
+      // 100–900 range, so every weight in between (light dates, semi-bold
+      // roles, bold titles) renders as itself rather than snapping to the
+      // nearest declared weight (#360).
       provider: fontProviders.google(),
       name: "Inter",
       cssVariable: "--font-inter",
-      weights: [100, 400, 900],
+      weights: ["100 900"],
       styles: ["normal", "italic"],
     },
   ],

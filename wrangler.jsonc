@@ -1,9 +1,12 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // www.raunaqgupta.com: a Worker with static assets (#364). `npm run build`
+  // writes the Astro site to ./dist, which is served as static assets. The
+  // Worker (workers/site.js) answers /portfolio/*, the project pages behind a
+  // password (#365), and /unlock and /lock; every other request is an asset.
   "name": "portfolio",
-  "compatibility_date": "2025-05-10",
-  // Only answers /portfolio/img/* (images on project pages behind Cloudflare
-  // Access, #322); every other request is a static asset from ./dist.
   "main": "./workers/site.js",
+  "compatibility_date": "2026-12-01",
   "routes": [
     {
       "pattern": "www.raunaqgupta.com",
@@ -13,6 +16,27 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/portfolio/img/*"]
+    "run_worker_first": ["/portfolio/*", "/unlock", "/lock"],
+    // Astro writes dist/404.html; serve it, with a 404, for unknown paths.
+    "not_found_handling": "404-page"
+  },
+  // The image Worker (r2-image) behind /portfolio/img/* (workers/portfolioImages.js).
+  // `remote` makes `wrangler dev` use the deployed one.
+  "services": [{ "binding": "IMAGES", "service": "r2-image", "remote": true }],
+  // Passwords for /portfolio/* (workers/portfolioGate.js, scripts/passwords.mjs).
+  // The session cookie is signed with the AUTH_SECRET secret.
+  "kv_namespaces": [{ "binding": "PASSWORDS", "id": "e5f1307e02fa4f0cbd30596e29e5174c" }],
+  // Password attempts per IP at /unlock.
+  "ratelimits": [
+    {
+      "name": "UNLOCK_LIMITER",
+      "namespace_id": "3650",
+      "simple": { "limit": 10, "period": 60 }
+    }
+  ],
+  // Branch builds get a preview at <branch>-portfolio.raunaqgupta.workers.dev.
+  "preview_urls": true,
+  "observability": {
+    "enabled": true
   }
 }

@@ -1,0 +1,232 @@
+---
+// A project's or blog post's own page, after the Figma frame "/article"
+// (website node 114:1155, #371): the home page's grid of an 800px column
+// between two gutters, every row ruled off across the full width. A header
+// row with the ring artwork linking home, the article row with the title and
+// the content, and the footer row with the copyright and profile links. The
+// home page's article modal (articleModal.astro) shows the same article row
+// and loads a project's <main> from here, so the title is in it as
+// .article-title, which the modal leaves out (it has a title of its own).
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  type?: "website" | "article";
+  publishedTime?: string;
+  robots?: string;
+  canonicalUrl?: string;
+  frontmatter?: {
+    title?: string;
+    description?: string;
+    hero?: string;
+    thumbnail?: string;
+    date?: Date;
+  };
+}
+
+const { robots, description, image, type, publishedTime, canonicalUrl, frontmatter } = Astro.props;
+const title = Astro.props.title || frontmatter?.title || "Untitled";
+
+import BaseLayout from "./baseLayout.astro";
+import Modal from "@components/modal.astro";
+import Icon from "exo-ds/icon";
+import { FigmaLogoIcon, GitHubLogoIcon, LinkedInLogoIcon } from "exo-ds/icon/icons";
+import "exo-ds/tokens.css";
+import "../styles/articleContent.css";
+import artwork from "@assets/artwork/raunaq-gupta.png";
+
+const socials = [
+  { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", icon: LinkedInLogoIcon },
+  { label: "GitHub", href: "https://www.github.com/raunaqgupta", icon: GitHubLogoIcon },
+  { label: "Figma", href: "https://www.figma.com/@raunaqgupta", icon: FigmaLogoIcon },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  image={image}
+  type={type}
+  publishedTime={publishedTime}
+  robots={robots}
+  canonicalUrl={canonicalUrl}
+  frontmatter={frontmatter}
+>
+  <body>
+    <header class="row">
+      <div class="col bar">
+        <a class="home no-decoration no-hover" href="/">
+          <img src={artwork.src} width="82" height="82" alt="Raunaq Gupta, home" />
+        </a>
+      </div>
+    </header>
+    <div class="row row-article">
+      <main class="col article-col">
+        {/* Images on the page open in the image viewer. */}
+        <Modal />
+        <h1 class="article-title">{title}</h1>
+        <div class="article-content">
+          <slot />
+        </div>
+      </main>
+    </div>
+    <footer class="row row-end">
+      <div class="col footer">
+        <p>© Raunaq Gupta</p>
+        <ul class="socials">
+          {
+            socials.map(({ label, href, icon }) => (
+              <li>
+                <a class="no-decoration" href={href} aria-label={label} title={label}>
+                  <Icon icon={icon} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </footer>
+  </body>
+</BaseLayout>
+
+<style>
+  /* The home page's colours (index.astro), with the same dark-mode
+     counterparts. */
+  body {
+    --home-bg: #fff;
+    --home-line: #ddd;
+    --page-ink: #000;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-rows: auto auto 1fr;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    background-color: var(--home-bg);
+    color: var(--page-ink);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    text-underline-position: from-font;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body {
+      --home-bg: var(--color-bg);
+      --home-line: var(--color-border-1);
+      --page-ink: var(--color-heading);
+    }
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 800px) 1fr;
+  }
+
+  .col {
+    grid-column: 2;
+    box-sizing: border-box;
+    min-width: 0;
+    border-inline: 1px solid var(--home-line);
+  }
+
+  header,
+  .row-article {
+    border-bottom: 1px solid var(--home-line);
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .home {
+    display: block;
+    border-radius: 50%;
+    background-image: none;
+  }
+
+  .home img {
+    display: block;
+    width: 82px;
+    height: 82px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .home img {
+      filter: invert(1);
+    }
+  }
+
+  .article-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .article-title {
+    margin: 0;
+    color: var(--page-ink);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  /* The copyright at the left, the profile links at the right, as on the
+     home page, at the top of a row that runs to the bottom of the viewport. */
+  .footer {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 24px;
+  }
+
+  .footer p {
+    margin: 0;
+    color: var(--color-body-secondary);
+    font-size: 14px;
+    font-weight: 300;
+    line-height: normal;
+  }
+
+  .socials {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .socials a {
+    display: flex;
+    color: var(--color-body-secondary);
+    background-image: none;
+  }
+
+  .socials a:hover {
+    color: var(--page-ink);
+  }
+
+  .socials a:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  .socials :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+
+  /* On narrow screens the gutters go and the column takes the width. */
+  @media only screen and (max-width: 848px) {
+    .row {
+      grid-template-columns: 0 minmax(0, 1fr) 0;
+    }
+
+    .col {
+      border-inline: none;
+    }
+  }
+</style>

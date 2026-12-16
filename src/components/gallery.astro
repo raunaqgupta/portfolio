@@ -25,17 +25,33 @@ const collection: string[] = (Astro.props.collection ?? []).map((src: string) =>
 </section>
 
 <style>
+  /* As in the Figma article frames (#371): three columns of images with no
+     gaps, divided by 1px lines. One or two images take only as many
+     columns. */
   .gallery {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--space-2);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
+    border-top: 1px solid var(--home-line, var(--color-border-1));
+    border-left: 1px solid var(--home-line, var(--color-border-1));
+  }
+
+  .gallery:has(> .gallery-item:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gallery:has(> .gallery-item:only-child) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gallery-item {
+    border-right: 1px solid var(--home-line, var(--color-border-1));
+    border-bottom: 1px solid var(--home-line, var(--color-border-1));
   }
 
   .gallery-item img {
+    display: block;
     aspect-ratio: 1.5;
-    border: 1px solid var(--color-border-1);
-    border-radius: 12px;
     width: 100%;
     height: auto;
     object-fit: cover;
@@ -43,11 +59,21 @@ const collection: string[] = (Astro.props.collection ?? []).map((src: string) =>
 
   .gallery-item img:focus-visible {
     outline: 2px solid var(--color-highlight);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   .gallery-item:hover {
     cursor: pointer;
     filter: brightness(0.95);
+  }
+
+  @media only screen and (max-width: 600px) {
+    .gallery {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .gallery:has(> .gallery-item:only-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

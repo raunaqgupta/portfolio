@@ -17,24 +17,19 @@
 // portfolio project, signed in or not; a card that links to a blog post opens the
 // post, as the blog section's links do.
 //
-// The close button is exo-ds's icon Button (square, icon only), used as-is
-// with no styles of its own. It sits at the end of the modal's content, after
-// the article or project, centred under a divider
-// as wide as the content's column, and scrolls with the page. The content
-// starts at the top of the modal.
-//
-// Opening puts focus on the dialog itself (autofocus, tabindex="-1"), not on
-// the close button or a link in the content: those sit further down, and
-// focusing them scrolled the modal down to them. The dialog is the modal's
-// scroll container, so focusing it never scrolls it, keyboard users still
-// start inside the modal (the arrow keys and Space scroll it, Tab reaches the
-// links and the button), and Escape still closes it.
+// The dialog fills the viewport and repeats the home page's grid (Figma
+// website node 114:1029, #371): a header row with exo-ds's ghost close
+// Button at the right of the 800px column, the article row with the title
+// and the content, and an empty footer row whose column runs on to the
+// bottom of the viewport. The title is the modal's, so the content's own
+// heading isn't shown. The dialog is the scroll container. Opening it puts
+// focus on the close button, at its top; Escape and the button close it.
 import { render } from "astro:content";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
 import { Cross2Icon } from "exo-ds/icon/icons";
 import "exo-ds/tokens.css";
-import Heading from "@components/Heading.astro";
+import "../styles/articleContent.css";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
@@ -54,7 +49,8 @@ const posts = await Promise.all(
 ---
 
 {
-  /* Mirrors /blog/[slug]'s NarrowLayout: the date, the title, the post. */
+  /* Mirrors /blog/[slug]'s NarrowLayout: the date and the post. The title is
+     the modal's. */
   posts.map(({ href, title, date, Content }) => (
     <template
       data-article={href}
@@ -65,7 +61,6 @@ const posts = await Promise.all(
         <PostDetails>
           <time datetime={date.toISOString()}>{formatDate(date)}</time>
         </PostDetails>
-        <Heading title={title} />
         <Prose>
           <Content components={{ img: Imgmdx, pre: Codemdx }} />
         </Prose>
@@ -74,11 +69,21 @@ const posts = await Promise.all(
   ))
 }
 
-<dialog class="article-modal" tabindex="-1" autofocus>
-  <div class="inner">
-    <div class="body"></div>
-    <div class="bar">
-      <Button icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
+<dialog class="article-modal" aria-labelledby="article-modal-title">
+  <div class="page">
+    <div class="row row-top">
+      <div class="col bar">
+        <Button variant="ghost" icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
+      </div>
+    </div>
+    <div class="row row-article">
+      <div class="col article-col">
+        <h2 class="title" id="article-modal-title"></h2>
+        <div class="body article-content"></div>
+      </div>
+    </div>
+    <div class="row row-end">
+      <div class="col"></div>
     </div>
   </div>
 </dialog>
@@ -94,7 +99,10 @@ const posts = await Promise.all(
     "dialog.article-modal",
   );
   const body = dialog?.querySelector<HTMLElement>(".body");
+  const heading = dialog?.querySelector<HTMLElement>(".title");
   const closeBtn = dialog?.querySelector<HTMLButtonElement>("button.close");
+  // The dialog scrolls.
+  const scroller = dialog;
 
   const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -168,29 +176,26 @@ const posts = await Promise.all(
     );
   }
 
-  // Scrolls the modal (the dialog is its scroll container) back to the top,
-  // now and again once the browser has laid out and painted what was just
-  // put in it, in case anything scrolled it in between.
+  // Scrolls the modal's body back to the top, now and again once the
+  // browser has laid out and painted what was just put in it, in case
+  // anything scrolled it in between.
   function toTop() {
-    if (!dialog) return;
+    if (!dialog || !scroller) return;
     const current = generation;
-    dialog.scrollTop = 0;
+    scroller.scrollTop = 0;
     requestAnimationFrame(() => {
-      if (current === generation && dialog.open) dialog.scrollTop = 0;
+      if (current === generation && dialog.open) scroller.scrollTop = 0;
     });
   }
 
-  // Shows the modal, if it isn't already, at the top, with focus on the
-  // dialog itself: on nothing in it that's further down, which would scroll
-  // the modal to it.
-  function show(label: string) {
+  // Shows the modal with this title, if it isn't already open, at the top.
+  function show(title: string) {
     if (!dialog) return;
-    dialog.setAttribute("aria-label", label);
+    if (heading) heading.textContent = title;
     if (!dialog.open) {
       pageScrollY = window.scrollY;
       dialog.showModal();
     }
-    dialog.focus({ preventScroll: true });
     toTop();
   }
 
@@ -240,7 +245,27 @@ const posts = await Promise.all(
 
   // The project page's own styles (Astro inlines them), less those this page
   // shares, so the project looks as it does on its own page without
-  // restyling anything here.
+  // restyling anything here. Rules for the page itself (html, body, :root,
+  // such as WideLayout's body padding and width) are left out too: they'd
+  // restyle the home page behind the modal (#371).
+  const PAGE_SELECTOR = /(^|[\s,>+~(])(html|body|:root)(?![\w-])/;
+
+  function contentRules(rules: CSSRuleList, known: Set<string>): string[] {
+    const kept: string[] = [];
+    for (const rule of rules) {
+      if (known.has(rule.cssText)) continue;
+      if (rule instanceof CSSStyleRule) {
+        if (!PAGE_SELECTOR.test(rule.selectorText)) kept.push(rule.cssText);
+      } else if (rule instanceof CSSMediaRule) {
+        const inner = contentRules(rule.cssRules, known);
+        if (inner.length) kept.push(`@media ${rule.conditionText} {\n${inner.join("\n")}\n}`);
+      } else {
+        kept.push(rule.cssText);
+      }
+    }
+    return kept;
+  }
+
   function projectCss(doc: Document) {
     const known = knownRules();
     const rules: string[] = [];
@@ -248,9 +273,7 @@ const posts = await Promise.all(
       try {
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(style.textContent ?? "");
-        for (const rule of sheet.cssRules) {
-          if (!known.has(rule.cssText)) rules.push(rule.cssText);
-        }
+        rules.push(...contentRules(sheet.cssRules, known));
       } catch {}
     }
     return rules.join("\n");
@@ -279,18 +302,23 @@ const posts = await Promise.all(
     const main = doc.querySelector("main");
     if (!main) throw new Error(`Project ${path} has no content`);
 
-    // The page's own image viewer and scripts don't come along: scripts
-    // wouldn't run, and the viewer needs them.
-    main
-      .querySelectorAll(":scope > dialog, script, noscript")
-      .forEach((node) => node.remove());
-    const content = document.createDocumentFragment();
-    content.append(...Array.from(main.childNodes, (n) => document.importNode(n, true)));
-
     const title =
-      main.querySelector("h1")?.textContent?.trim() ||
+      main.querySelector(".article-title, h1")?.textContent?.trim() ||
       projects.get(path)?.title ||
       "";
+
+    // The page's own image viewer and scripts don't come along: scripts
+    // wouldn't run, and the viewer needs them. Its heading doesn't either:
+    // the title is in the modal's header.
+    main
+      .querySelectorAll(":scope > dialog, :scope > .heading, :scope > .article-title, script, noscript")
+      .forEach((node) => node.remove());
+    // ArticleLayout puts the content in an .article-content of its own; the
+    // modal's body is one already.
+    const source = main.querySelector(":scope > .article-content") ?? main;
+    const content = document.createDocumentFragment();
+    content.append(...Array.from(source.childNodes, (n) => document.importNode(n, true)));
+
     return {
       title,
       documentTitle: doc.title || `${SITE_NAME} / ${title}`,
@@ -378,7 +406,7 @@ const posts = await Promise.all(
     article.append(result.content.cloneNode(true));
     body.replaceChildren(article);
     dialog.removeAttribute("aria-busy");
-    dialog.setAttribute("aria-label", result.title);
+    if (heading) heading.textContent = result.title;
     document.title = result.documentTitle;
     toTop();
   }
@@ -475,12 +503,22 @@ const posts = await Promise.all(
   dialog?.addEventListener("close", () => {
     generation++;
     body?.replaceChildren();
-    dialog.removeAttribute("aria-label");
+    if (heading) heading.textContent = "";
     dialog.removeAttribute("aria-busy");
     document.title = listTitle;
 
     const project = currentProject;
     currentProject = null;
+    restoreFocus(project);
+
+    // Closed from inside the modal while still on the article URL: step back
+    // to the page it opened from instead of leaving the article URL in place.
+    if (history.state?.articleModal && isArticle(normalize(location.pathname))) {
+      history.back();
+    }
+  });
+
+  function restoreFocus(project: string | null) {
     if (project) {
       // A project returns to its section, at the card of the project last
       // shown, which may not be the one that opened it.
@@ -501,13 +539,7 @@ const posts = await Promise.all(
         window.scrollTo({ top: pageScrollY, behavior: "instant" });
       }
     }
-
-    // Closed from inside the modal while still on the article URL: step back
-    // to the page it opened from instead of leaving the article URL in place.
-    if (history.state?.articleModal && isArticle(normalize(location.pathname))) {
-      history.back();
-    }
-  });
+  }
 
   // Sent back from a project page (/?project=<slug>, see #324): open that
   // project here, over the portfolio section. The page's own entry becomes
@@ -533,7 +565,11 @@ const posts = await Promise.all(
     overflow: hidden;
   }
 
+  /* Full viewport, over everything, scrolling as one page. Lines and ink
+     come from the home page's --home-* properties (set on body), so the
+     modal's grid matches the page's, in dark mode too. */
   dialog {
+    --modal-ink: #000;
     box-sizing: border-box;
     position: fixed;
     inset: 0;
@@ -548,62 +584,76 @@ const posts = await Promise.all(
     border: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background-color: var(--color-bg);
-    color: var(--color-body-primary);
+    background-color: var(--home-bg, var(--color-bg));
+    color: var(--modal-ink);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
 
-  /* The dialog takes focus when it opens (see the script), only so keyboard
-     users start inside it: it isn't a control, so it shows no ring. */
-  dialog:focus {
-    outline: none;
+  @media (prefers-color-scheme: dark) {
+    dialog {
+      --modal-ink: var(--color-heading);
+    }
   }
 
   dialog::backdrop {
-    background-color: var(--color-bg);
+    background-color: var(--home-bg, var(--color-bg));
   }
 
-  /* Mirrors WideLayout's body and main so a project reads as it does on its
-     own page. The content starts at the top of the modal, var(--space-4) from
-     its edge so the first line isn't flush against it, and the close button
-     ends var(--space-4) above its bottom edge. */
-  .inner {
+  /* Header, article and an empty end row that fills the rest of the
+     viewport, so the column's lines run to its bottom. */
+  .page {
     box-sizing: border-box;
-    max-width: 120ch;
-    margin: 0 auto;
-    padding: var(--space-4) 4em;
+    display: grid;
+    grid-template-rows: auto auto minmax(73px, 1fr);
+    min-height: 100%;
   }
 
-  /* Blog posts sit in NarrowLayout's narrower column: its main's 800px, less
-     its 4em of side padding (none under 700px). */
-  .post {
+  /* As the home page's rows: two gutters and the 800px column. */
+  .row {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 800px) 1fr;
+  }
+
+  .col {
+    grid-column: 2;
     box-sizing: border-box;
-    max-width: 800px;
-    margin: 0 auto;
-    padding-inline: 4em;
+    min-width: 0;
+    border-inline: 1px solid var(--home-line, var(--color-border-1));
   }
 
-  .status {
-    margin: var(--space-4) 0;
-    color: var(--color-body-secondary);
+  .row-top,
+  .row-article {
+    border-bottom: 1px solid var(--home-line, var(--color-border-1));
   }
 
-  /* The end of the page, after the content: a
-     divider in exo-ds's border colour (exo-ds has no divider component), as
-     wide as the content's column, with the close button centred
-     var(--space-2) below it. It scrolls with the content. The Button itself
-     isn't styled here. */
   .bar {
-    box-sizing: border-box;
     display: flex;
-    justify-content: center;
-    margin: var(--space-4) auto 0;
-    padding-top: var(--space-2);
-    border-top: var(--exo-border-width-1, 1px) solid var(--exo-color-border);
+    align-items: center;
+    justify-content: flex-end;
+    padding: 24px;
   }
 
-  /* A blog post's column: .post's 800px less its 4em of side padding. */
-  .inner:has(> .body > .post) .bar {
-    width: calc(min(100%, 800px) - 8em);
+  .article-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  /* Figma's 20px regular title. The content is styled by
+     articleContent.css, shared with the article pages. */
+  .title {
+    margin: 0;
+    color: var(--modal-ink);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  .body :global(.status) {
+    margin: 0;
+    color: var(--color-body-secondary);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -615,21 +665,19 @@ const posts = await Promise.all(
   @keyframes article-modal-in {
     from {
       opacity: 0;
-      transform: translateY(16px);
     }
   }
 
-  @media only screen and (max-width: 700px) {
-    .inner {
-      padding-inline: 1.5em;
+  /* On narrow screens, as on the home page: the gutters go and the column
+     takes the width. */
+  @media only screen and (max-width: 848px) {
+    .row {
+      grid-template-columns: 0 minmax(0, 1fr) 0;
     }
 
-    .post {
-      padding-inline: 0;
-    }
-
-    .inner:has(> .body > .post) .bar {
-      width: min(100%, 800px);
+    .col {
+      border-inline: none;
     }
   }
+
 </style>

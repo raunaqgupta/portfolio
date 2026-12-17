@@ -152,7 +152,7 @@ const dotted = (date: Date) =>
                 posts.map(({ entry, href }) => (
                   <li class="post">
                     <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
-                    <a class="post-title" href={href}>{entry.data.title}</a>
+                    <p class="post-title"><a href={href}>{entry.data.title}</a></p>
                   </li>
                 ))
               }
@@ -464,10 +464,14 @@ const dotted = (date: Date) =>
     font-weight: 300;
   }
 
-  /* The title alone, not the whole row, so the link is only as wide as
-     its text. */
+  /* The link sits inline in its own paragraph, not as a flex item (which
+     would make it a block): its underline then follows each line of the
+     title, as links in running text do, rather than one rule under the
+     whole box. */
   .post-title {
-    align-self: flex-start;
+    max-width: none;
+    margin: 0;
+    font-size: inherit;
   }
 
   /* The name at the left, the profile links at the right. */

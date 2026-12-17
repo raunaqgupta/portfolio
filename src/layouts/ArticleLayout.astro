@@ -131,8 +131,9 @@ const socials = [
     border-inline: 1px solid var(--exo-color-border-strong);
   }
 
-  /* Ruled off below as on the home page (#373): dashed across the gutters,
-     solid where the column draws its own edge over the dashes. */
+  /* Ruled off below, dashed as on the home page (#373). Both rules border
+     the header or footer row, so they're dashed across the column too
+     (#383). */
   header,
   .row-article {
     padding-bottom: 1px;
@@ -140,10 +141,15 @@ const socials = [
       repeat-x;
   }
 
+  /* Every grid line in the header and footer rows is dashed (#383): their
+     sides, and the rules they share with the article, across the column
+     too. */
   header > .col,
-  .row-article > .col {
-    margin-bottom: -1px;
-    border-bottom: 1px solid var(--exo-color-border-strong);
+  .row-end > .col {
+    border-inline: none;
+    background:
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
   }
 
   .bar {
@@ -241,6 +247,11 @@ const socials = [
 
     .col {
       border-inline: none;
+    }
+
+    header > .col,
+    .row-end > .col {
+      background: none;
     }
   }
 </style>

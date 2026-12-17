@@ -238,7 +238,7 @@ const dotted = (date: Date) =>
 
   /* Each row: two gutters and the 800px column, ruled off below across the
      full width. As in the Jev Ball (#373), the rule is dashed across the
-     gutters and solid only where it closes the column: the row draws the
+     gutters and solid only where it closes a content column: the row draws the
      dashes in its last pixel and the column draws its solid edge over
      them. Dashes are a gradient, not a dashed border, which WebKit doesn't
      always paint. */
@@ -259,25 +259,32 @@ const dotted = (date: Date) =>
     border-top: none;
   }
 
-  /* The empty header row surrounds no content, so its sides are dashed;
-     its rule stays solid across the column, where it is the intro's top. */
-  .row-top .col {
-    height: 64px;
-    border-inline: none;
+  /* Every grid line in the header and footer rows is dashed (#383): their
+     sides, and the rules they share with the content rows, across the
+     column too. The rule above the footer is the blog row's, so that row's
+     column leaves its bottom edge to the row's dashes. */
+  .row-top .col,
+  .row-footer .col {
+    border: none;
+    margin-bottom: 0;
     background:
       linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
       linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
+  }
+
+  .row-top .col {
+    height: 64px;
+  }
+
+  .row:has(+ .row-footer) > .col {
+    margin-bottom: 0;
+    border-bottom: none;
   }
 
   /* The footer row is the page's last and isn't ruled off below (#378). */
   .row-footer {
     padding-bottom: 0;
     background: none;
-  }
-
-  .row-footer .col {
-    margin-bottom: 0;
-    border-bottom: none;
   }
 
   /* Content cells are white (the page background in dark mode), so the
@@ -531,7 +538,8 @@ const dotted = (date: Date) =>
       border-inline: none;
     }
 
-    .row-top .col {
+    .row-top .col,
+    .row-footer .col {
       background: none;
     }
   }

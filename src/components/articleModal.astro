@@ -624,8 +624,9 @@ const posts = await Promise.all(
     border-inline: 1px solid var(--exo-color-border-strong);
   }
 
-  /* Ruled off below as on the home page (#373): dashed across the gutters,
-     solid where the column draws its own edge over the dashes. */
+  /* Ruled off below, dashed as on the home page (#373). Both rules border
+     the header or footer row, so they're dashed across the column too
+     (#383). */
   .row-top,
   .row-article {
     padding-bottom: 1px;
@@ -633,13 +634,10 @@ const posts = await Promise.all(
       left bottom / 6px 1px repeat-x;
   }
 
+  /* Every grid line in the header and footer rows is dashed (#383): their
+     sides, and the rules they share with the article, across the column
+     too. */
   .row-top > .col,
-  .row-article > .col {
-    margin-bottom: -1px;
-    border-bottom: 1px solid var(--exo-color-border-strong);
-  }
-
-  /* The empty end row surrounds no content: its sides are dashed. */
   .row-end > .col {
     border-inline: none;
     background:
@@ -701,6 +699,7 @@ const posts = await Promise.all(
       border-inline: none;
     }
 
+    .row-top > .col,
     .row-end > .col {
       background: none;
     }

@@ -1,9 +1,9 @@
 ---
 // A home page section of cards in one row (Figma "section.projects" and
 // "section.portfolio", #360): the title at the top left, previous and next
-// buttons at the top right, and the cards below, 16px apart: three to a
-// row's width on wider screens (240px each in the 800px column), one on
-// mobile.
+// buttons at the top right, and the cards below, 16px apart: at most two
+// to a row's width on wider screens (368px each in the 800px column, #381),
+// one on mobile.
 // The header and the row are exo-ds Containers, as-is, as in the blog
 // (Figma cells 90:197 and 90:216): the header padded 24px, and the row
 // running the cell's full width with its 24px inset as padding inside the
@@ -264,9 +264,9 @@ const headingId = id ? `${id}-title` : undefined;
 
   .card-row-item {
     flex: none;
-    /* Three fit inside the 24px insets exactly, with the two 16px gaps
-       between them. */
-    width: calc((100cqi - 48px - 32px) / 3);
+    /* Two fit inside the 24px insets exactly, with the 16px gap between
+       them (#381). */
+    width: calc((100cqi - 48px - 16px) / 2);
     scroll-snap-align: start;
   }
 
@@ -277,7 +277,7 @@ const headingId = id ? `${id}-title` : undefined;
     }
   }
 
-  /* The card: a 6:5 box with the artwork (240 x 200 at full width), and
+  /* The card: a 6:5 box with the artwork (368 x ~307 at full width), and
      the label 8px below it, outside the box (Figma cell 90:216, #362). */
   .card {
     display: flex;

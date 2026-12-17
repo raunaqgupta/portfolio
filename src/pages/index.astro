@@ -259,25 +259,30 @@ const dotted = (date: Date) =>
     border-top: none;
   }
 
-  /* The empty header row surrounds no content, so its sides are dashed;
-     its rule stays solid across the column, where it is the intro's top. */
-  .row-top .col {
-    height: 64px;
+  /* The header and footer rows surround no section, so their sides are
+     dashed (#383). The rules they share with the first and last sections
+     stay solid across the column. */
+  .row-top .col,
+  .row-footer .col {
     border-inline: none;
     background:
       linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
       linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
   }
 
-  /* The footer row is the page's last and isn't ruled off below (#378). */
-  .row-footer {
-    padding-bottom: 0;
-    background: none;
+  .row-top .col {
+    height: 64px;
   }
 
   .row-footer .col {
     margin-bottom: 0;
     border-bottom: none;
+  }
+
+  /* The footer row is the page's last and isn't ruled off below (#378). */
+  .row-footer {
+    padding-bottom: 0;
+    background: none;
   }
 
   /* Content cells are white (the page background in dark mode), so the
@@ -531,7 +536,8 @@ const dotted = (date: Date) =>
       border-inline: none;
     }
 
-    .row-top .col {
+    .row-top .col,
+    .row-footer .col {
       background: none;
     }
   }

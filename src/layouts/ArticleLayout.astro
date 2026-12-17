@@ -146,6 +146,16 @@ const socials = [
     border-bottom: 1px solid var(--exo-color-border-strong);
   }
 
+  /* The header and footer rows surround no article, so their sides are
+     dashed (#383); the rules they share with the article stay solid. */
+  header > .col,
+  .row-end > .col {
+    border-inline: none;
+    background:
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
+      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
+  }
+
   .bar {
     display: flex;
     align-items: center;
@@ -241,6 +251,11 @@ const socials = [
 
     .col {
       border-inline: none;
+    }
+
+    header > .col,
+    .row-end > .col {
+      background: none;
     }
   }
 </style>

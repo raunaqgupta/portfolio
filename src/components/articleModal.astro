@@ -639,7 +639,9 @@ const posts = await Promise.all(
     border-bottom: 1px solid var(--exo-color-border-strong);
   }
 
-  /* The empty end row surrounds no content: its sides are dashed. */
+  /* The header and footer rows surround no article, so their sides are
+     dashed (#383); the rules they share with the article stay solid. */
+  .row-top > .col,
   .row-end > .col {
     border-inline: none;
     background:
@@ -701,6 +703,7 @@ const posts = await Promise.all(
       border-inline: none;
     }
 
+    .row-top > .col,
     .row-end > .col {
       background: none;
     }

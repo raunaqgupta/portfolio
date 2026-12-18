@@ -198,7 +198,7 @@ const dotted = (date: Date) =>
      counterparts from the site's palette. Shared with the card rows. */
   :global(body) {
     --home-bg: #fff;
-    --home-line: #ddd;
+    --home-line: var(--exo-color-border);
     --home-line-strong: #d8d8d8;
     --home-ink: #333;
     --home-muted: #666;
@@ -211,8 +211,7 @@ const dotted = (date: Date) =>
   @media (prefers-color-scheme: dark) {
     :global(body) {
       --home-bg: var(--color-bg);
-      --home-line: var(--color-border-1);
-      --home-line-strong: var(--color-border-1);
+      --home-line-strong: var(--exo-color-border);
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
@@ -223,7 +222,8 @@ const dotted = (date: Date) =>
      gutters and solid only where it closes the column: the row draws the
      dashes in its last pixel and the column draws its solid edge over
      them. Dashes are a gradient, not a dashed border, which WebKit doesn't
-     always paint. */
+     always paint. Only the column's outline is border-strong; the lines
+     inside it are the lighter border colour (#390). */
   .row {
     display: grid;
     grid-template-columns: 1fr minmax(0, 800px) 1fr;
@@ -239,6 +239,14 @@ const dotted = (date: Date) =>
     margin-bottom: -1px;
     border: 1px solid var(--exo-color-border-strong);
     border-top: none;
+    border-bottom-color: var(--exo-color-border);
+  }
+
+  /* The outline's top and bottom: the rules under the header row and under
+     the last section. */
+  .row-top .col,
+  .row:has(+ .row-footer) .col {
+    border-bottom-color: var(--exo-color-border-strong);
   }
 
   /* The header and footer rows surround no section, so their sides are
@@ -288,7 +296,7 @@ const dotted = (date: Date) =>
     justify-content: center;
     width: 210px;
     padding: 24px;
-    border-right: 1px solid var(--exo-color-border-strong);
+    border-right: 1px solid var(--exo-color-border);
   }
 
   .artwork :global(.logo-ring) {
@@ -538,7 +546,7 @@ const dotted = (date: Date) =>
       justify-content: flex-start;
       width: auto;
       border-right: none;
-      border-bottom: 1px solid var(--exo-color-border-strong);
+      border-bottom: 1px solid var(--exo-color-border);
     }
   }
 </style>

@@ -23,11 +23,11 @@ const content = Astro.slots.has("default") ? (await Astro.slots.render("default"
 </div>
 
 <style>
-  /* After the Figma timeline entry (node 94:147, #392): a grey bullet before
-     the dates (#666), over the role (#111) and organisation (#3f3f3f) side by
+  /* After the Figma timeline entry (node 94:147, #392): a point before the
+     dates (#666), on the line resumeBody.astro draws through the list, over the role (#111) and organisation (#3f3f3f) side by
      side, then what was done (#666), 16px below, its paragraphs 12px apart
      and at most 600px wide. Everything lines up with the dates, 18px in from
-     the bullet's left edge. */
+     the point's left edge. */
   .entry {
     display: flex;
     flex-direction: column;
@@ -47,10 +47,13 @@ const content = Astro.slots.has("default") ? (await Astro.slots.render("default"
     position: absolute;
     top: 50%;
     left: -18px;
-    width: 8px;
-    height: 8px;
+    /* An odd width, so the 1px line runs through its exact centre. */
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--exo-color-border);
     border-radius: 50%;
-    background-color: var(--color-border);
+    background-color: var(--home-bg);
     transform: translateY(-50%);
   }
 

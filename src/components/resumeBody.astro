@@ -30,14 +30,26 @@ const entries = await Promise.all(
 </ol>
 
 <style>
-  /* The entries 32px apart. The bullets are drawn by rangeItem.astro. */
+  /* The entries 32px apart, with a line down the whole list, through the
+     points that rangeItem.astro draws over it. */
   .timeline {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 32px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  .timeline::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 4px;
+    width: 1px;
+    background-color: var(--exo-color-border);
   }
 
   li {

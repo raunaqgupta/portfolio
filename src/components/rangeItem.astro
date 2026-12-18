@@ -1,12 +1,16 @@
 ---
 const { title, org, from, to } = Astro.props;
+// Dates are written as days, which parse to midnight UTC, so read the year
+// in UTC: elsewhere, January 1 falls in the year before.
+const year = (date: Date) => date.getUTCFullYear();
+const content = Astro.slots.has("default") ? (await Astro.slots.render("default")).trim() : "";
 ---
 
 <div class="entry">
   <div class="entry-header">
     <div class="time-range">
-      <time datetime={from}>{from.getFullYear()}</time> - {
-        to ? <time datetime={to}>{to.getFullYear()}</time> : <span>Current</span>
+      <time datetime={from.toISOString()}>{year(from)}</time> - {
+        to ? <time datetime={to.toISOString()}>{year(to)}</time> : <span>Current</span>
       }
     </div>
 
@@ -15,31 +19,39 @@ const { title, org, from, to } = Astro.props;
       <div>{org}</div>
     </div>
   </div>
-  {
-    Astro.slots.has("default") && (
-      <div class="content">
-        <slot />
-      </div>
-    )
-  }
+  {content && <div class="content" set:html={content} />}
 </div>
 
 <style>
-  /* After the Figma resume entry (#360; colours from node 94:153, #362):
-     the dates (#666) over the role and organisation (#333) side by side,
-     then what was done (#666), 16px below, its paragraphs 12px apart and,
-     like every paragraph on the site, at most 80ch wide. In dark mode, the
-     home page's ink and muted colours. */
+  /* After the Figma timeline entry (node 94:147, #392): a grey bullet before
+     the dates (#666), over the role (#111) and organisation (#3f3f3f) side by
+     side, then what was done (#666), 16px below, its paragraphs 12px apart
+     and at most 600px wide. Everything lines up with the dates, 18px in from
+     the bullet's left edge. */
   .entry {
     display: flex;
     flex-direction: column;
     gap: 16px;
+    padding-left: 18px;
     line-height: 1.25;
   }
 
   .time-range {
-    color: var(--home-muted, var(--color-body-secondary));
+    position: relative;
+    color: var(--color-body-secondary);
     font-size: 14px;
+  }
+
+  .time-range::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -18px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--color-border);
+    transform: translateY(-50%);
   }
 
   .time-range time {
@@ -50,13 +62,13 @@ const { title, org, from, to } = Astro.props;
     display: flex;
     flex-wrap: wrap;
     column-gap: 8px;
+    color: var(--color-body-primary);
     font-size: 16px;
-    color: var(--home-ink, var(--color-heading));
   }
 
   h3 {
     margin: 0;
-    color: inherit;
+    color: var(--color-heading);
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: inherit;
     font-weight: 600;
@@ -67,7 +79,7 @@ const { title, org, from, to } = Astro.props;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    color: var(--home-muted, var(--color-body-secondary));
+    color: var(--color-body-secondary);
   }
 
   /* Links in the same colour as the text round them, underlined. */
@@ -75,18 +87,10 @@ const { title, org, from, to } = Astro.props;
     color: inherit;
   }
 
-  .content :global(:is(p, ol, li)) {
+  .content :global(p) {
+    max-width: 600px;
     margin: 0;
     font-size: 14px;
     line-height: 1.25;
-  }
-
-  /* The items are paragraphs too. */
-  .content :global(:is(p, li)) {
-    max-width: 80ch;
-  }
-
-  .content :global(ol) {
-    gap: 12px;
   }
 </style>

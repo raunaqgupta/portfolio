@@ -1,6 +1,6 @@
 ---
-// The resume section's background (#360), brought over from the old home
-// page's resume (resumeFill.astro): rows of outlined "résumé" strings in a
+// The timeline section's background (#360), brought over from the old home
+// page's resume (resumeFill.astro): rows of outlined "work" strings in a
 // range of sizes, small in the middle and large at the top and bottom, that
 // drift right to left as the page scrolls, the larger rows faster. The rows
 // fill the viewport and stay pinned to it while the section is on screen,
@@ -15,17 +15,17 @@
 const SIZES = [131, 96, 64, 42, 64, 96, 131];
 // Each row repeats the word often enough to cover the widest viewport plus
 // one more word, so wrapping never shows a gap.
-const REPEAT = 16;
+const REPEAT = 28;
 ---
 
-<div class="resume-backdrop" aria-hidden="true">
-  <div class="resume-backdrop-rows">
+<div class="timeline-backdrop" aria-hidden="true">
+  <div class="timeline-backdrop-rows">
     {
       SIZES.map((size) => (
-        <div class="resume-backdrop-row" style={`--size: ${size};`}>
-          <span class="resume-backdrop-strip">
+        <div class="timeline-backdrop-row" style={`--size: ${size};`}>
+          <span class="timeline-backdrop-strip">
             {Array.from({ length: REPEAT }, () => (
-              <span class="resume-backdrop-word">résumé</span>
+              <span class="timeline-backdrop-word">work</span>
             ))}
           </span>
         </div>
@@ -41,8 +41,8 @@ const REPEAT = 16;
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
 
   function init(backdrop: HTMLElement) {
-    const rowsBox = backdrop.querySelector<HTMLElement>(".resume-backdrop-rows")!;
-    const rows = [...backdrop.querySelectorAll<HTMLElement>(".resume-backdrop-row")];
+    const rowsBox = backdrop.querySelector<HTMLElement>(".timeline-backdrop-rows")!;
+    const rows = [...backdrop.querySelectorAll<HTMLElement>(".timeline-backdrop-row")];
     const sizes = rows.map((row) => Number(row.style.getPropertyValue("--size")));
     const total = sizes.reduce((sum, size) => sum + size * LINE, 0);
     // Width of one word and its gap in each row, so the drift can wrap.
@@ -56,7 +56,7 @@ const REPEAT = 16;
         row.style.fontSize = `${sizes[i] * scale}px`;
       });
       periods = rows.map((row) => {
-        const words = row.querySelectorAll<HTMLElement>(".resume-backdrop-word");
+        const words = row.querySelectorAll<HTMLElement>(".timeline-backdrop-word");
         return words.length > 1 ? words[1].offsetLeft - words[0].offsetLeft : 0;
       });
     }
@@ -102,22 +102,23 @@ const REPEAT = 16;
     update();
   }
 
-  document.querySelectorAll<HTMLElement>(".resume-backdrop").forEach(init);
+  document.querySelectorAll<HTMLElement>(".timeline-backdrop").forEach(init);
 </script>
 
 <style>
   /* Fills its positioned parent, behind the content, clipped to it. Clip,
      unlike hidden, isn't a scroll container, so the rows can stick. */
-  .resume-backdrop {
+  .timeline-backdrop {
     position: absolute;
-    inset: 0;
+    /* Stops short of the row's dashed rule, which the letters would cover. */
+    inset: 0 0 1px;
     z-index: 0;
     overflow: clip;
     pointer-events: none;
   }
 
   /* As tall as the viewport, pinned to its top while the section scrolls by. */
-  .resume-backdrop-rows {
+  .timeline-backdrop-rows {
     position: sticky;
     top: 0;
     height: 100vh;
@@ -128,7 +129,7 @@ const REPEAT = 16;
     overflow: hidden;
   }
 
-  .resume-backdrop-row {
+  .timeline-backdrop-row {
     flex: none;
     /* Script sets the size; this fallback keeps the design's proportions. */
     font-size: calc(var(--size) * 0.1vh);
@@ -136,20 +137,24 @@ const REPEAT = 16;
     white-space: nowrap;
   }
 
-  .resume-backdrop-strip {
+  .timeline-backdrop-strip {
     display: inline-block;
     transform: translateX(var(--shift, 0px));
     will-change: transform;
   }
 
-  .resume-backdrop-word {
+  .timeline-backdrop-word {
     display: inline-block;
     margin-right: 0.3em;
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-style: italic;
     font-weight: 900;
-    color: transparent;
-    -webkit-text-stroke: 1px var(--exo-color-info-bg);
+    /* Inter's "k" is drawn from overlapping shapes. Filling the letters with
+       the page's colour over the stroke hides the lines inside them, and
+       the inner half of the stroke, so it's 3px to leave an outline as
+       visible as a plain 1px stroke. */
+    color: var(--home-bg);
+    -webkit-text-stroke: 3px var(--exo-color-info-bg);
     paint-order: stroke;
   }
 </style>

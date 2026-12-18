@@ -1,9 +1,9 @@
 ---
-// The resume itself, after the Figma "Timeline" cell (node 90:207, #392):
+// The timeline, after the Figma "Timeline" cell (node 90:207, #392):
 // jobs and education in one list, newest first, each entry its dates over
 // its role and organisation, then what was done, if anything is written.
-// Used by the resume section on the home page.
-import RangeItem from "./rangeItem.astro";
+// Used by the timeline section on the home page.
+import TimelineEntry from "./timelineEntry.astro";
 import { getCollection, render } from "astro:content";
 
 const entries = await Promise.all(
@@ -21,22 +21,22 @@ const entries = await Promise.all(
   {
     entries.map(({ role, organization, from, to, Content }) => (
       <li>
-        <RangeItem title={role} org={organization} from={from} to={to}>
+        <TimelineEntry title={role} org={organization} from={from} to={to}>
           {Content && <Content />}
-        </RangeItem>
+        </TimelineEntry>
       </li>
     ))
   }
 </ol>
 
 <style>
-  /* The entries 32px apart, with a line from the first point down, through the
-     points that rangeItem.astro draws over it. */
+  /* The entries 40px apart, with a line from the first point down, through the
+     points that timelineEntry.astro draws over it. */
   .timeline {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 40px;
     margin: 0;
     padding: 0;
     list-style: none;

@@ -30,7 +30,7 @@ const entries = await Promise.all(
 </ol>
 
 <style>
-  /* The entries 32px apart, with a line down the whole list, through the
+  /* The entries 32px apart, with a line from the first point down, through the
      points that rangeItem.astro draws over it. */
   .timeline {
     position: relative;
@@ -45,7 +45,8 @@ const entries = await Promise.all(
   .timeline::before {
     content: "";
     position: absolute;
-    top: 0;
+    /* Starts behind the first point, so nothing shows above it. */
+    top: 8px;
     bottom: 0;
     left: 4px;
     width: 1px;

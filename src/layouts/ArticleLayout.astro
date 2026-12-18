@@ -97,7 +97,7 @@ const socials = [
      counterparts. */
   body {
     --home-bg: #fff;
-    --home-line: #ddd;
+    --home-line: var(--exo-color-border);
     --page-ink: #000;
     box-sizing: border-box;
     display: grid;
@@ -114,7 +114,6 @@ const socials = [
   @media (prefers-color-scheme: dark) {
     body {
       --home-bg: var(--color-bg);
-      --home-line: var(--color-border-1);
       --page-ink: var(--color-heading);
     }
   }

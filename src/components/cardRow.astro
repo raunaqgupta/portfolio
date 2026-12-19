@@ -1,7 +1,7 @@
 ---
 // A home page section of cards (Figma "section.projects" and
 // "section.portfolio", #360): the title at the top left, and below it every
-// card in a grid, two to a row at every width (#394).
+// card in a grid, two to a row, or one on mobile (#394).
 // The header and the grid are exo-ds Containers, as-is, as in the blog
 // (Figma cells 90:197 and 90:216), each padded 24px.
 //
@@ -174,7 +174,7 @@ const headingId = id ? `${id}-title` : undefined;
     padding: 8px 24px 24px;
   }
 
-  /* Two cards to a row, 16px apart both ways. */
+  /* Two cards to a row, one on mobile, 16px apart both ways. */
   .card-row-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -182,6 +182,12 @@ const headingId = id ? `${id}-title` : undefined;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+
+  @media only screen and (max-width: 700px) {
+    .card-row-list {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   /* The card: a square-cornered 4:3 box (#386), its artwork and the title
@@ -253,14 +259,6 @@ const headingId = id ? `${id}-title` : undefined;
     margin: 0;
     font: inherit;
     color: inherit;
-  }
-
-  /* Cards are about 155px wide on phones. */
-  @media only screen and (max-width: 700px) {
-    .card-label {
-      padding: var(--exo-space-3);
-      font-size: 14px;
-    }
   }
 
   .card:hover .card-art {

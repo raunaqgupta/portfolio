@@ -14,13 +14,14 @@
 //
 // Each card is its artwork in a bordered box, with the project's title at the
 // bottom left over a white gradient that fades the artwork out behind it
-// (Figma node 164:316). The box tilts toward the cursor while the card is
+// (Figma node 167:336). The box tilts toward the cursor while the card is
 // hovered.
 //
-// Cards for project pages behind a password (/portfolio/<slug>) show
-// a lock before the label until the visitor has signed in, and aren't prefetched, so hovering
-// one doesn't start a sign-in (see portfolioLock.astro). Once signed in, a
-// card opens its project in place, in the article modal (articleModal.astro).
+// Cards for project pages behind a password (/portfolio/<slug>) show a lock at
+// their centre, over artwork whitened evenly instead of by the gradient (Figma
+// node 167:325), until the visitor has signed in. They aren't prefetched, so
+// hovering one doesn't start a sign-in (see portfolioLock.astro). Once signed
+// in, a card opens its project in place, in the article modal (articleModal.astro).
 // Side projects with a page here (/projects/<slug>) open in the same modal,
 // without a sign-in; a card for an external site opens it in a new tab.
 import { getEntry } from "astro:content";
@@ -111,7 +112,7 @@ const headingId = id ? `${id}-title` : undefined;
             >
               <span class="card-art">
                 {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
-                <span class="card-label">
+                <span class:list={["card-label", { gated: isGatedHref(item.href) }]}>
                   {isGatedHref(item.href) && <PortfolioLock inline />}
                   <h3 class="card-title">{item.title}</h3>
                 </span>
@@ -303,28 +304,32 @@ const headingId = id ? `${id}-title` : undefined;
   }
 
   /* White at 75% fading out over the whole artwork, with the title at its
-     foot. The artwork is the same in dark mode, so this is too. The lock
-     (when there is one) sits before the title, centred on its first line. */
+     foot. The artwork is the same in dark mode, so this is too. */
   .card-label {
     position: absolute;
     inset: var(--inset);
     display: flex;
-    flex-wrap: wrap;
-    align-content: flex-end;
-    align-items: flex-start;
-    gap: var(--exo-space-1);
-    padding: var(--exo-space-5);
+    align-items: flex-end;
+    padding: var(--exo-space-7);
     background: linear-gradient(to top, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0));
     color: #000;
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 20px;
-    font-weight: 600;
-    line-height: 1.2;
+    font-size: var(--exo-font-size-lg);
+    font-weight: var(--exo-font-weight-semibold);
+    line-height: normal;
   }
 
-  .card-label :global(.portfolio-lock) {
-    margin-top: calc((1lh - 15px) / 2);
-    font: inherit;
+  /* Locked: the white is even over the artwork, and the lock is at the
+     card's centre. Both go once the visitor has signed in. */
+  :global(html:not([data-portfolio-unlocked])) .card-label.gated {
+    background: rgb(255 255 255 / 0.75);
+  }
+
+  .card-label :global(.portfolio-lock.inline) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
   }
 
   .card-title {

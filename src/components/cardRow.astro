@@ -8,9 +8,10 @@
 // The cards come from "collection" articles (collections), or are given
 // directly (items), e.g. side projects linking out to other sites.
 //
-// Each card is its artwork in a bordered box, with the project's label below
-// it, outside the box (Figma cell 90:216, #362). The box tilts toward the
-// cursor while the card is hovered.
+// Each card is its artwork in a bordered box, with the project's title at the
+// bottom left over a white gradient that fades the artwork out behind it
+// (Figma node 164:316). The box tilts toward the cursor while the card is
+// hovered.
 //
 // Cards for project pages behind a password (/portfolio/<slug>) show
 // a lock before the label until the visitor has signed in, and aren't prefetched, so hovering
@@ -95,10 +96,10 @@ const headingId = id ? `${id}-title` : undefined;
             >
               <span class="card-art">
                 {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
-              </span>
-              <span class="card-label">
-                {isGatedHref(item.href) && <PortfolioLock inline />}
-                <h3 class="card-title">{item.title}</h3>
+                <span class="card-label">
+                  {isGatedHref(item.href) && <PortfolioLock inline />}
+                  <h3 class="card-title">{item.title}</h3>
+                </span>
               </span>
               {item.description && <span class="visually-hidden">{item.description}</span>}
               {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
@@ -140,8 +141,8 @@ const headingId = id ? `${id}-title` : undefined;
     card.addEventListener("mousemove", (event) => {
       if (!tiltable.matches) return;
       // The layout size, unaffected by the tilt itself; the position from
-      // the box's on-screen rectangle. Clamped, so the label below the box
-      // tilts it no further than its bottom edge does.
+      // the box's on-screen rectangle. Clamped, as the tilt moves that
+      // rectangle's edges under the cursor.
       const halfWidth = art.offsetWidth / 2;
       const halfHeight = art.offsetHeight / 2;
       const box = art.getBoundingClientRect();
@@ -173,28 +174,24 @@ const headingId = id ? `${id}-title` : undefined;
     padding: 8px 24px 24px;
   }
 
-  /* Two cards to a row, 16px apart, with 24px between rows so a label sits
-     closer to its own card than to the one below. */
+  /* Two cards to a row, 16px apart both ways. */
   .card-row-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 16px;
+    gap: 16px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* The card: a square-cornered 4:3 box with the artwork (#386), set in from
-     the border by exo-ds's smallest spacing token, and the label 8px below
-     it, outside the box (Figma cell 90:216, #362). */
+  /* The card: a square-cornered 4:3 box (#386), its artwork and the title
+     over it set in from the border by exo-ds's smallest spacing token. */
   .card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--home-muted);
+    display: block;
   }
 
   .card-art {
+    --inset: var(--exo-space-0-5);
     box-sizing: border-box;
     position: relative;
     display: block;
@@ -207,7 +204,6 @@ const headingId = id ? `${id}-title` : undefined;
   /* Positioned, so the image never sizes the box: with padding on the box
      instead, Safari made it taller than 4:3 and left a gap below the image. */
   .card-art img {
-    --inset: var(--exo-space-0-5);
     position: absolute;
     top: var(--inset);
     left: var(--inset);
@@ -217,28 +213,54 @@ const headingId = id ? `${id}-title` : undefined;
     object-fit: cover;
   }
 
-  /* The lock (when there is one) 4px before the title, centred on its
-     first line (14px Inter's normal line is ~17px), so a title that wraps
-     runs on below it. */
+  /* The gradient over the whole artwork, with the title at its foot. The
+     design fades white at 75% to a transparent grey; CSS would drop the
+     grey on the way, so the stops between spell it out. The artwork is the
+     same in dark mode, so this is too. The lock (when there is one) sits
+     before the title, centred on its first line. */
   .card-label {
+    position: absolute;
+    inset: var(--inset);
     display: flex;
+    flex-wrap: wrap;
+    align-content: flex-end;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--exo-space-1);
+    padding: var(--exo-space-5);
+    background: linear-gradient(
+      to top,
+      rgb(255 255 255 / 0.75),
+      rgb(230 230 230 / 0.5625) 25%,
+      rgb(204 204 204 / 0.375) 50%,
+      rgb(179 179 179 / 0.1875) 75%,
+      rgb(153 153 153 / 0)
+    );
+    color: #000;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.2;
   }
 
   .card-label :global(.portfolio-lock) {
-    margin-top: 1px;
+    margin-top: calc((1lh - 15px) / 2);
+    font: inherit;
   }
 
   .card-title {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    line-height: normal;
+    font: inherit;
     color: inherit;
+  }
+
+  /* Cards are about 155px wide on phones. */
+  @media only screen and (max-width: 700px) {
+    .card-label {
+      padding: var(--exo-space-3);
+      font-size: 14px;
+    }
   }
 
   .card:hover .card-art {

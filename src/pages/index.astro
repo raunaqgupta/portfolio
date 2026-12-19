@@ -3,11 +3,11 @@
 // column between two gutters, every section a row ruled off with a hairline
 // across the full width and the column outlined at its sides. Top to
 // bottom: an empty header row, the artwork beside the introduction,
-// projects, portfolio, the resume, the blog and the footer.
+// projects, portfolio, the timeline, the blog and the footer.
 import LogoRing from "@components/logoRing.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
-import ResumeBody from "@components/resumeBody.astro";
-import ResumeBackdrop from "@components/resumeBackdrop.astro";
+import Timeline from "@components/timeline.astro";
+import TimelineBackdrop from "@components/timelineBackdrop.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
 import {
@@ -110,18 +110,20 @@ const dotted = (date: Date) =>
         </div>
       </div>
 
-      <div class="row row-resume">
-        <ResumeBackdrop />
-        <section class="col cell section" id="resume" aria-labelledby="resume-title">
+      <div class="row row-timeline">
+        {/* Old links to the section, such as cached /resume redirects. */}
+        <span id="resume"></span>
+        <TimelineBackdrop />
+        <section class="col cell section" id="timeline" aria-labelledby="timeline-title">
           <div class="section-header">
-            <h2 class="section-title" id="resume-title">Resume</h2>
+            <h2 class="section-title" id="timeline-title">Timeline</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
               <Icon icon={DownloadIcon} />
-              Download
+              Download résumé
             </Button>
           </div>
-          <article class="resume-sheet">
-            <ResumeBody level={3} summary={false} />
+          <article class="timeline-sheet">
+            <Timeline />
           </article>
         </section>
       </div>
@@ -276,7 +278,7 @@ const dotted = (date: Date) =>
   }
 
   /* Content cells are white (the page background in dark mode), covering
-     the resume's drifting backdrop, which shows only in the gutters. */
+     the timeline's drifting backdrop, which shows only in the gutters. */
   .cell {
     background-color: var(--home-bg);
   }
@@ -369,22 +371,22 @@ const dotted = (date: Date) =>
     gap: 4px;
   }
 
-  /* The resume's row holds the drifting "résumé" backdrop across its full
+  /* The timeline's row holds the drifting "work" backdrop across its full
      width, behind the column. */
-  .row-resume {
+  .row-timeline {
     position: relative;
   }
 
   /* The column sits above the drifting rows, which show only in the
      gutters. */
-  .row-resume > .col {
+  .row-timeline > .col {
     position: relative;
     z-index: 1;
   }
 
-  /* The resume at its full length, with no outline; its type follows the
-     Figma resume cell (see resumeBody.astro and rangeItem.astro). */
-  .resume-sheet {
+  /* The timeline at its full length, with no outline; its type follows the
+     Figma timeline cell (see timeline.astro and timelineEntry.astro). */
+  .timeline-sheet {
     box-sizing: border-box;
     font-size: 16px;
   }

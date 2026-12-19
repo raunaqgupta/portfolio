@@ -1,0 +1,61 @@
+---
+// The timeline, after the Figma "Timeline" cell (node 90:207, #392):
+// jobs and education in one list, newest first, each entry its dates over
+// its role and organisation, then what was done, if anything is written.
+// Used by the timeline section on the home page.
+import TimelineEntry from "./timelineEntry.astro";
+import { getCollection, render } from "astro:content";
+
+const entries = await Promise.all(
+  [...(await getCollection("jobs")), ...(await getCollection("education"))]
+    .sort((a, b) => b.data.from.getTime() - a.data.from.getTime())
+    .map(async (entry) => ({
+      ...entry.data,
+      // Entries with no text get no empty content block.
+      Content: entry.body?.trim() ? (await render(entry)).Content : null,
+    })),
+);
+---
+
+<ol class="timeline">
+  {
+    entries.map(({ role, organization, from, to, Content }) => (
+      <li>
+        <TimelineEntry title={role} org={organization} from={from} to={to}>
+          {Content && <Content />}
+        </TimelineEntry>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  /* The entries 40px apart, with a line from the first point to the last,
+     through the points that timelineEntry.astro draws over it. */
+  .timeline {
+    --gap: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+    margin: 0;
+  }
+
+  /* Each entry but the last draws the line from behind its own point to
+     behind the next one, so nothing shows past either end. */
+  li:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    bottom: calc(-1 * var(--gap) - 8px);
+    left: 4px;
+    width: 1px;
+    background-color: var(--exo-color-border);
+  }
+</style>

@@ -202,13 +202,18 @@ const headingId = id ? `${id}-title` : undefined;
     overflow: clip;
     background-color: var(--home-bg);
     border: 1px solid var(--home-line);
-    padding: var(--exo-space-0-5);
   }
 
+  /* Positioned, so the image never sizes the box: with padding on the box
+     instead, Safari made it taller than 4:3 and left a gap below the image. */
   .card-art img {
-    display: block;
-    width: 100%;
-    height: 100%;
+    --inset: var(--exo-space-0-5);
+    position: absolute;
+    top: var(--inset);
+    left: var(--inset);
+    width: calc(100% - 2 * var(--inset));
+    height: calc(100% - 2 * var(--inset));
+    max-width: none;
     object-fit: cover;
   }
 

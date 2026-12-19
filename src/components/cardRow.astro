@@ -1,24 +1,21 @@
 ---
-// A home page section of cards in one row (Figma "section.projects" and
-// "section.portfolio", #360): the title at the top left, previous and next
-// buttons at the top right, and the cards below, 16px apart: at most two
-// to a row's width on wider screens (368px each in the 800px column, #381),
-// one on mobile.
-// The header and the row are exo-ds Containers, as-is, as in the blog
-// (Figma cells 90:197 and 90:216): the header padded 24px, and the row
-// running the cell's full width with its 24px inset as padding inside the
-// scroller, so a tilted card and its focus ring have room and aren't
-// clipped at the row's edges.
-// The row scrolls sideways, by swipe, trackpad or the buttons; each button
-// moves it one card and is disabled at its end. The buttons only show when
-// the cards don't all fit, so there's something to scroll to.
+// A home page section of cards (Figma "section.projects" and
+// "section.portfolio", #360): the title at the top left, and below it every
+// card in a grid, two to a row (#394). On mobile the cards are in one row
+// instead, one to its width, that scrolls sideways by swipe or the previous
+// and next buttons at the top right; each button moves it one card and is
+// disabled at its end. The buttons only show when there's something to
+// scroll to.
+// The header and the grid are exo-ds Containers, as-is, as in the blog
+// (Figma cells 90:197 and 90:216), each padded 24px.
 //
 // The cards come from "collection" articles (collections), or are given
 // directly (items), e.g. side projects linking out to other sites.
 //
-// Each card is its artwork in a bordered box, with the project's label below
-// it, outside the box (Figma cell 90:216, #362). The box tilts toward the
-// cursor while the card is hovered.
+// Each card is its artwork in a bordered box, with the project's title at the
+// bottom left over a white gradient that fades the artwork out behind it
+// (Figma node 164:316). The box tilts toward the cursor while the card is
+// hovered.
 //
 // Cards for project pages behind a password (/portfolio/<slug>) show
 // a lock before the label until the visitor has signed in, and aren't prefetched, so hovering
@@ -114,10 +111,10 @@ const headingId = id ? `${id}-title` : undefined;
             >
               <span class="card-art">
                 {item.image && <img src={item.image} alt="" loading="lazy" decoding="async" />}
-              </span>
-              <span class="card-label">
-                {isGatedHref(item.href) && <PortfolioLock inline />}
-                <h3 class="card-title">{item.title}</h3>
+                <span class="card-label">
+                  {isGatedHref(item.href) && <PortfolioLock inline />}
+                  <h3 class="card-title">{item.title}</h3>
+                </span>
               </span>
               {item.description && <span class="visually-hidden">{item.description}</span>}
               {item.external && <span class="visually-hidden">(opens in a new tab)</span>}
@@ -194,8 +191,8 @@ const headingId = id ? `${id}-title` : undefined;
     card.addEventListener("mousemove", (event) => {
       if (!tiltable.matches) return;
       // The layout size, unaffected by the tilt itself; the position from
-      // the box's on-screen rectangle. Clamped, so the label below the box
-      // tilts it no further than its bottom edge does.
+      // the box's on-screen rectangle. Clamped, as the tilt moves that
+      // rectangle's edges under the cursor.
       const halfWidth = art.offsetWidth / 2;
       const halfHeight = art.offsetHeight / 2;
       const box = art.getBoundingClientRect();
@@ -212,15 +209,14 @@ const headingId = id ? `${id}-title` : undefined;
 </script>
 
 <style>
-  /* A container, so the cards can size to the row's width. */
   .card-row {
     container-type: inline-size;
     display: flex;
     flex-direction: column;
   }
 
-  /* The title and the buttons, padded 24px, with 16px below; the row's
-     8px top padding makes up the design's 24px to the cards. */
+  /* The title and the buttons, padded 24px, with 16px below; the cards' 8px
+     top padding makes up the design's 24px to them. */
   .card-row :global(.card-row-header) {
     display: flex;
     align-items: center;
@@ -234,59 +230,57 @@ const headingId = id ? `${id}-title` : undefined;
     gap: 8px;
   }
 
-  /* The scroller spans the cell, its border to border, with the 24px
-     inset inside it (8px above, for a tilted box's top edge), so the
-     cards scroll out to the column's borders on both sides and a card
-     cut off at the edge shows there's more. */
   .card-row :global(.card-row-track) {
     padding: 8px 24px 24px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 24px;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
   }
 
-  .card-row :global(.card-row-track)::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Sized to its cards, so the scroller's right padding follows the last
-     one. */
+  /* Two cards to a row, 16px apart both ways. */
   .card-row-list {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    width: max-content;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .card-row-item {
-    flex: none;
-    /* Two fit inside the 24px insets exactly, with the 16px gap between
-       them (#381). */
-    width: calc((100cqi - 48px - 16px) / 2);
-    scroll-snap-align: start;
-  }
-
-  /* One at a time on mobile, the next just peeking in at the edge. */
+  /* On mobile, one row that scrolls sideways. The scroller spans the cell,
+     with the 24px inset inside it, so the next card just peeks in at the
+     edge. The list is sized to its cards, so the scroller's right padding
+     follows the last one. */
   @media only screen and (max-width: 700px) {
+    .card-row :global(.card-row-track) {
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 24px;
+      scrollbar-width: none;
+      overscroll-behavior-x: contain;
+    }
+
+    .card-row :global(.card-row-track)::-webkit-scrollbar {
+      display: none;
+    }
+
+    .card-row-list {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: calc(100cqi - 48px);
+      width: max-content;
+    }
+
     .card-row-item {
-      width: calc(100cqi - 48px);
+      scroll-snap-align: start;
     }
   }
 
-  /* The card: a 4:3 box with the artwork (#386), and the label 8px below
-     it, outside the box (Figma cell 90:216, #362). */
+  /* The card: a square-cornered 4:3 box (#386), its artwork and the title
+     over it set in from the border by exo-ds's smallest spacing token. */
   .card {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    color: var(--home-muted);
+    display: block;
   }
 
   .card-art {
+    --inset: var(--exo-space-0-5);
     box-sizing: border-box;
     position: relative;
     display: block;
@@ -294,37 +288,50 @@ const headingId = id ? `${id}-title` : undefined;
     overflow: clip;
     background-color: var(--home-bg);
     border: 1px solid var(--home-line);
-    border-radius: 6px;
   }
 
+  /* Positioned, so the image never sizes the box: with padding on the box
+     instead, Safari made it taller than 4:3 and left a gap below the image. */
   .card-art img {
-    display: block;
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    top: var(--inset);
+    left: var(--inset);
+    width: calc(100% - 2 * var(--inset));
+    height: calc(100% - 2 * var(--inset));
+    max-width: none;
     object-fit: cover;
   }
 
-  /* The lock (when there is one) 4px before the title, centred on its
-     first line (14px Inter's normal line is ~17px), so a title that wraps
-     runs on below it. */
+  /* White at 75% fading out over the whole artwork, with the title at its
+     foot. The artwork is the same in dark mode, so this is too. The lock
+     (when there is one) sits before the title, centred on its first line. */
   .card-label {
+    position: absolute;
+    inset: var(--inset);
     display: flex;
+    flex-wrap: wrap;
+    align-content: flex-end;
     align-items: flex-start;
-    gap: 4px;
+    gap: var(--exo-space-1);
+    padding: var(--exo-space-5);
+    background: linear-gradient(to top, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0));
+    color: #000;
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.2;
   }
 
   .card-label :global(.portfolio-lock) {
-    margin-top: 1px;
+    margin-top: calc((1lh - 15px) / 2);
+    font: inherit;
   }
 
   .card-title {
     flex: 1;
     min-width: 0;
     margin: 0;
-    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 14px;
-    font-weight: 700;
-    line-height: normal;
+    font: inherit;
     color: inherit;
   }
 
@@ -335,7 +342,6 @@ const headingId = id ? `${id}-title` : undefined;
   .card:focus-visible {
     outline: 2px solid var(--color-highlight);
     outline-offset: 2px;
-    border-radius: 6px;
   }
 
   /* The hover tilt (see the script): the angles and perspective come from

@@ -184,7 +184,8 @@ const headingId = id ? `${id}-title` : undefined;
     list-style: none;
   }
 
-  /* The card: a 4:3 box with the artwork (#386), and the label 8px below
+  /* The card: a square-cornered 4:3 box with the artwork (#386), set in from
+     the border by exo-ds's smallest spacing token, and the label 8px below
      it, outside the box (Figma cell 90:216, #362). */
   .card {
     display: flex;
@@ -201,7 +202,7 @@ const headingId = id ? `${id}-title` : undefined;
     overflow: clip;
     background-color: var(--home-bg);
     border: 1px solid var(--home-line);
-    border-radius: 6px;
+    padding: var(--exo-space-0-5);
   }
 
   .card-art img {
@@ -242,7 +243,6 @@ const headingId = id ? `${id}-title` : undefined;
   .card:focus-visible {
     outline: 2px solid var(--color-highlight);
     outline-offset: 2px;
-    border-radius: 6px;
   }
 
   /* The hover tilt (see the script): the angles and perspective come from

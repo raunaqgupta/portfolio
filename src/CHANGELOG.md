@@ -4,6 +4,16 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Home Page: Smaller Project Card Titles on Mobile
+
+**Severity:** Low  
+**Timestamp:** 2026-12-19T05:31:00Z  
+**Heading:** Design
+
+Project card titles are 16px instead of 18px on screens 700px wide and narrower, using exo-ds's `--exo-font-size-md` token (#398).
+
+---
+
 ## Home Page: Project Card Locked and Unlocked States
 
 **Severity:** Low  

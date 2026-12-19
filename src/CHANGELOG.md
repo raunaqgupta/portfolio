@@ -4,6 +4,16 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Home Page: Project Card Locked and Unlocked States
+
+**Severity:** Low  
+**Timestamp:** 2026-12-19T05:10:00Z  
+**Heading:** Design
+
+Project cards follow their two Figma states (nodes 167:325 and 167:336). A locked card's artwork is whitened evenly, with the lock at the card's centre instead of before the title; an unlocked card, or one that never needed a password, keeps the white gradient and has no lock. Titles are 18px instead of 20px and sit 24px in from the artwork's edges, using exo-ds tokens (#396).
+
+---
+
 ## Portfolio: No Links to Other Projects on a Project's Page
 
 **Severity:** Low  

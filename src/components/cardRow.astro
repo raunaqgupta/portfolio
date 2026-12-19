@@ -219,11 +219,9 @@ const headingId = id ? `${id}-title` : undefined;
     object-fit: cover;
   }
 
-  /* The gradient over the whole artwork, with the title at its foot. The
-     design fades white at 75% to a transparent grey; CSS would drop the
-     grey on the way, so the stops between spell it out. The artwork is the
-     same in dark mode, so this is too. The lock (when there is one) sits
-     before the title, centred on its first line. */
+  /* White at 75% fading out over the whole artwork, with the title at its
+     foot. The artwork is the same in dark mode, so this is too. The lock
+     (when there is one) sits before the title, centred on its first line. */
   .card-label {
     position: absolute;
     inset: var(--inset);
@@ -233,18 +231,11 @@ const headingId = id ? `${id}-title` : undefined;
     align-items: flex-start;
     gap: var(--exo-space-1);
     padding: var(--exo-space-5);
-    background: linear-gradient(
-      to top,
-      rgb(255 255 255 / 0.75),
-      rgb(230 230 230 / 0.5625) 25%,
-      rgb(204 204 204 / 0.375) 50%,
-      rgb(179 179 179 / 0.1875) 75%,
-      rgb(153 153 153 / 0)
-    );
+    background: linear-gradient(to top, rgb(255 255 255 / 0.75), rgb(255 255 255 / 0));
     color: #000;
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: 20px;
-    font-weight: 400;
+    font-weight: 600;
     line-height: 1.2;
   }
 

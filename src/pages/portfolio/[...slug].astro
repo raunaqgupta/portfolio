@@ -89,7 +89,8 @@ const returnVars = {
       );
     })();
   </script>
-  <Hero imageUrl={hero} />
+  {/* 4:3, like the home page cards that share these images. */}
+  <Hero imageUrl={hero} aspectRatio={4 / 3} />
   <Prose>
     <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />
   </Prose>

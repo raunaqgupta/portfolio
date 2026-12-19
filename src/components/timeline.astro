@@ -30,30 +30,32 @@ const entries = await Promise.all(
 </ol>
 
 <style>
-  /* The entries 40px apart, with a line from the first point down, through the
-     points that timelineEntry.astro draws over it. */
+  /* The entries 40px apart, with a line from the first point to the last,
+     through the points that timelineEntry.astro draws over it. */
   .timeline {
-    position: relative;
+    --gap: 40px;
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    gap: var(--gap);
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .timeline::before {
+  li {
+    position: relative;
+    margin: 0;
+  }
+
+  /* Each entry but the last draws the line from behind its own point to
+     behind the next one, so nothing shows past either end. */
+  li:not(:last-child)::before {
     content: "";
     position: absolute;
-    /* Starts behind the first point, so nothing shows above it. */
     top: 8px;
-    bottom: 0;
+    bottom: calc(-1 * var(--gap) - 8px);
     left: 4px;
     width: 1px;
     background-color: var(--exo-color-border);
-  }
-
-  li {
-    margin: 0;
   }
 </style>

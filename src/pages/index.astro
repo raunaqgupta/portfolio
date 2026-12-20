@@ -101,17 +101,23 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
+      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
+
       <div class="row">
         <div class="col">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
       </div>
 
+      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
+
       <div class="row">
         <div class="col">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
         </div>
       </div>
+
+      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
 
       <div class="row row-timeline">
         {/* Old links to the section, such as cached /resume redirects. */}
@@ -130,6 +136,8 @@ const dotted = (date: Date) =>
           </article>
         </section>
       </div>
+
+      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
 
       <div class="row">
         {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a

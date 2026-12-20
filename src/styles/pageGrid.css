@@ -60,8 +60,10 @@
   border-right: 1px solid var(--exo-color-border-strong);
 }
 
-/* The pre and post rows: the gap above and below the content. */
+/* The gaps above and below the content, and between the home page's
+   sections, where the lines either side make a double border too. */
 .row-pre > .col,
+.row-gap > .col,
 .row-post > .col {
   height: var(--edge);
   background-color: var(--home-bg);

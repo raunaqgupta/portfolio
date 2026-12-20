@@ -65,16 +65,5 @@ export default defineConfig({
       weights: ["100 900"],
       styles: ["normal", "italic"],
     },
-    {
-      // Only the ⟐ that marks each entry in the home page's timeline: Inter
-      // doesn't have it, and system fonts draw it differently or not at all.
-      provider: fontProviders.google(),
-      name: "Noto Sans Math",
-      cssVariable: "--font-timeline-point",
-      weights: [400],
-      styles: ["normal"],
-      fallbacks: [],
-      options: { experimental: { glyphs: ["⟐"] } },
-    },
   ],
 });

@@ -44,17 +44,27 @@ const content = Astro.slots.has("default") ? (await Astro.slots.render("default"
   }
 
   .time-range::before {
-    content: "";
+    /* U+27D0, white diamond with centred dot, hidden from screen readers. */
+    content: "⟐" / "";
     position: absolute;
     top: 50%;
     left: -18px;
-    /* An odd width, so the 1px line runs through its exact centre. */
-    box-sizing: border-box;
-    width: 9px;
-    height: 9px;
-    border: 1px solid var(--exo-color-border);
-    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* The size of the drawn diamond, an odd width so the 1px line runs
+       through its exact centre. The background hides the line behind it. */
+    width: 11px;
+    height: 11px;
     background-color: var(--home-bg);
+    color: var(--exo-color-border);
+    /* Draws the diamond 11px wide with a 1px outline. */
+    font-family: var(--font-timeline-point), sans-serif;
+    font-size: 14.5px;
+    line-height: 1;
+    /* The font draws it 0.045em below the middle: this lifts it back. */
+    box-sizing: border-box;
+    padding-bottom: 0.09em;
     transform: translateY(-50%);
   }
 

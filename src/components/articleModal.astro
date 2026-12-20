@@ -31,7 +31,7 @@ import Icon from "exo-ds/icon";
 import { Cross2Icon } from "exo-ds/icon/icons";
 import "exo-ds/tokens.css";
 import "../styles/articleContent.css";
-import "../styles/frame.css";
+import "../styles/pageGrid.css";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
@@ -78,12 +78,14 @@ const posts = await Promise.all(
         <Button variant="ghost" icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
       </div>
     </div>
-    <div class="row row-article frame">
+    <div class="row row-pre" aria-hidden="true"><div class="col"></div></div>
+    <div class="row">
       <div class="col article-col">
         <h2 class="title" id="article-modal-title"></h2>
         <div class="body article-content"></div>
       </div>
     </div>
+    <div class="row row-post" aria-hidden="true"><div class="col"></div></div>
     <div class="row row-end">
       <div class="col"></div>
     </div>
@@ -608,47 +610,8 @@ const posts = await Promise.all(
   .page {
     box-sizing: border-box;
     display: grid;
-    grid-template-rows: auto 1fr 65px;
+    grid-template-rows: auto auto 1fr auto 65px;
     min-height: 100%;
-  }
-
-  /* As the home page's rows: two gutters and the 800px column. */
-  .row {
-    display: grid;
-    grid-template-columns: 1fr minmax(0, 800px) 1fr;
-  }
-
-  .col {
-    grid-column: 2;
-    box-sizing: border-box;
-    min-width: 0;
-    border-inline: 1px solid var(--exo-color-border-strong);
-  }
-
-  /* Ruled off below as on the home page (#373): dashed across the gutters,
-     solid where the column draws its own edge over the dashes. */
-  .row-top,
-  .row-article {
-    padding-bottom: 1px;
-    background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0)
-      left bottom / 6px 1px repeat-x;
-  }
-
-  .row-top > .col,
-  .row-article > .col {
-    margin-bottom: -1px;
-    border-bottom: 1px solid var(--exo-color-border-strong);
-  }
-
-  /* The header and footer rows surround no article, so their sides are
-     dashed (#383); the rules they share with the article stay solid. */
-  .row-top > .col,
-  .row-end > .col {
-    border-inline: none;
-    background:
-      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
-      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px
-        repeat-y;
   }
 
   .bar {
@@ -692,22 +655,4 @@ const posts = await Promise.all(
       opacity: 0;
     }
   }
-
-  /* On narrow screens, as on the home page: the gutters go and the column
-     takes the width. */
-  @media only screen and (max-width: 848px) {
-    .row {
-      grid-template-columns: 0 minmax(0, 1fr) 0;
-    }
-
-    .col {
-      border-inline: none;
-    }
-
-    .row-top > .col,
-    .row-end > .col {
-      background: none;
-    }
-  }
-
 </style>

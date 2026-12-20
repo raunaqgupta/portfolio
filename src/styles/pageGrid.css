@@ -1,0 +1,139 @@
+/* The page's ruled grid, shared by the home page, article pages and the
+   article modal, which set --home-bg.
+
+   Columns: gutter, pre, the 800px content column, post, gutter. Rows: the
+   header, pre, the content, post, the footer. The pre and post tracks are a
+   2px gap wide, and the lines either side of them make the content's double
+   border (#400): the inner line belongs to the content column, the outer one
+   to the pre and post tracks (.row's ::before and ::after).
+
+   Each row is ruled off below across the full width. As in the Jev Ball
+   (#373), the rule is dashed across the gutters and solid only where it
+   closes the columns: the row draws the dashes in its last pixel and the
+   cells draw their solid edge over them. Dashes are a gradient, not a dashed
+   border, which WebKit doesn't always paint. Only the outline is
+   border-strong; the lines inside it are the lighter border colour (#390). */
+.row {
+  --edge-gap: var(--exo-space-0-5);
+  /* The gap and the 1px outer line. */
+  --edge: calc(var(--edge-gap) + 1px);
+  --dashes-down: linear-gradient(var(--exo-color-border) 50%, transparent 0);
+  display: grid;
+  grid-template-columns: 1fr var(--edge) minmax(0, 800px) var(--edge) 1fr;
+  padding-bottom: 1px;
+  background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
+    repeat-x;
+}
+
+.row > .col {
+  grid-area: 1 / 3;
+  box-sizing: border-box;
+  min-width: 0;
+  margin-bottom: -1px;
+  border: 1px solid var(--exo-color-border-strong);
+  border-top: none;
+  border-bottom-color: var(--exo-color-border);
+}
+
+/* The pre and post columns, filled so the rules' dashes and the timeline's
+   backdrop don't show in the gap. */
+.row::before,
+.row::after {
+  content: "";
+  box-sizing: border-box;
+  margin-bottom: -1px;
+  background-color: var(--home-bg);
+}
+
+.row::before {
+  grid-area: 1 / 2;
+  border-left: 1px solid var(--exo-color-border-strong);
+}
+
+.row::after {
+  grid-area: 1 / 4;
+  border-right: 1px solid var(--exo-color-border-strong);
+}
+
+/* The outer line's top and bottom: the rules under the header row and under
+   the post row, across the pre and post columns too. */
+.row-top > .col,
+.row-top::before,
+.row-top::after,
+.row-post > .col,
+.row-post::before,
+.row-post::after {
+  border-bottom: 1px solid var(--exo-color-border-strong);
+}
+
+/* The pre and post rows: the gap above and below the content. */
+.row-pre > .col,
+.row-post > .col {
+  height: var(--edge);
+  border-inline: none;
+  background-color: var(--home-bg);
+}
+
+/* The inner line's top and bottom: the rules under the pre row and under the
+   last row of content. */
+.row-pre > .col,
+.row:has(+ .row-post) > .col {
+  border-bottom-color: var(--exo-color-border-strong);
+}
+
+/* The header and footer rows surround no content, so their sides, all four
+   lines, are dashed (#383). */
+.row-top > .col,
+.row-end > .col {
+  border-inline: none;
+  background:
+    var(--dashes-down) left top / 1px 6px repeat-y,
+    var(--dashes-down) right top / 1px 6px repeat-y;
+}
+
+.row-top::before,
+.row-end::before {
+  border-left: none;
+  background: var(--dashes-down) left top / 1px 6px repeat-y;
+}
+
+.row-top::after,
+.row-end::after {
+  border-right: none;
+  background: var(--dashes-down) right top / 1px 6px repeat-y;
+}
+
+/* The footer row is the page's last and isn't ruled off below (#378). */
+.row-end {
+  padding-bottom: 0;
+  background: none;
+}
+
+.row-end > .col,
+.row-end::before,
+.row-end::after {
+  margin-bottom: 0;
+  border-bottom: none;
+}
+
+/* On narrow screens the gutters, pre and post columns go and the content
+   takes the width, so only the top and bottom borders are double. */
+@media only screen and (max-width: 848px) {
+  .row {
+    grid-template-columns: 0 0 minmax(0, 1fr) 0 0;
+  }
+
+  .row::before,
+  .row::after {
+    display: none;
+  }
+
+  .row > .col {
+    border-inline: none;
+  }
+
+  .row-top > .col,
+  .row-end > .col {
+    background: none;
+  }
+}

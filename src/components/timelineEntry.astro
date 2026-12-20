@@ -9,6 +9,14 @@ const content = Astro.slots.has("default") ? (await Astro.slots.render("default"
 <div class="entry">
   <div class="entry-header">
     <div class="time-range">
+      <svg class="point" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true">
+        <path class="point-fill" d="M7.5 1.8 13.2 7.5 7.5 13.2 1.8 7.5Z" />
+        <path
+          fill-rule="evenodd"
+          d="M7.1465 1.48959C7.34176 1.29432 7.65835 1.29432 7.85361 1.48959L13.5105 7.14644C13.7057 7.3417 13.7057 7.65829 13.5105 7.85355L7.85361 13.5104C7.65835 13.7057 7.34176 13.7057 7.1465 13.5104L1.48965 7.85355C1.29439 7.65829 1.29439 7.3417 1.48965 7.14644L7.1465 1.48959ZM7.50005 2.55025L2.55031 7.49999L7.50005 12.4497L12.4498 7.49999L7.50005 2.55025Z"
+        />
+        <circle cx="7.5" cy="7.5" r="1" />
+      </svg>
       <time datetime={from.toISOString()}>{year(from)}</time> - {
         to ? <time datetime={to.toISOString()}>{year(to)}</time> : <span>Current</span>
       }
@@ -27,13 +35,13 @@ const content = Astro.slots.has("default") ? (await Astro.slots.render("default"
      dates (#666), on the line timeline.astro draws through the list, over
      the role (#111) and organisation (#3f3f3f) side by side, then what was
      done (#666), 16px below, its paragraphs 12px apart and at most 600px
-     wide. Everything lines up with the dates, 18px in from the point's left
+     wide. Everything lines up with the dates, 20px in from the point's left
      edge. */
   .entry {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    padding-left: 18px;
+    padding-left: 20px;
     line-height: 1.25;
   }
 
@@ -43,19 +51,19 @@ const content = Astro.slots.has("default") ? (await Astro.slots.render("default"
     font-size: 14px;
   }
 
-  .time-range::before {
-    content: "";
+  /* A white diamond with a centred dot, like ⟐ (U+27D0), drawn at its own
+     size and on whole pixels, with no transform, so its edges stay crisp. Its
+     centre is the middle of a pixel, which the 1px line runs through. */
+  .point {
     position: absolute;
-    top: 50%;
-    left: -18px;
-    /* An odd width, so the 1px line runs through its exact centre. */
-    box-sizing: border-box;
-    width: 9px;
-    height: 9px;
-    border: 1px solid var(--exo-color-border);
-    border-radius: 50%;
-    background-color: var(--home-bg);
-    transform: translateY(-50%);
+    top: 1px;
+    left: -21px;
+    fill: var(--exo-color-border);
+  }
+
+  /* Hides the line behind the diamond. */
+  .point-fill {
+    fill: var(--home-bg);
   }
 
   .time-range time {

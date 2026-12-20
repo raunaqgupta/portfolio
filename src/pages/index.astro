@@ -24,6 +24,7 @@ import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { getBlogPosts } from "../blogPosts";
 import { SITE_URL } from "../constants";
+import "../styles/pageGrid.css";
 
 const PRONUNCIATION_URL =
   "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
@@ -68,6 +69,8 @@ const dotted = (date: Date) =>
   <body>
     <main class="home">
       <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
+
+      <div class="row row-pre" aria-hidden="true"><div class="col"></div></div>
 
       <div class="row" id="home">
         <section class="col cell intro" aria-labelledby="intro-title">
@@ -119,7 +122,7 @@ const dotted = (date: Date) =>
             <h2 class="section-title" id="timeline-title">Work</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
               <Icon icon={DownloadIcon} />
-              Download résumé
+              Résumé
             </Button>
           </div>
           <article class="timeline-sheet">
@@ -151,7 +154,9 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
-      <footer class="row row-footer">
+      <div class="row row-post" aria-hidden="true"><div class="col"></div></div>
+
+      <footer class="row row-end">
         <div class="col section footer">
           <p>© Raunaq Gupta</p>
           <ul class="socials">
@@ -219,62 +224,8 @@ const dotted = (date: Date) =>
     }
   }
 
-  /* Each row: two gutters and the 800px column, ruled off below across the
-     full width. As in the Jev Ball (#373), the rule is dashed across the
-     gutters and solid only where it closes the column: the row draws the
-     dashes in its last pixel and the column draws its solid edge over
-     them. Dashes are a gradient, not a dashed border, which WebKit doesn't
-     always paint. Only the column's outline is border-strong; the lines
-     inside it are the lighter border colour (#390). */
-  .row {
-    display: grid;
-    grid-template-columns: 1fr minmax(0, 800px) 1fr;
-    padding-bottom: 1px;
-    background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
-      repeat-x;
-  }
-
-  .col {
-    grid-column: 2;
-    box-sizing: border-box;
-    min-width: 0;
-    margin-bottom: -1px;
-    border: 1px solid var(--exo-color-border-strong);
-    border-top: none;
-    border-bottom-color: var(--exo-color-border);
-  }
-
-  /* The outline's top and bottom: the rules under the header row and under
-     the last section. */
-  .row-top .col,
-  .row:has(+ .row-footer) .col {
-    border-bottom-color: var(--exo-color-border-strong);
-  }
-
-  /* The header and footer rows surround no section, so their sides are
-     dashed (#383). The rules they share with the first and last sections
-     stay solid across the column. */
-  .row-top .col,
-  .row-footer .col {
-    border-inline: none;
-    background:
-      linear-gradient(var(--exo-color-border) 50%, transparent 0) left top / 1px 6px repeat-y,
-      linear-gradient(var(--exo-color-border) 50%, transparent 0) right top / 1px 6px repeat-y;
-  }
-
   .row-top .col {
     height: 64px;
-  }
-
-  .row-footer .col {
-    margin-bottom: 0;
-    border-bottom: none;
-  }
-
-  /* The footer row is the page's last and isn't ruled off below (#378). */
-  .row-footer {
-    padding-bottom: 0;
-    background: none;
   }
 
   /* Content cells are white (the page background in dark mode), covering
@@ -377,9 +328,11 @@ const dotted = (date: Date) =>
     position: relative;
   }
 
-  /* The column sits above the drifting rows, which show only in the
+  /* The columns sit above the drifting rows, which show only in the
      gutters. */
-  .row-timeline > .col {
+  .row-timeline > .col,
+  .row-timeline::before,
+  .row-timeline::after {
     position: relative;
     z-index: 1;
   }
@@ -520,22 +473,6 @@ const dotted = (date: Date) =>
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  /* On narrow screens the gutters go and the column takes the width. */
-  @media only screen and (max-width: 848px) {
-    .row {
-      grid-template-columns: 0 minmax(0, 1fr) 0;
-    }
-
-    .col {
-      border-inline: none;
-    }
-
-    .row-top .col,
-    .row-footer .col {
-      background: none;
-    }
   }
 
   /* On phones the artwork sits above the text, ruled off below it. */

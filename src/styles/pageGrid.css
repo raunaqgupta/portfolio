@@ -3,9 +3,11 @@
 
    Columns: gutter, pre, the 800px content column, post, gutter. Rows: the
    header, pre, the content, post, the footer. The pre and post tracks are a
-   2px gap wide, and the lines either side of them make the content's double
+   4px gap wide, and the lines either side of them make the content's double
    border (#400): the inner line belongs to the content column, the outer one
-   to the pre and post tracks (.row's ::before and ::after).
+   to the pre and post tracks (.row's ::before and ::after). Every line runs on
+   across the gap to the outer one, so they cross in the corners and at each
+   section's rule.
 
    Each row is ruled off below across the full width. As in the Jev Ball
    (#373), the rule is dashed across the gutters and solid only where it
@@ -14,7 +16,7 @@
    border, which WebKit doesn't always paint. Only the outline is
    border-strong; the lines inside it are the lighter border colour (#390). */
 .row {
-  --edge-gap: var(--exo-space-0-5);
+  --edge-gap: var(--exo-space-1);
   /* The gap and the 1px outer line. */
   --edge: calc(var(--edge-gap) + 1px);
   --dashes-down: linear-gradient(var(--exo-color-border) 50%, transparent 0);
@@ -42,6 +44,7 @@
   content: "";
   box-sizing: border-box;
   margin-bottom: -1px;
+  border-bottom: 1px solid var(--exo-color-border);
   background-color: var(--home-bg);
 }
 
@@ -55,29 +58,19 @@
   border-right: 1px solid var(--exo-color-border-strong);
 }
 
-/* The outer line's top and bottom: the rules under the header row and under
-   the post row, across the pre and post columns too. */
-.row-top > .col,
-.row-top::before,
-.row-top::after,
-.row-post > .col,
-.row-post::before,
-.row-post::after {
-  border-bottom: 1px solid var(--exo-color-border-strong);
-}
-
 /* The pre and post rows: the gap above and below the content. */
 .row-pre > .col,
 .row-post > .col {
   height: var(--edge);
-  border-inline: none;
   background-color: var(--home-bg);
 }
 
-/* The inner line's top and bottom: the rules under the pre row and under the
-   last row of content. */
-.row-pre > .col,
-.row:has(+ .row-post) > .col {
+/* The double border's top and bottom: the outer lines under the header row
+   and the post row, the inner ones under the pre row and the last row of
+   content. */
+.row:is(.row-top, .row-pre, .row-post, :has(+ .row-post)) > .col,
+.row:is(.row-top, .row-pre, .row-post, :has(+ .row-post))::before,
+.row:is(.row-top, .row-pre, .row-post, :has(+ .row-post))::after {
   border-bottom-color: var(--exo-color-border-strong);
 }
 

@@ -12,7 +12,7 @@
 // The cards come from "collection" articles (collections), or are given
 // directly (items), e.g. side projects linking out to other sites.
 //
-// Each card is its artwork in a shadowed box, with the project's title at the
+// Each card is its artwork in a bordered box, with the project's title at the
 // bottom left over a white gradient that fades the artwork out behind it
 // (Figma node 167:336). The box tilts toward the cursor while the card is
 // hovered.
@@ -275,7 +275,7 @@ const headingId = id ? `${id}-title` : undefined;
   }
 
   /* The card: a square-cornered 4:3 box (#386), its artwork and the title
-     over it set in from the edge by exo-ds's smallest spacing token. */
+     over it set in from the border by exo-ds's smallest spacing token. */
   .card {
     display: block;
   }
@@ -288,11 +288,9 @@ const headingId = id ? `${id}-title` : undefined;
     aspect-ratio: 4 / 3;
     overflow: clip;
     background-color: var(--home-bg);
-    /* No border: a faint line all round, and a soft shadow falling slightly to
-       the right and below, set the card off from the page. */
-    box-shadow:
-      0 0 1px rgb(0 0 0 / 0.2),
-      0.5px 1px 3px rgb(0 0 0 / 0.16);
+    border: 1px solid var(--home-line);
+    /* A faint edge to the right and below. */
+    box-shadow: 0.5px 0.5px 1px rgb(0 0 0 / 0.04);
   }
 
   /* Positioned, so the image never sizes the box: with padding on the box
@@ -351,9 +349,7 @@ const headingId = id ? `${id}-title` : undefined;
   }
 
   .card:hover .card-art {
-    box-shadow:
-      0 0 1px rgb(0 0 0 / 0.25),
-      1px 2px 6px rgb(0 0 0 / 0.2);
+    border-color: var(--home-line-strong);
   }
 
   .card:focus-visible {
@@ -372,7 +368,7 @@ const headingId = id ? `${id}-title` : undefined;
       transform: perspective(var(--p)) rotateY(var(--ry)) rotateX(var(--rx));
       transition:
         transform 0.25s ease,
-        box-shadow 0.25s ease;
+        border-color 0.25s ease;
     }
 
     .card:active .card-art {

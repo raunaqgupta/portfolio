@@ -34,3 +34,10 @@ Without a session, `/portfolio/*` redirects to `/?unlock=<page>`, which opens
 the password dialog (`src/components/unlockModal.astro`). Add `--local` to work
 on `wrangler dev`'s local KV. For `wrangler dev`, put
 `AUTH_SECRET=<anything>` in `.dev.vars`. `/lock` ends your session.
+
+# Favicons
+
+The tab and home-screen icons in `public/` come from the logo in
+[Figma](https://www.figma.com/design/TjXDgdP9cdhJqnONRDvsnO/Logo?node-id=7-25)
+(#402). To change them, edit the path in `scripts/favicons.mjs` and run
+`npm run favicons`.

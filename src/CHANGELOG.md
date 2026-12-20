@@ -4,6 +4,16 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Favicon
+
+**Severity:** Low  
+**Timestamp:** 2026-12-20T07:00:00Z  
+**Heading:** Design
+
+The site has a favicon, made from the logo in Figma (Logo, node 7:25) by `npm run favicons`: black in light mode and white in dark mode, on a transparent background, plus a home-screen icon on white for iOS (#402).
+
+---
+
 ## Home Page: Smaller Project Card Titles on Mobile
 
 **Severity:** Low  

@@ -40,6 +40,21 @@ const canonical = canonicalUrl || getCanonicalUrl(Astro.url.pathname, SITE_URL);
   {robots && <meta name="robots" content={robots} />}
   <link rel="canonical" href={canonical} />
 
+  {/* Icons, made by scripts/favicons.mjs (#402) */}
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <script is:inline>
+    // Safari takes the .ico over the SVG, and ignores the SVG's dark mode style
+    // (https://bugs.webkit.org/show_bug.cgi?id=309949), so point the .ico link
+    // at the black or white one. It has to happen as the page loads: Safari
+    // ignores a later change.
+    document.querySelector('link[rel="icon"][href="/favicon.ico"]').href =
+      matchMedia("(prefers-color-scheme: dark)").matches
+        ? "/favicon-white.ico"
+        : "/favicon-black.ico";
+  </script>
+
   {/* Open Graph / Facebook */}
   <meta property="og:type" content={type} />
   <meta property="og:url" content={canonical} />

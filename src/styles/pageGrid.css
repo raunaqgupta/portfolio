@@ -1,5 +1,6 @@
 /* The page's ruled grid, shared by the home page, article pages and the
-   article modal, which set --home-bg.
+   article modal, which set --home-bg, the page's background, and
+   --home-surface, the content's.
 
    Columns: gutter, pre, the 800px content column, post, gutter. Rows: the
    header, pre, the content, post, the footer. The pre and post tracks are a
@@ -35,6 +36,7 @@
   border: 1px solid var(--exo-color-border-strong);
   border-top: none;
   border-bottom-color: var(--exo-color-border);
+  background-color: var(--home-surface);
 }
 
 /* The pre and post columns, filled so the rules' dashes and the timeline's

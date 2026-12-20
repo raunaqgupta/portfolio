@@ -1,0 +1,40 @@
+/* The second line of the content column's double border, 2px outside the
+   column's own outline: around the sections on the home page, and the
+   article on article pages and in the article modal.
+
+   Goes on a grid with the page's columns (gutter, column, gutter), whose top
+   edge is just under the column's top rule and whose last pixel is the
+   bottom one. The line is placed from the grid's column, so it sits on the
+   same pixels whatever the gutters' width. */
+.frame {
+  --frame-gap: var(--exo-space-0-5);
+  --frame-offset: calc(-1px - var(--frame-gap));
+  position: relative;
+}
+
+.frame::after {
+  content: "";
+  /* Both lines: an absolute box would otherwise run to the grid's edge. */
+  grid-column: 2 / 3;
+  position: absolute;
+  z-index: 2;
+  inset: calc(var(--frame-offset) - 1px) var(--frame-offset) var(--frame-offset);
+  box-sizing: border-box;
+  border: 1px solid var(--exo-color-border-strong);
+  /* Keeps the gap clear of the dashed rules and the timeline's backdrop. */
+  box-shadow: inset 0 0 0 var(--frame-gap) var(--home-bg);
+  pointer-events: none;
+}
+
+/* On narrow screens the column has no sides, so only the top and bottom are
+   doubled. */
+@media only screen and (max-width: 848px) {
+  .frame::after {
+    right: 0;
+    left: 0;
+    border-inline: none;
+    box-shadow:
+      inset 0 var(--frame-gap) var(--home-bg),
+      inset 0 calc(-1 * var(--frame-gap)) var(--home-bg);
+  }
+}

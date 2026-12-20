@@ -31,6 +31,7 @@ import Icon from "exo-ds/icon";
 import { Cross2Icon } from "exo-ds/icon/icons";
 import "exo-ds/tokens.css";
 import "../styles/articleContent.css";
+import "../styles/frame.css";
 import PostDetails from "@components/PostDetails.astro";
 import Prose from "@components/Prose.astro";
 import Imgmdx from "@components/img.mdx.astro";
@@ -77,7 +78,7 @@ const posts = await Promise.all(
         <Button variant="ghost" icon class="close" aria-label="Close"><Icon icon={Cross2Icon} /></Button>
       </div>
     </div>
-    <div class="row row-article">
+    <div class="row row-article frame">
       <div class="col article-col">
         <h2 class="title" id="article-modal-title"></h2>
         <div class="body article-content"></div>

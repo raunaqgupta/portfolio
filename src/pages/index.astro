@@ -24,6 +24,7 @@ import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { getBlogPosts } from "../blogPosts";
 import { SITE_URL } from "../constants";
+import "../styles/frame.css";
 
 const PRONUNCIATION_URL =
   "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
@@ -69,86 +70,88 @@ const dotted = (date: Date) =>
     <main class="home">
       <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
 
-      <div class="row" id="home">
-        <section class="col cell intro" aria-labelledby="intro-title">
-          <div class="artwork">
-            <LogoRing />
-          </div>
-          <div class="intro-text">
-            <h1 id="intro-title">This is the personal website of Raunaq Gupta.</h1>
-            <div class="intro-body">
-              <p>
-                I’m a product designer who has delivered enterprise web applications across startups, and
-                larger organizations working alongside product teams, and developers.
-              </p>
-              <div class="name">
-                <p>My name is traditionally pronounced as</p>
-                <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
-                  <Icon icon={SpeakerLoudIcon} />
-                  <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
-                </Button>
-                <audio preload="none" src={PRONUNCIATION_URL}></audio>
-              </div>
-              <p>
-                Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
-                discuss opportunities.
-              </p>
+      <div class="frame">
+        <div class="row" id="home">
+          <section class="col cell intro" aria-labelledby="intro-title">
+            <div class="artwork">
+              <LogoRing />
             </div>
-          </div>
-        </section>
-      </div>
-
-      <div class="row">
-        <div class="col cell">
-          <CardRow title="Projects" id="projects" items={projects} />
+            <div class="intro-text">
+              <h1 id="intro-title">This is the personal website of Raunaq Gupta.</h1>
+              <div class="intro-body">
+                <p>
+                  I’m a product designer who has delivered enterprise web applications across startups, and
+                  larger organizations working alongside product teams, and developers.
+                </p>
+                <div class="name">
+                  <p>My name is traditionally pronounced as</p>
+                  <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
+                    <Icon icon={SpeakerLoudIcon} />
+                    <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
+                  </Button>
+                  <audio preload="none" src={PRONUNCIATION_URL}></audio>
+                </div>
+                <p>
+                  Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
+                  discuss opportunities.
+                </p>
+              </div>
+            </div>
+          </section>
         </div>
-      </div>
 
-      <div class="row">
-        <div class="col cell">
-          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
-        </div>
-      </div>
-
-      <div class="row row-timeline">
-        {/* Old links to the section, such as cached /resume redirects. */}
-        <span id="resume"></span>
-        <TimelineBackdrop />
-        <section class="col cell section" id="timeline" aria-labelledby="timeline-title">
-          <div class="section-header">
-            <h2 class="section-title" id="timeline-title">Work</h2>
-            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
-              <Icon icon={DownloadIcon} />
-              Résumé
-            </Button>
+        <div class="row">
+          <div class="col cell">
+            <CardRow title="Projects" id="projects" items={projects} />
           </div>
-          <article class="timeline-sheet">
-            <Timeline />
-          </article>
-        </section>
-      </div>
+        </div>
 
-      <div class="row">
-        {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a
-            header that sticks to the top of the screen while the list
-            scrolls past, and the list below it. */}
-        <section class="col cell blog" id="blog" aria-labelledby="blog-title">
-          <Container as="header" class="section-header blog-header">
-            <h2 class="section-title" id="blog-title">Blog</h2>
-          </Container>
-          <Container as="div" class="blog-content">
-            <ol class="posts">
-              {
-                posts.map(({ entry, href }) => (
-                  <li class="post">
-                    <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
-                    <p class="post-title"><a href={href}>{entry.data.title}</a></p>
-                  </li>
-                ))
-              }
-            </ol>
-          </Container>
-        </section>
+        <div class="row">
+          <div class="col cell">
+            <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+          </div>
+        </div>
+
+        <div class="row row-timeline">
+          {/* Old links to the section, such as cached /resume redirects. */}
+          <span id="resume"></span>
+          <TimelineBackdrop />
+          <section class="col cell section" id="timeline" aria-labelledby="timeline-title">
+            <div class="section-header">
+              <h2 class="section-title" id="timeline-title">Work</h2>
+              <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+                <Icon icon={DownloadIcon} />
+                Résumé
+              </Button>
+            </div>
+            <article class="timeline-sheet">
+              <Timeline />
+            </article>
+          </section>
+        </div>
+
+        <div class="row">
+          {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a
+              header that sticks to the top of the screen while the list
+              scrolls past, and the list below it. */}
+          <section class="col cell blog" id="blog" aria-labelledby="blog-title">
+            <Container as="header" class="section-header blog-header">
+              <h2 class="section-title" id="blog-title">Blog</h2>
+            </Container>
+            <Container as="div" class="blog-content">
+              <ol class="posts">
+                {
+                  posts.map(({ entry, href }) => (
+                    <li class="post">
+                      <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
+                      <p class="post-title"><a href={href}>{entry.data.title}</a></p>
+                    </li>
+                  ))
+                }
+              </ol>
+            </Container>
+          </section>
+        </div>
       </div>
 
       <footer class="row row-footer">
@@ -226,9 +229,17 @@ const dotted = (date: Date) =>
      them. Dashes are a gradient, not a dashed border, which WebKit doesn't
      always paint. Only the column's outline is border-strong; the lines
      inside it are the lighter border colour (#390). */
-  .row {
+  .row,
+  .frame {
     display: grid;
     grid-template-columns: 1fr minmax(0, 800px) 1fr;
+  }
+
+  .frame > .row {
+    grid-column: 1 / -1;
+  }
+
+  .row {
     padding-bottom: 1px;
     background: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0) left bottom / 6px 1px
       repeat-x;
@@ -247,7 +258,7 @@ const dotted = (date: Date) =>
   /* The outline's top and bottom: the rules under the header row and under
      the last section. */
   .row-top .col,
-  .row:has(+ .row-footer) .col {
+  .frame > .row:last-child .col {
     border-bottom-color: var(--exo-color-border-strong);
   }
 
@@ -524,7 +535,8 @@ const dotted = (date: Date) =>
 
   /* On narrow screens the gutters go and the column takes the width. */
   @media only screen and (max-width: 848px) {
-    .row {
+    .row,
+    .frame {
       grid-template-columns: 0 minmax(0, 1fr) 0;
     }
 

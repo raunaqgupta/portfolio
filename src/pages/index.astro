@@ -201,10 +201,10 @@ const dotted = (date: Date) =>
 </script>
 
 <style>
-  /* The design's colours: hairlines, ink and a white page, with dark-mode
+  /* The design's colours: hairlines, ink and a light grey page, with dark-mode
      counterparts from the site's palette. Shared with the card rows. */
   :global(body) {
-    --home-bg: #fff;
+    --home-bg: #f3f3f3;
     --home-line: var(--exo-color-border);
     --home-line-strong: #d8d8d8;
     --home-ink: #333;
@@ -228,7 +228,7 @@ const dotted = (date: Date) =>
     height: 64px;
   }
 
-  /* Content cells are white (the page background in dark mode), covering
+  /* Content cells have the page's background, covering
      the timeline's drifting backdrop, which shows only in the gutters. */
   .cell {
     background-color: var(--home-bg);
@@ -345,7 +345,7 @@ const dotted = (date: Date) =>
   }
 
   /* The blog: its header, padded 24px, sticks to the top of the screen
-     over the cell's white while the list scrolls; the list is padded 24px
+     over the cell's background while the list scrolls; the list is padded 24px
      at the sides and bottom. */
   .blog {
     display: flex;

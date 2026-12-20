@@ -99,8 +99,7 @@ const socials = [
   /* The home page's colours (index.astro), with the same dark-mode
      counterparts. */
   body {
-    --home-bg: #f3f3f3;
-    --home-surface: #fff;
+    --home-bg: #fff;
     --page-ink: #000;
     box-sizing: border-box;
     display: grid;
@@ -118,7 +117,6 @@ const socials = [
   @media (prefers-color-scheme: dark) {
     body {
       --home-bg: var(--color-bg);
-      --home-surface: var(--color-bg);
       --page-ink: var(--color-heading);
     }
   }

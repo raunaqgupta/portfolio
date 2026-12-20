@@ -73,7 +73,7 @@ const dotted = (date: Date) =>
       <div class="row row-pre" aria-hidden="true"><div class="col"></div></div>
 
       <div class="row" id="home">
-        <section class="col intro" aria-labelledby="intro-title">
+        <section class="col cell intro" aria-labelledby="intro-title">
           <div class="artwork">
             <LogoRing />
           </div>
@@ -101,29 +101,23 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
-      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
-
       <div class="row">
-        <div class="col">
+        <div class="col cell">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
       </div>
 
-      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
-
       <div class="row">
-        <div class="col">
+        <div class="col cell">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
         </div>
       </div>
-
-      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
 
       <div class="row row-timeline">
         {/* Old links to the section, such as cached /resume redirects. */}
         <span id="resume"></span>
         <TimelineBackdrop />
-        <section class="col section" id="timeline" aria-labelledby="timeline-title">
+        <section class="col cell section" id="timeline" aria-labelledby="timeline-title">
           <div class="section-header">
             <h2 class="section-title" id="timeline-title">Work</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
@@ -137,13 +131,11 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
-      <div class="row row-gap" aria-hidden="true"><div class="col"></div></div>
-
       <div class="row">
         {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a
             header that sticks to the top of the screen while the list
             scrolls past, and the list below it. */}
-        <section class="col blog" id="blog" aria-labelledby="blog-title">
+        <section class="col cell blog" id="blog" aria-labelledby="blog-title">
           <Container as="header" class="section-header blog-header">
             <h2 class="section-title" id="blog-title">Blog</h2>
           </Container>
@@ -209,12 +201,10 @@ const dotted = (date: Date) =>
 </script>
 
 <style>
-  /* The design's colours: hairlines, ink and white content on a light grey
-     page, with dark-mode counterparts from the site's palette. Shared with
-     the card rows. */
+  /* The design's colours: hairlines, ink and a white page, with dark-mode
+     counterparts from the site's palette. Shared with the card rows. */
   :global(body) {
-    --home-bg: #f3f3f3;
-    --home-surface: #fff;
+    --home-bg: #fff;
     --home-line: var(--exo-color-border);
     --home-line-strong: #d8d8d8;
     --home-ink: #333;
@@ -228,7 +218,6 @@ const dotted = (date: Date) =>
   @media (prefers-color-scheme: dark) {
     :global(body) {
       --home-bg: var(--color-bg);
-      --home-surface: var(--color-bg);
       --home-line-strong: var(--exo-color-border);
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
@@ -237,6 +226,12 @@ const dotted = (date: Date) =>
 
   .row-top .col {
     height: 64px;
+  }
+
+  /* Content cells are white (the page background in dark mode), covering
+     the timeline's drifting backdrop, which shows only in the gutters. */
+  .cell {
+    background-color: var(--home-bg);
   }
 
   /* The intro: the artwork in a 210px cell ruled off on its right, then the
@@ -350,7 +345,7 @@ const dotted = (date: Date) =>
   }
 
   /* The blog: its header, padded 24px, sticks to the top of the screen
-     over the cell's background while the list scrolls; the list is padded 24px
+     over the cell's white while the list scrolls; the list is padded 24px
      at the sides and bottom. */
   .blog {
     display: flex;
@@ -362,7 +357,7 @@ const dotted = (date: Date) =>
     top: 0;
     z-index: 1;
     padding: 24px;
-    background-color: var(--home-surface);
+    background-color: var(--home-bg);
   }
 
   .blog :global(.blog-content) {

@@ -135,7 +135,7 @@ const dotted = (date: Date) =>
       </div>
 
       <div class="row">
-        {/* Short posts, in full (#404). The date links to the note's page. */}
+        {/* Short posts, in full and without titles (#404). The date links to the note's page. */}
         <section class="col cell section" id="notes" aria-labelledby="notes-title">
           <h2 class="section-title" id="notes-title">Notes</h2>
           <ol class="posts">
@@ -143,7 +143,6 @@ const dotted = (date: Date) =>
               notes.map(({ entry, href }) => (
                 <li class="post">
                   <time datetime={entry.data.date.toISOString()}><a href={href}>{dotted(entry.data.date)}</a></time>
-                  {entry.data.title && <p class="post-title">{entry.data.title}</p>}
                   <Note entry={entry} />
                 </li>
               ))

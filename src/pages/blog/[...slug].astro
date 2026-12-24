@@ -34,8 +34,8 @@ if (!entry) {
 
 const { Content } = await render(entry);
 
-// A note (#404) can go without a title: its page is then named after how it
-// starts, with no heading in view.
+// A note (#404) shows no title. Its page is named, in the browser tab and for
+// screen readers, after how it starts, or the title an older one has.
 const isNote = entry.data.category === CATEGORIES.MICRO;
 const title = isNote ? noteTitle(entry) : entry.data.title;
 const description =
@@ -47,7 +47,7 @@ const publishedTime = entry.data.date.toISOString();
 
 <ArticleLayout
   title={title}
-  hideTitle={!entry.data.title}
+  hideTitle={isNote}
   description={description}
   type="article"
   publishedTime={publishedTime}

@@ -53,7 +53,8 @@ media:
 I rebuilt Muji's wall-mounted CD player as a Mac app.
 ```
 
-- `title` is optional, and isn't shared.
+- Notes have no title, on the site or when shared. Older ones have a `title`,
+  which only names the browser tab.
 - `share` lists where to send it. Without it, the note stays on the site.
 - `x` is needed when the text is over X's 280 characters. The build fails
   without it, rather than cutting the text off.

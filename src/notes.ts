@@ -79,7 +79,8 @@ export function xLength(text: string): number {
   return length;
 }
 
-/** The note's title or, without one, how it starts. */
+/** What to call a note where a name is needed, such as the browser tab: how it
+ *  starts, or the title an older one has. Titles aren't shown. */
 export function noteTitle(entry: Article): string {
   return entry.data.title || truncateText(plainText(entry.body ?? "").replace(/\s+/g, " "), 60);
 }

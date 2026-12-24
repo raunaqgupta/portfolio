@@ -10,7 +10,7 @@ This file shows all changes made to the codebase in reverse chronological order.
 **Timestamp:** 2026-12-24T07:30:00Z  
 **Heading:** Feature
 
-The home page has a Notes section with the short posts (category `micro`), which can now have images or a video and go without a title. A note that lists networks under `share` is also sent to LinkedIn and X through Buffer, once, after it's live (#404). See the README.
+The home page has a Notes section with the short posts (category `micro`), shown without titles, which can now have images or a video. A note that lists networks under `share` is also sent to LinkedIn and X through Buffer, once, after it's live (#404). See the README.
 
 ---
 

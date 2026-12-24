@@ -1,0 +1,90 @@
+---
+// A note's text and, below it, its image, images (as a gallery) or video
+// (#404). Shown in the home
+// page's notes section and on the note's own page.
+import { render, type CollectionEntry } from "astro:content";
+import Imgmdx from "@components/img.mdx.astro";
+import Codemdx from "@components/Code.mdx.astro";
+import Gallery from "@components/gallery.astro";
+import { mediaType } from "../notes";
+
+interface Props {
+  entry: CollectionEntry<"articles">;
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { media } = entry.data;
+---
+
+<div class="note">
+  <Content components={{ img: Imgmdx, pre: Codemdx }} />
+  {
+    media.length > 1 ? (
+      <Gallery collection={media} />
+    ) : (
+      media.map(({ src, alt, caption }) =>
+        mediaType(src) === "video" ? (
+          <video src={src} aria-label={alt} controls playsinline preload="metadata" />
+        ) : (
+          <Imgmdx src={src} alt={alt} caption={caption ?? false} />
+        ),
+      )
+    )
+  }
+</div>
+
+<style>
+  .note {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .note > :global(*) {
+    max-width: none;
+    margin: 0;
+  }
+
+  /* Line breaks show as typed, as they do on the networks a note is shared
+     to. A Markdown hard break is a <br> and a newline: keep only the one. */
+  .note > :global(p) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre-line;
+  }
+
+  .note > :global(p > br) {
+    display: none;
+  }
+
+  .note > :global(:is(ul, ol)) {
+    font-size: inherit;
+    padding-left: 20px;
+  }
+
+  .note > :global(:is(ul, ol) > li) {
+    max-width: none;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .note > :global(:is(h2, h3, h4)) {
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: inherit;
+  }
+
+  /* An image in the text is a figure in a paragraph, which the browser
+     splits, leaving empty paragraphs around it. */
+  .note > :global(p:empty) {
+    display: none;
+  }
+</style>

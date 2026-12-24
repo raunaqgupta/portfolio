@@ -8,8 +8,12 @@
 //   sent to the password dialog on the home page (/?unlock=<url>).
 // - /unlock: POST checks a password.
 // - /lock: ends the session.
+//
+// It also runs on a schedule, to send notes to LinkedIn and X (#404,
+// workers/sharePosts.js).
 import { IMAGE_PATH_PREFIX, serveImage } from "./portfolioImages.js";
 import { GATED_PREFIX, LOCK_PATH, UNLOCK_PATH, lock, locked, session, unlock } from "./portfolioGate.js";
+import { sharePosts } from "./sharePosts.js";
 
 /** A response for one visitor only: never kept by a shared cache. */
 function privately(response) {
@@ -27,6 +31,8 @@ export default {
    *   PASSWORDS: KVNamespace,
    *   UNLOCK_LIMITER?: { limit(options: { key: string }): Promise<{ success: boolean }> },
    *   AUTH_SECRET?: string,
+   *   SHARED_POSTS: KVNamespace,
+   *   BUFFER_API_KEY?: string,
    * }} env
    */
   async fetch(request, env) {
@@ -42,5 +48,10 @@ export default {
     }
 
     return env.ASSETS.fetch(request);
+  },
+
+  /** Cron trigger: a failure is reported as a failed run of the trigger. */
+  async scheduled(_controller, env) {
+    await sharePosts(env);
   },
 };

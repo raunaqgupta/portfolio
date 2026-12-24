@@ -12,6 +12,8 @@
 // .article-title, which the modal leaves out (it has a title of its own).
 interface Props {
   title: string;
+  /** Keep the heading for screen readers only: a note without a title. */
+  hideTitle?: boolean;
   description?: string;
   image?: string;
   type?: "website" | "article";
@@ -27,7 +29,7 @@ interface Props {
   };
 }
 
-const { robots, description, image, type, publishedTime, canonicalUrl, frontmatter } = Astro.props;
+const { robots, description, image, type, publishedTime, canonicalUrl, frontmatter, hideTitle } = Astro.props;
 const title = Astro.props.title || frontmatter?.title || "Untitled";
 
 import BaseLayout from "./baseLayout.astro";
@@ -69,7 +71,7 @@ const socials = [
       <main class="col article-col">
         {/* Images on the page open in the image viewer. */}
         <Modal />
-        <h1 class="article-title">{title}</h1>
+        <h1 class:list={["article-title", { "visually-hidden": hideTitle }]}>{title}</h1>
         <div class="article-content">
           <slot />
         </div>
@@ -160,6 +162,16 @@ const socials = [
     font-size: 20px;
     font-weight: 400;
     line-height: 1.25;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* The copyright at the left, the profile links at the right, as on the

@@ -1,0 +1,106 @@
+---
+// A note's text and, below it, its images or video (#404). Shown in the home
+// page's notes section and on the note's own page.
+import { render, type CollectionEntry } from "astro:content";
+import Imgmdx from "@components/img.mdx.astro";
+import Codemdx from "@components/Code.mdx.astro";
+import { mediaType } from "../notes";
+
+interface Props {
+  entry: CollectionEntry<"articles">;
+}
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { media } = entry.data;
+---
+
+<div class="note">
+  <Content components={{ img: Imgmdx, pre: Codemdx }} />
+  {
+    media.length > 0 && (
+      <div class:list={["note-media", { pair: media.length > 1 }]}>
+        {media.map(({ src, alt }) =>
+          mediaType(src) === "video" ? (
+            <video src={src} aria-label={alt} controls playsinline preload="metadata" />
+          ) : (
+            <img src={src} alt={alt} loading="lazy" decoding="async" />
+          ),
+        )}
+      </div>
+    )
+  }
+</div>
+
+<style>
+  .note {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .note > :global(*) {
+    max-width: none;
+    margin: 0;
+  }
+
+  /* Line breaks show as typed, as they do on the networks a note is shared
+     to. A Markdown hard break is a <br> and a newline: keep only the one. */
+  .note > :global(p) {
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    white-space: pre-line;
+  }
+
+  .note > :global(p > br) {
+    display: none;
+  }
+
+  .note > :global(:is(ul, ol)) {
+    font-size: inherit;
+    padding-left: 20px;
+  }
+
+  .note > :global(:is(ul, ol) > li) {
+    max-width: none;
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  .note > :global(:is(h2, h3, h4)) {
+    color: inherit;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: inherit;
+  }
+
+  .note :global(:is(img, video)) {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 480px;
+    margin: 0;
+    border: 1px solid var(--exo-color-border);
+    border-radius: 0;
+  }
+
+  .note-media.pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .note-media.pair img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

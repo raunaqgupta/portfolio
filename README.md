@@ -35,6 +35,43 @@ the password dialog (`src/components/unlockModal.astro`). Add `--local` to work
 on `wrangler dev`'s local KV. For `wrangler dev`, put
 `AUTH_SECRET=<anything>` in `.dev.vars`. `/lock` ends your session.
 
+# Notes, and sharing them on LinkedIn and X
+
+A note is a short post in the home page's Notes section (#404): a `.md` file in
+`src/content/articles/` with `category: micro`.
+
+```md
+---
+date: 2026-12-23T18:30:00Z
+category: micro
+share: [linkedin, x]
+x: An optional shorter version for X.
+media:
+  - src: https://photos.raunaqgupta.com/notes/cd-player.jpg
+    alt: The CD player on a desktop
+---
+I rebuilt Muji's wall-mounted CD player as a Mac app.
+```
+
+- `title` is optional, and isn't shared.
+- `share` lists where to send it. Without it, the note stays on the site.
+- `x` is needed when the text is over X's 280 characters. The build fails
+  without it, rather than cutting the text off.
+- `media` takes up to 4 images, or 1 video.
+- A shared note's text can have paragraphs, lists, links, bold and italics.
+  Networks get it as plain text, without the bold and italics.
+
+Within 10 minutes of the note going live, the site's Worker
+(`workers/sharePosts.js`) sends it to [Buffer](https://buffer.com), which posts
+it. Each note goes out once: later edits only change the site. Notes dated more
+than 7 days ago aren't sent.
+
+This needs a Buffer account with LinkedIn and X connected, and an API key with
+the scopes `account:read`, `posts:write`, `assets:read` and `assets:write`,
+stored with `npx wrangler secret put BUFFER_API_KEY`. The `SHARED_POSTS` KV
+namespace records what was sent. To send a note again, delete its key, such as
+`x:2026-12-23-cd-player`.
+
 # Favicons
 
 The tab and home-screen icons in `public/` come from the logo in

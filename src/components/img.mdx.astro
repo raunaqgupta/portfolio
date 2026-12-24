@@ -3,13 +3,15 @@ import { gatedImageUrl } from "../utils";
 
 // On a project page behind a password, the image loads through the
 // www origin so the password gate covers it (see gatedImageUrl).
-const { alt } = Astro.props;
+// The caption is the description, unless `caption` gives another or, as
+// false, leaves it out.
+const { alt, caption = alt } = Astro.props;
 const src = gatedImageUrl(Astro.props.src, Astro.url.pathname);
 ---
 
 <figure>
   <img alt={alt} src={src} decoding="async" loading="lazy" />
-  <figcaption>{alt}</figcaption>
+  {caption !== false && <figcaption>{caption}</figcaption>}
 </figure>
 
 <style>

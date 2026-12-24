@@ -58,7 +58,8 @@ I rebuilt Muji's wall-mounted CD player as a Mac app.
 - `share` lists where to send it. Without it, the note stays on the site.
 - `x` is needed when the text is over X's 280 characters. The build fails
   without it, rather than cutting the text off.
-- `media` takes up to 4 images, or 1 video.
+- `media` takes up to 4 images, or 1 video. `alt` describes it for screen
+  readers. A single image can have a `caption`, shown on the site only.
 - A shared note's text can have paragraphs, lists, links, bold and italics.
   Networks get it as plain text, without the bold and italics.
 

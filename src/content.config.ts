@@ -30,8 +30,9 @@ const articles = defineCollection({
     share: z.array(z.enum(["linkedin", "x"])).default([]),
     // A shorter version for X, for a note over its 280 characters.
     x: z.string().optional(),
-    // Up to 4 images, or 1 video, shown below the text.
-    media: z.array(z.object({ src: mediaSource, alt: z.string() })).default([]),
+    // Up to 4 images, or 1 video, shown below the text. A caption shows under
+    // a single image, on the site only.
+    media: z.array(z.object({ src: mediaSource, alt: z.string(), caption: z.string().optional() })).default([]),
   }).superRefine((data, context) => {
     if (data.category === "micro") return;
     if (!data.title) {

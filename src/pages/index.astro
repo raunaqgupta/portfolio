@@ -161,7 +161,7 @@ const dotted = (date: Date) =>
         {/* Short posts, in full and without titles (#404). The date links to the note's page. */}
         <section class="col cell section" id="notes" aria-labelledby="notes-title">
           <h2 class="section-title" id="notes-title">Notes</h2>
-          <ol class="posts">
+          <ol class="posts notes">
             {
               notes.map(({ entry, href }) => (
                 <li class="post">
@@ -414,6 +414,14 @@ const dotted = (date: Date) =>
     list-style: none;
   }
 
+  /* The notes: two columns, read left to right, then down. */
+  .notes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 24px;
+    align-items: start;
+  }
+
   .post {
     box-sizing: border-box;
     display: flex;
@@ -498,6 +506,13 @@ const dotted = (date: Date) =>
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* One column of notes, at the width the cards also go to one. */
+  @media only screen and (max-width: 700px) {
+    .notes {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
   /* On phones the artwork sits above the text, ruled off below it. */

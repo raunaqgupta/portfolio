@@ -3,7 +3,7 @@
 // column between two gutters, every section a row ruled off with a hairline
 // across the full width and the column outlined at its sides. Top to
 // bottom: an empty header row, the artwork beside the introduction,
-// projects, portfolio, the timeline, the blog and the footer.
+// projects, portfolio, the timeline, the blog, notes and the footer.
 import LogoRing from "@components/logoRing.astro";
 import CardRow, { type CardRowItem } from "@components/cardRow.astro";
 import Timeline from "@components/timeline.astro";
@@ -21,8 +21,10 @@ import Container from "exo-ds/container";
 import ArticleModal from "@components/articleModal.astro";
 import UnlockModal from "@components/unlockModal.astro";
 import Modal from "@components/modal.astro";
+import Note from "@components/note.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
 import { getBlogPosts } from "../blogPosts";
+import { getNotes } from "../notes";
 import { SITE_URL } from "../constants";
 import "../styles/pageGrid.css";
 
@@ -51,6 +53,7 @@ const projects: CardRowItem[] = [
 ];
 
 const posts = await getBlogPosts();
+const notes = await getNotes();
 
 const socials = [
   { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", icon: LinkedInLogoIcon },
@@ -154,6 +157,23 @@ const dotted = (date: Date) =>
         </section>
       </div>
 
+      <div class="row">
+        <div class="col cell">
+          {/* Short posts, in full and without titles, a card each (#404). The
+              date links to the note's page. */}
+          <CardRow title="Notes" id="notes" scroll>
+            {
+              notes.map(({ entry, href }) => (
+                <li class="card-row-item note-card">
+                  <time datetime={entry.data.date.toISOString()}><a href={href}>{dotted(entry.data.date)}</a></time>
+                  <Note entry={entry} />
+                </li>
+              ))
+            }
+          </CardRow>
+        </div>
+      </div>
+
       <div class="row row-post" aria-hidden="true"><div class="col"></div></div>
 
       <footer class="row row-end">
@@ -176,8 +196,9 @@ const dotted = (date: Date) =>
     <ArticleModal />
     {/* The password for the portfolio projects (#365). */}
     <UnlockModal />
-    {/* Images in the article modal's projects and posts open here (#345). */}
-    <Modal scope="dialog.article-modal .body" />
+    {/* Images in notes, and in the article modal's projects and posts, open
+        here (#345). */}
+    <Modal scope="dialog.article-modal .body, #notes .note" />
   </body>
 </BaseLayout>
 
@@ -403,7 +424,8 @@ const dotted = (date: Date) =>
     line-height: normal;
   }
 
-  .post time {
+  .post time,
+  .note-card time {
     color: var(--color-body-secondary);
     font-size: 14px;
     font-weight: 300;
@@ -417,6 +439,23 @@ const dotted = (date: Date) =>
     max-width: none;
     margin: 0;
     font-size: inherit;
+  }
+
+  /* A note's card: the project cards' square-cornered box, as tall as the
+     tallest note. */
+  .note-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    border: 1px solid var(--home-line);
+    box-shadow: 0.5px 0.5px 1px rgb(0 0 0 / 0.04);
+    line-height: normal;
+  }
+
+  .note-card time a {
+    color: inherit;
   }
 
   /* The name at the left, the profile links at the right. */

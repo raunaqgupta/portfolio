@@ -3,18 +3,23 @@ import { gatedImageUrl } from "../utils";
 
 // On a project page behind a password, images load through the www
 // origin so the password gate covers them (see gatedImageUrl).
-const collection: string[] = (Astro.props.collection ?? []).map((src: string) =>
-  gatedImageUrl(src, Astro.url.pathname),
-);
+interface Props {
+  /** Image URLs, or each with its description. */
+  collection?: (string | { src: string; alt: string })[];
+}
+const collection = (Astro.props.collection ?? []).map((item, index) => {
+  const { src, alt } = typeof item === "string" ? { src: item, alt: `Gallery image ${index + 1}` } : item;
+  return { src: gatedImageUrl(src, Astro.url.pathname), alt };
+});
 ---
 
 <section class="gallery" aria-label="Image gallery">
   {
-    collection.map((item, index) => (
+    collection.map(({ src, alt }) => (
       <div class="gallery-item">
         <img
-          src={item}
-          alt={`Gallery image ${index + 1}`}
+          src={src}
+          alt={alt}
           loading="lazy"
           tabindex="0"
           aria-haspopup="dialog"

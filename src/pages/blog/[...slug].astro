@@ -4,9 +4,11 @@ import PostDetails from "@components/PostDetails.astro";
 import { formatDate } from "../../utils";
 import Imgmdx from "@components/img.mdx.astro";
 import Codemdx from "@components/Code.mdx.astro";
+import Note from "@components/note.astro";
 import Prose from "@components/Prose.astro";
 import { getCollection, render } from "astro:content";
-import { SITE_URL } from "../../constants";
+import { CATEGORIES, SITE_URL } from "../../constants";
+import { noteTitle, plainText } from "../../notes";
 import { getDescription } from "../../utils";
 
 export async function getStaticPaths() {
@@ -32,14 +34,20 @@ if (!entry) {
 
 const { Content } = await render(entry);
 
+// A note (#404) shows no title. Its page is named, in the browser tab and for
+// screen readers, after how it starts, or the title an older one has.
+const isNote = entry.data.category === CATEGORIES.MICRO;
+const title = isNote ? noteTitle(entry) : entry.data.title;
 const description =
-  entry.data.description || getDescription(undefined, entry.body);
+  entry.data.description ||
+  getDescription(undefined, isNote ? plainText(entry.body ?? "") : entry.body);
 const canonicalUrl = `${SITE_URL}/blog/${entry.id}`;
 const publishedTime = entry.data.date.toISOString();
 ---
 
 <ArticleLayout
-  title={entry.data.title}
+  title={title}
+  hideTitle={isNote}
   description={description}
   type="article"
   publishedTime={publishedTime}
@@ -50,7 +58,13 @@ const publishedTime = entry.data.date.toISOString();
     <PostDetails>
       <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
     </PostDetails>
-    <Prose><Content components={{ img: Imgmdx, pre: Codemdx }} /></Prose>
+    {
+      isNote ? (
+        <Note entry={entry} />
+      ) : (
+        <Prose><Content components={{ img: Imgmdx, pre: Codemdx }} /></Prose>
+      )
+    }
   </article>
 </ArticleLayout>
 

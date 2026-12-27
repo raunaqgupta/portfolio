@@ -25,7 +25,14 @@
   "services": [{ "binding": "IMAGES", "service": "r2-image", "remote": true }],
   // Passwords for /portfolio/* (workers/portfolioGate.js, scripts/passwords.mjs).
   // The session cookie is signed with the AUTH_SECRET secret.
-  "kv_namespaces": [{ "binding": "PASSWORDS", "id": "e5f1307e02fa4f0cbd30596e29e5174c" }],
+  // SHARED_POSTS records the notes sent to LinkedIn and X (workers/sharePosts.js),
+  // which the cron trigger below does through Buffer with the BUFFER_API_KEY secret.
+  "kv_namespaces": [
+    { "binding": "PASSWORDS", "id": "e5f1307e02fa4f0cbd30596e29e5174c" },
+    { "binding": "SHARED_POSTS", "id": "b7be6cb7ab574919a025df91f71478be" }
+  ],
+  // Cron triggers run on the deployed site only, not on previews.
+  "triggers": { "crons": ["*/10 * * * *"] },
   // Password attempts per IP at /unlock.
   "ratelimits": [
     {

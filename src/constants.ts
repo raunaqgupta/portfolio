@@ -10,6 +10,8 @@ export const DATE_FORMAT: Intl.DateTimeFormatOptions = {
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
+  // Dates are written as days, which parse to midnight UTC.
+  timeZone: "UTC",
 };
 
 export const ROUTES = {

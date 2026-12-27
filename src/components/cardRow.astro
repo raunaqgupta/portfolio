@@ -5,12 +5,14 @@
 // instead, one to its width, that scrolls sideways by swipe or the previous
 // and next buttons at the top right; each button moves it one card and is
 // disabled at its end. The buttons only show when there's something to
-// scroll to.
+// scroll to. With `scroll`, the cards are in that one row on wider screens
+// too, two to its width, as the notes are (#404).
 // The header and the grid are exo-ds Containers, as-is, as in the blog
 // (Figma cells 90:197 and 90:216), each padded 24px.
 //
 // The cards come from "collection" articles (collections), or are given
-// directly (items), e.g. side projects linking out to other sites.
+// directly (items), e.g. side projects linking out to other sites. Cards of
+// another kind go in the slot, each an <li class="card-row-item">.
 //
 // Each card is its artwork in a bordered box, with the project's title at the
 // bottom left over a white gradient that fades the artwork out behind it
@@ -51,9 +53,11 @@ interface Props {
   collections?: string[];
   /** Cards given directly, shown after any from collections. */
   items?: CardRowItem[];
+  /** One row that scrolls sideways on every screen, not only on mobile. */
+  scroll?: boolean;
 }
 
-const { title, id, collections = [], items: given = [] } = Astro.props;
+const { title, id, collections = [], items: given = [], scroll = false } = Astro.props;
 
 const fromCollections: CardRowItem[] = (
   await Promise.all(
@@ -78,7 +82,7 @@ const items = [...fromCollections, ...given];
 const headingId = id ? `${id}-title` : undefined;
 ---
 
-<section class="card-row" id={id} aria-labelledby={headingId}>
+<section class:list={["card-row", { scroll }]} id={id} aria-labelledby={headingId}>
   <Container as="header" class="card-row-header">
     <h2 class="card-row-title" id={headingId}>{title}</h2>
     <div class="card-row-nav" hidden>
@@ -123,6 +127,7 @@ const headingId = id ? `${id}-title` : undefined;
           </li>
         ))
       }
+      <slot />
     </ol>
   </Container>
 </section>
@@ -231,46 +236,54 @@ const headingId = id ? `${id}-title` : undefined;
     gap: 8px;
   }
 
+  /* One row that scrolls sideways, a card to its width. The scroller spans
+     the cell, with the 24px inset inside it, so the next card just peeks in
+     at the edge. The list is sized to its cards, so the scroller's right
+     padding follows the last one. */
   .card-row :global(.card-row-track) {
     padding: 8px 24px 24px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 24px;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
   }
 
-  /* Two cards to a row, 16px apart both ways. */
+  .card-row :global(.card-row-track)::-webkit-scrollbar {
+    display: none;
+  }
+
   .card-row-list {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: calc(100cqi - 48px);
     gap: 16px;
+    width: max-content;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  /* On mobile, one row that scrolls sideways. The scroller spans the cell,
-     with the 24px inset inside it, so the next card just peeks in at the
-     edge. The list is sized to its cards, so the scroller's right padding
-     follows the last one. */
-  @media only screen and (max-width: 700px) {
-    .card-row :global(.card-row-track) {
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-padding-inline: 24px;
-      scrollbar-width: none;
-      overscroll-behavior-x: contain;
+  .card-row-list > :global(.card-row-item) {
+    scroll-snap-align: start;
+  }
+
+  /* On wider screens, two cards to a row, 16px apart both ways, in as many
+     rows as they need, or with `scroll` in the one row. */
+  @media not (max-width: 700px) {
+    .card-row.scroll .card-row-list {
+      grid-auto-columns: calc((100cqi - 48px - 16px) / 2);
     }
 
-    .card-row :global(.card-row-track)::-webkit-scrollbar {
-      display: none;
+    .card-row:not(.scroll) :global(.card-row-track) {
+      overflow: visible;
     }
 
-    .card-row-list {
-      grid-template-columns: none;
-      grid-auto-flow: column;
-      grid-auto-columns: calc(100cqi - 48px);
-      width: max-content;
-    }
-
-    .card-row-item {
-      scroll-snap-align: start;
+    .card-row:not(.scroll) .card-row-list {
+      grid-auto-flow: row;
+      grid-auto-columns: auto;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: auto;
     }
   }
 

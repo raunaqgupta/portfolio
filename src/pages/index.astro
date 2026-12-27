@@ -158,20 +158,20 @@ const dotted = (date: Date) =>
       </div>
 
       <div class="row">
-        {/* Short posts, in full and without titles (#404). The date links to the note's page. */}
-        <section class="col cell section" id="notes" aria-labelledby="notes-title">
-          <h2 class="section-title" id="notes-title">Notes</h2>
-          <ol class="posts notes">
+        <div class="col cell">
+          {/* Short posts, in full and without titles, a card each (#404). The
+              date links to the note's page. */}
+          <CardRow title="Notes" id="notes" scroll>
             {
               notes.map(({ entry, href }) => (
-                <li class="post">
+                <li class="card-row-item note-card">
                   <time datetime={entry.data.date.toISOString()}><a href={href}>{dotted(entry.data.date)}</a></time>
                   <Note entry={entry} />
                 </li>
               ))
             }
-          </ol>
-        </section>
+          </CardRow>
+        </div>
       </div>
 
       <div class="row row-post" aria-hidden="true"><div class="col"></div></div>
@@ -414,14 +414,6 @@ const dotted = (date: Date) =>
     list-style: none;
   }
 
-  /* The notes: two columns, read left to right, then down. */
-  .notes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 24px;
-    align-items: start;
-  }
-
   .post {
     box-sizing: border-box;
     display: flex;
@@ -432,14 +424,11 @@ const dotted = (date: Date) =>
     line-height: normal;
   }
 
-  .post time {
+  .post time,
+  .note-card time {
     color: var(--color-body-secondary);
     font-size: 14px;
     font-weight: 300;
-  }
-
-  .post time a {
-    color: inherit;
   }
 
   /* The link sits inline in its own paragraph, not as a flex item (which
@@ -450,6 +439,23 @@ const dotted = (date: Date) =>
     max-width: none;
     margin: 0;
     font-size: inherit;
+  }
+
+  /* A note's card: the project cards' square-cornered box, as tall as the
+     tallest note. */
+  .note-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    border: 1px solid var(--home-line);
+    box-shadow: 0.5px 0.5px 1px rgb(0 0 0 / 0.04);
+    line-height: normal;
+  }
+
+  .note-card time a {
+    color: inherit;
   }
 
   /* The name at the left, the profile links at the right. */
@@ -506,13 +512,6 @@ const dotted = (date: Date) =>
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  /* One column of notes, at the width the cards also go to one. */
-  @media only screen and (max-width: 700px) {
-    .notes {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
 
   /* On phones the artwork sits above the text, ruled off below it. */

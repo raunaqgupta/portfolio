@@ -4,4 +4,4 @@ category: micro
 share: [x]
 ---
 
-I can now write a short note on my website and have it posted here too. This is the first one.
+I can now write a short note on my website and have it show up on X too. This is the first one.

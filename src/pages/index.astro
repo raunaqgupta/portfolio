@@ -52,6 +52,9 @@ const notes = await getNotes();
 
       <section class="slide" id="timeline" aria-labelledby="timeline-title">
         <div class="slide-card">
+          {/* Work's content is in a box of its own, with its title (Figma node
+              188:301). */}
+          <div class="work-box">
           <div class="slide-header">
             <h2 class="slide-title" id="timeline-title">Work</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
@@ -60,6 +63,7 @@ const notes = await getNotes();
             </Button>
           </div>
           <Timeline />
+          </div>
         </div>
       </section>
 
@@ -92,6 +96,7 @@ const notes = await getNotes();
     --home-line: #e3e9ef;
     --home-line-strong: #c9d3dd;
     --home-ink: #333;
+    --home-title: #000;
     --home-muted: #666;
     margin: 0;
     background-color: var(--home-bg);
@@ -105,6 +110,7 @@ const notes = await getNotes();
       --home-line: var(--exo-color-border);
       --home-line-strong: var(--color-body-secondary);
       --home-ink: var(--color-heading);
+      --home-title: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
   }
@@ -280,6 +286,45 @@ const notes = await getNotes();
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  }
+
+  /* Work (Figma node 188:301): no outline round the card, which only scrolls
+     and fades its content; the content is in a square box outlined in the
+     timeline's grey instead, at the card's top, with its title showing. */
+  #timeline::after {
+    border-color: transparent;
+  }
+
+  #timeline .slide-card {
+    padding-block: 0;
+    scroll-padding-block: 0;
+  }
+
+  .work-box {
+    padding: 24px;
+    border: 1px solid var(--exo-color-border);
+  }
+
+  .work-box .slide-header {
+    justify-content: space-between;
+    margin-bottom: 26px;
+  }
+
+  @media (min-width: 901px) {
+    .work-box .slide-title {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      color: var(--home-title);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 24px;
     }
   }
 

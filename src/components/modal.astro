@@ -1,8 +1,7 @@
 ---
-import ArrowLeft from "../assets/icons/arrow-left.svg";
-import ArrowRight from "../assets/icons/arrow-right.svg";
-import Cross from "../assets/icons/cross.svg";
-import Button from "./button.astro";
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import { ArrowLeftIcon, ArrowRightIcon, Cross2Icon } from "exo-ds/icon/icons";
 
 // The image viewer: clicking (or pressing Enter or Space on) an image in
 // `scope` opens it here, with previous/next through that scope's images.
@@ -18,25 +17,16 @@ const { scope = "main" } = Astro.props;
 <dialog class="image-viewer" data-scope={scope}>
   <div class="heading">
     <div class="left">
-      <Button
-        class="nav prev"
-        aria-label="Previous image"
-        iconOnly={true}
-        preIcon={ArrowLeft}
-      />
-      <Button
-        class="nav next"
-        aria-label="Next image"
-        iconOnly={true}
-        preIcon={ArrowRight}
-      />
+      <Button icon size="sm" class="nav prev" aria-label="Previous image">
+        <Icon icon={ArrowLeftIcon} />
+      </Button>
+      <Button icon size="sm" class="nav next" aria-label="Next image">
+        <Icon icon={ArrowRightIcon} />
+      </Button>
     </div>
-    <Button
-      class="nav close"
-      aria-label="Close modal"
-      iconOnly={true}
-      preIcon={Cross}
-    />
+    <Button icon size="sm" class="nav close" aria-label="Close modal">
+      <Icon icon={Cross2Icon} />
+    </Button>
   </div>
   <div class="content">
     <img src="" alt="" />
@@ -148,9 +138,9 @@ const { scope = "main" } = Astro.props;
 
 <style>
   dialog {
-    background-color: var(--color-bg);
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
+    background-color: var(--home-bg, var(--color-bg));
+    border: 1px solid var(--exo-color-border-strong, var(--color-border));
+    border-radius: 0;
     box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
     /* Padding and border inside the size limits, or a phone-width viewer
        runs past the screen's right edge (#347). */
@@ -167,6 +157,22 @@ const { scope = "main" } = Astro.props;
   dialog[open] {
     display: flex;
     flex-direction: column;
+  }
+
+  /* On the home page it covers the carousel's column and the card, between
+     the header and the footer (#407), and the page's lines show round it. */
+  :global(.slides) dialog {
+    inset: var(--head) var(--edge) var(--foot);
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    box-shadow: none;
+  }
+
+  :global(.slides) dialog::backdrop {
+    background: none;
   }
 
   .heading {
@@ -198,6 +204,6 @@ const { scope = "main" } = Astro.props;
     max-height: 100%;
     object-fit: contain;
     border: 1px solid var(--color-border-1);
-    border-radius: 12px;
+    border-radius: 0;
   }
 </style>

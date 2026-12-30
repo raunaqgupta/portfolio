@@ -1,6 +1,8 @@
 ---
 const { title, actions, textAlign = "left" } = Astro.props;
-import Button from "@components/button.astro";
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import { ExternalLinkIcon } from "exo-ds/icon/icons";
 ---
 
 <div class="heading">
@@ -8,8 +10,15 @@ import Button from "@components/button.astro";
   {
     actions && (
       <div class="actions">
-        {actions.map((action) => (
-          <Button {...action} />
+        {actions.map(({ label, url, isExternal }) => (
+          <Button
+            href={url}
+            size="sm"
+            {...(isExternal ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+          >
+            {label}
+            {isExternal && <Icon icon={ExternalLinkIcon} />}
+          </Button>
         ))}
       </div>
     )

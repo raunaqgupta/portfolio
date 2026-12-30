@@ -145,11 +145,12 @@ const crumb = article && sectionNames[article.section];
           {opened("notes") && <SlideArticleView {...article!}><slot /></SlideArticleView>}
         </div>
       </div>
+      {/* The picture viewer, in the slides so it gets their sizes. */}
+      <Modal scope=".slide-article .body, #notes .note" />
     </main>
     <SlideArticle open={article?.path} />
     {/* The password for the portfolio projects (#365). */}
     <UnlockModal />
-    <Modal scope=".slide-article .body, #notes .note" />
   </body>
 </BaseLayout>
 

@@ -86,23 +86,21 @@ const notes = await getNotes();
 </BaseLayout>
 
 <style>
-  /* The home page's colours, on the design's grey page with white cards. */
+  /* The home page's colours: a white page, as its cards are. */
   :global(body) {
-    --page-bg: #f6f8fa;
     --home-bg: #fff;
     --home-line: #e3e9ef;
     --home-line-strong: #c9d3dd;
     --home-ink: #333;
     --home-muted: #666;
     margin: 0;
-    background-color: var(--page-bg);
+    background-color: var(--home-bg);
     color: var(--home-ink);
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
 
   @media (prefers-color-scheme: dark) {
     :global(body) {
-      --page-bg: var(--color-bg);
       --home-bg: var(--color-bg);
       --home-line: var(--exo-color-border);
       --home-line-strong: var(--color-body-secondary);

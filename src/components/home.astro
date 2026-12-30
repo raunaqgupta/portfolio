@@ -16,6 +16,7 @@
 // The article's page passes `article`, its content in the slot, and its own
 // title, description and the like for the head (`head`).
 import CardRow from "@components/cardRow.astro";
+import GridBackground from "@components/gridBackground.astro";
 import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
 import PostList from "@components/postList.astro";
@@ -60,6 +61,7 @@ const crumb = article && sectionNames[article.section];
 <BaseLayout {...(head as { title: string })}>
   <body>
     <main class="slides">
+      <GridBackground />
       <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
       {/* The frame round the slides stays still: the header, with the
           slide's name, the card's outline, and the footer. Only the slides'
@@ -369,9 +371,10 @@ const crumb = article && sectionNames[article.section];
   /* The frame round the cards, over the slides as they move: the header
      (Figma node 188:301, where it was in Work's card), with the slide's name
      at the left, 16px bold, and Work's Résumé button at the right, lined up
-     with the card's content; the card's outline; and the footer. The header
-     and footer are on the page's colour, so the content going in and out of
-     the card is only seen inside it. */
+     with the card's content; the card's outline; and the footer. The grid
+     round the card hides the content going in and out of it
+     (gridBackground.astro); without the grid, the header and footer do, on the
+     page's colour. */
   .frame {
     box-sizing: border-box;
     position: fixed;
@@ -393,6 +396,11 @@ const crumb = article && sectionNames[article.section];
     padding-inline: calc(var(--gutter) + 1px);
     background-color: var(--home-bg);
     pointer-events: auto;
+  }
+
+  :global(.gridded) .frame-head,
+  :global(.gridded) .frame :global(.slide-footer) {
+    background: none;
   }
 
   .frame-head {

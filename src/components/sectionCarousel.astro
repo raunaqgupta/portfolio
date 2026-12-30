@@ -41,7 +41,11 @@ const { symbols } = Astro.props;
   const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
   const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
   // What scrolls when a slide has more than fits.
-  const cards = slides.map((slide) => slide.querySelector<HTMLElement>(".slide-card")!);
+  // What scrolls in each slide: its card, or a box in it that scrolls instead
+  // (Work's, so its scrollbar is inside the box).
+  const cards = slides.map(
+    (slide) => slide.querySelector<HTMLElement>(".slide-scroll") ?? slide.querySelector<HTMLElement>(".slide-card")!,
+  );
   const count = slides.length;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   // Without a touch screen, only this script scrolls the page (index.astro).

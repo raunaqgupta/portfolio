@@ -55,6 +55,7 @@ const notes = await getNotes();
           {/* Work's content is in a box of its own, with its title (Figma node
               188:301). */}
           <div class="work-box">
+          <div class="slide-scroll">
           <div class="slide-header">
             <h2 class="slide-title" id="timeline-title">Work</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
@@ -63,6 +64,7 @@ const notes = await getNotes();
             </Button>
           </div>
           <Timeline />
+          </div>
           </div>
         </div>
       </section>
@@ -239,7 +241,8 @@ const notes = await getNotes();
   }
 
   @supports (animation-timeline: scroll(self)) {
-    .slide-card {
+    .slide-card,
+    .slide-scroll {
       mask-image: linear-gradient(
         transparent,
         #000 var(--fade-top) calc(100% - var(--fade-bottom)),
@@ -296,14 +299,36 @@ const notes = await getNotes();
     border-color: transparent;
   }
 
+  /* The box takes the card's height, and its content scrolls inside it, with
+     the scrollbar inside the box's outline, so the card itself doesn't scroll
+     or fade. */
   #timeline .slide-card {
     padding-block: 0;
-    scroll-padding-block: 0;
+    overflow: hidden;
+    mask-image: none;
+    animation: none;
   }
 
   .work-box {
-    padding: 24px;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
     border: 1px solid var(--exo-color-border);
+  }
+
+  .slide-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 24px;
+    scroll-padding-block: 24px;
+    overflow: hidden auto;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .slide-scroll {
+      overscroll-behavior-y: contain;
+    }
   }
 
   .work-box .slide-header {

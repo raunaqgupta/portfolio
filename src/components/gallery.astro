@@ -1,5 +1,17 @@
 ---
+import { existsSync } from "node:fs";
+import { IMAGE_BUCKET_URL } from "../constants";
 import { gatedImageUrl } from "../utils";
+
+// An animated picture (a GIF in the image bucket) shows a still of its first
+// frame, public/stills/<its path>.png, and plays only on hover or focus
+// (#407, animatedImages.ts). One with no still plays as before.
+function still(src: string) {
+  const url = new URL(src);
+  if (`${url.origin}` !== IMAGE_BUCKET_URL || !url.pathname.endsWith(".gif")) return undefined;
+  const path = `/stills${url.pathname.replace(/\.gif$/, ".png")}`;
+  return existsSync(`public${path}`) ? path : undefined;
+}
 
 // On a project page behind a password, images load through the www
 // origin so the password gate covers them (see gatedImageUrl).
@@ -9,16 +21,17 @@ interface Props {
 }
 const collection = (Astro.props.collection ?? []).map((item, index) => {
   const { src, alt } = typeof item === "string" ? { src: item, alt: `Gallery image ${index + 1}` } : item;
-  return { src: gatedImageUrl(src, Astro.url.pathname), alt };
+  return { src: gatedImageUrl(src, Astro.url.pathname), still: still(src), alt };
 });
 ---
 
 <section class="gallery" aria-label="Image gallery">
   {
-    collection.map(({ src, alt }) => (
+    collection.map(({ src, still, alt }) => (
       <div class="gallery-item">
         <img
-          src={src}
+          src={still ?? src}
+          data-animated={still && src}
           alt={alt}
           loading="lazy"
           tabindex="0"
@@ -28,6 +41,10 @@ const collection = (Astro.props.collection ?? []).map((item, index) => {
     ))
   }
 </section>
+
+<script>
+  import "../scripts/animatedImages";
+</script>
 
 <style>
   /* As in the Figma article frames (#371): three columns of images with no

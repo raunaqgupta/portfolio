@@ -77,7 +77,9 @@ const { scope = "main" } = Astro.props;
   function updateImage() {
     const modalImg = modal?.querySelector(".content img") as HTMLImageElement;
     if (modalImg && images[currentIndex]) {
-      modalImg.src = images[currentIndex].currentSrc || images[currentIndex].src;
+      // An animated picture plays here, not its still (animatedImages.ts).
+      const img = images[currentIndex];
+      modalImg.src = img.dataset.animated || img.currentSrc || img.src;
       modalImg.alt = images[currentIndex].alt || "";
     }
   }

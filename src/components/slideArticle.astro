@@ -73,6 +73,8 @@ const posts = await Promise.all(
 <script>
   import { PORTFOLIO_PROJECT_PARAM, SITE_NAME } from "../constants";
   import { requestUnlock } from "../scripts/portfolioUnlock";
+  // A project's gallery plays its animated pictures only on hover.
+  import "../scripts/animatedImages";
 
   const frame = document.querySelector<HTMLTemplateElement>("template#slide-article");
 

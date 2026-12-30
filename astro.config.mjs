@@ -4,8 +4,6 @@ import sitemap from "@astrojs/sitemap";
 import { unified } from "@astrojs/markdown-remark";
 import { transformerNotationHighlight } from "@shikijs/transformers";
 
-import sentry from "@sentry/astro";
-
 // https://astro.build/config
 export default defineConfig({
   site: "https://www.raunaqgupta.com",
@@ -24,11 +22,6 @@ export default defineConfig({
     sitemap({
       // Project pages sit behind a password (#322); keep them out.
       filter: (page) => !new URL(page).pathname.startsWith("/portfolio/"),
-    }),
-    sentry({
-      project: "javascript-astro",
-      org: "raunaq-gupta-mf",
-      authToken: process.env.SENTRY_AUTH_TOKEN,
     }),
   ],
   image: {

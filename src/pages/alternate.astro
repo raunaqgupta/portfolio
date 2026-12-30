@@ -1,13 +1,14 @@
 ---
-// An alternate home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606):
+// An alternate home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606,
+// and 182:2643 for how the page and its sections fill the screen):
 // the home page's sections as slides, beside a carousel of their 3D symbols.
 // Each slide fills the screen, and the page always comes to rest on one. Its
-// content is in a card, which can't be seen, as tall as the screen less a
-// margin above and below. Content taller than that scrolls inside the card, and
-// only once it's at its end does the page go on to the next slide, and from the
-// last to the first. The symbols stand in for the section
-// titles, which are only shown on mobile, where there's no carousel. Not
-// indexed, nor in the sitemap.
+// content is in an outlined card, as tall as the screen less a margin above and
+// below, and as wide as the page has room for. Content taller than that scrolls
+// inside the card, and only once it's at its end does the page go on to the
+// next slide, and from the last to the first. The symbols stand in for the
+// section titles, which are only shown on mobile, where there's no carousel.
+// Not indexed, nor in the sitemap.
 import CardRow from "@components/cardRow.astro";
 import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
@@ -118,13 +119,18 @@ const notes = await getNotes();
     scrollbar-width: none;
   }
 
-  /* The design's 1048px: the 152px carousel, 96px, and 800px of content, each
-     card and text set in from it by the gutter. The slides are as wide as the
-     screen, so they scroll wherever the pointer is. */
+  /* The page's container is at most 1280px wide, in the middle of the screen:
+     the carousel, 80px, and the card, which takes the rest. The design keeps
+     100px clear at each side. Narrower than its 1280px screen, that room goes
+     first, so the card keeps its width for as long as it can, and then the gap
+     closes up. The slides are as wide as the screen, so they scroll wherever
+     the pointer is. */
   .alternate {
-    --edge: max(32px, (100vw - 1048px) / 2);
-    --beside: calc(152px + clamp(32px, 7.5vw, 96px));
-    --gutter: 32px;
+    --carousel: 184px;
+    --edge: max(clamp(24px, (100vw - 1080px) / 2, 100px), (100vw - 1280px) / 2);
+    --beside: calc(var(--carousel) + clamp(24px, 6.25vw, 80px));
+    --margin: 24px;
+    --gutter: 24px;
     position: relative;
   }
 
@@ -143,8 +149,9 @@ const notes = await getNotes();
   }
 
   .slide {
-    --margin: 48px;
     box-sizing: border-box;
+    display: grid;
+    grid-template: 100% / 100%;
     height: 100vh;
     height: 100dvh;
     padding: var(--margin) var(--edge) var(--margin) calc(var(--edge) + var(--beside));
@@ -152,25 +159,48 @@ const notes = await getNotes();
     scroll-snap-stop: always;
   }
 
-  /* The gutter is inside the card, so the rows of cards can run into it. */
+  /* The card's outline, over the card rather than on it, as the card's edges
+     fade out its content. */
+  .slide::after {
+    content: "";
+    grid-area: 1 / 1;
+    border: 1px solid var(--home-line);
+    border-radius: 24px;
+    pointer-events: none;
+  }
+
   .slide-card {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    height: 100%;
-    padding-inline: var(--gutter);
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: calc(var(--gutter) + 1px);
+    /* So a link to the content in it doesn't scroll past the padding. */
+    scroll-padding-block: calc(var(--gutter) + 1px);
     overflow: hidden auto;
+    border-radius: 24px;
   }
 
+  /* The card grows with the screen, but its content stays the design's 736px,
+     in the middle of it. */
   .slide-card > :global(*) {
+    box-sizing: border-box;
     flex: none;
+    width: 100%;
+    max-width: 736px;
+    margin-inline: auto;
   }
 
   /* A card that scrolls can take focus itself, such as from a link to its
-     slide. It can't be seen, so an outline round it says nothing. */
+     slide: its outline shows it. */
   .slide-card:focus-visible {
     outline: none;
+  }
+
+  .slide:has(> .slide-card:focus-visible)::after {
+    border-color: var(--home-line-strong);
   }
 
   /* With a wheel or trackpad the carousel's script moves between slides. */
@@ -180,9 +210,9 @@ const notes = await getNotes();
     }
   }
 
-  /* The card's edges can't be seen, so content fades out at an edge it goes on
-     past, rather than being cut off. There's no fade at the content's own ends,
-     nor in browsers without scroll-driven animations. */
+  /* Content fades out at an edge of the card it goes on past. There's no fade
+     at the content's own ends, nor in browsers without scroll-driven
+     animations. */
   @property --fade-top {
     syntax: "<length>";
     inherits: false;
@@ -228,10 +258,7 @@ const notes = await getNotes();
 
   .intro :global(.intro-text) {
     box-sizing: border-box;
-    flex: none;
-    width: 100%;
     max-width: 540px;
-    margin-inline: auto;
     padding: 0;
   }
 
@@ -256,8 +283,7 @@ const notes = await getNotes();
     margin-bottom: 24px;
   }
 
-  /* The card rows, without the home page's cell padding round them. The row
-     keeps 8px round the cards for their hover tilt and focus rings. */
+  /* The card rows, without the home page's cell padding round them. */
   .alternate :global(.card-row-header) {
     justify-content: flex-end;
     padding: 0;
@@ -268,9 +294,17 @@ const notes = await getNotes();
   }
 
   .alternate :global(.card-row-track) {
-    margin-inline: calc(-1 * var(--gutter));
-    padding: 8px var(--gutter);
-    scroll-padding-inline: var(--gutter);
+    padding: 0;
+  }
+
+  /* Where a row scrolls sideways, it runs to the card's edges, with 8px above
+     and below for the cards' focus rings. */
+  @media (max-width: 700px) {
+    .alternate :global(.card-row-track) {
+      margin: -8px calc(-1 * var(--gutter));
+      padding: 8px var(--gutter);
+      scroll-padding-inline: var(--gutter);
+    }
   }
 
   .alternate :global(.card-row-list) {
@@ -313,13 +347,10 @@ const notes = await getNotes();
   /* No carousel: the slides take the whole width, each under its title. */
   @media (max-width: 900px) {
     .alternate {
-      --edge: max(0px, (100vw - 800px) / 2);
+      --edge: 12px;
       --beside: 0px;
-      --gutter: 24px;
-    }
-
-    .slide {
-      --margin: 24px;
+      --margin: 12px;
+      --gutter: 20px;
     }
 
     .intro :global(.intro-text) {

@@ -1,6 +1,6 @@
 ---
-// The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418
-// and 179:1606): every section's symbol on a ring that stands upright and
+// The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418,
+// 179:1606 and 182:2643): every section's symbol on a ring that stands upright and
 // turns with the page. The symbol of the slide on screen is at the front, with
 // the one before it above and the one after it below, smaller and translucent.
 // The rest are out of sight until the ring brings them round.
@@ -215,7 +215,7 @@ const { symbols } = Astro.props;
     --bleed: 16px;
     position: fixed;
     top: calc(50% - var(--symbol) / 2);
-    left: var(--edge);
+    left: calc(var(--edge) + var(--bleed));
     z-index: 1;
     width: var(--symbol);
     height: var(--symbol);

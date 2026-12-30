@@ -69,7 +69,6 @@ const articles = [
   // The breadcrumb, in the frame's header (index.astro).
   const crumbs = document.querySelector<HTMLElement>(".crumbs");
   const crumbList = crumbs?.querySelector<HTMLAnchorElement>(".crumb-list");
-  const crumbTitle = crumbs?.querySelector<HTMLElement>(".crumb-title");
   // Has the header show the breadcrumb, or the section's name again.
   const updateHeader = () => document.dispatchEvent(new Event("articlechange"));
 
@@ -165,7 +164,8 @@ const articles = [
     const view = (frame.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
     const { name, href } = section(slide);
     if (crumbList) {
-      crumbList.textContent = name;
+      const label = crumbList.querySelector(".crumb-name");
+      if (label) label.textContent = name;
       crumbList.href = href;
     }
     const listScroll = card.scrollTop;
@@ -191,7 +191,6 @@ const articles = [
   }
 
   function setTitle(view: HTMLElement, title: string, hidden = false) {
-    if (crumbTitle) crumbTitle.textContent = title;
     const heading = view.querySelector(".title")!;
     heading.textContent = title;
     heading.classList.toggle("visually-hidden", hidden);

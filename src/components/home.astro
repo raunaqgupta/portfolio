@@ -25,7 +25,7 @@ import SlideFooter from "@components/slideFooter.astro";
 import Timeline from "@components/timeline.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
-import { DownloadIcon, LockClosedIcon, LockOpen1Icon } from "exo-ds/icon/icons";
+import { ArrowLeftIcon, DownloadIcon, LockClosedIcon, LockOpen1Icon } from "exo-ds/icon/icons";
 import SlideArticle from "@components/slideArticle.astro";
 import UnlockModal from "@components/unlockModal.astro";
 import Modal from "@components/modal.astro";
@@ -71,12 +71,16 @@ const crumb = article && sectionNames[article.section];
         <header class="frame-head">
           <p class="frame-name" aria-hidden="true" hidden={!!article}>{crumb ? crumb.name : "Raunaq Gupta"}</p>
           {/* In place of the name while the slide has an article open (#410):
-              its section, a link back to the list, then the article.
+              a left arrow and its section, a link back to the list.
               slideArticle.astro fills it in. */}
           <nav class="crumbs" aria-label="Breadcrumb" hidden={!article}>
             <ol>
-              <li><a class="crumb-list" href={crumb?.href ?? "/"}>{crumb?.name}</a></li>
-              <li class="crumb-title" aria-current="page">{article?.title}</li>
+              <li>
+                <a class="crumb-list" href={crumb?.href ?? "/"}>
+                  <Icon icon={ArrowLeftIcon} />
+                  <span class="crumb-name">{crumb?.name}</span>
+                </a>
+              </li>
             </ol>
           </nav>
           <Button variant="ghost" size="sm" class="frame-resume" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf" hidden>
@@ -485,24 +489,14 @@ const crumb = article && sectionNames[article.section];
     margin: 0;
   }
 
-  .crumbs .crumb-title {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .crumb-title::before {
-    content: "/";
-    margin-right: 8px;
-    color: var(--home-line-strong);
-    font-weight: 400;
-  }
-
   /* The site's own link underline (baseLayout.astro) is the only one: it
      grows on hover. */
+  /* Back to the parent list: a left arrow and its name, without the open
+     article's title (#407). */
   .crumb-list {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     color: var(--home-muted);
   }
 

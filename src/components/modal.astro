@@ -168,7 +168,6 @@ const { scope = "main" } = Astro.props;
     max-width: none;
     max-height: none;
     margin: 0;
-    box-shadow: none;
   }
 
   /* The page behind is dimmed, as it was before the viewer moved here. */
@@ -182,6 +181,30 @@ const { scope = "main" } = Astro.props;
     overflow: visible;
   }
 
+  /* The slide's double outline (home.astro's .frame-card), so it lies
+     exactly over the slide's own lines where they meet. */
+  :global(.slides) dialog {
+    border: 1px solid var(--exo-color-border-strong);
+    outline: 1px solid var(--exo-color-border-strong);
+    outline-offset: var(--exo-space-1);
+    box-shadow: 0 0 0 var(--exo-space-1) var(--home-bg);
+  }
+
+  :global(.slides) dialog::before,
+  :global(.slides) dialog::after {
+    content: "";
+    position: absolute;
+    inset: -1px calc(-1px - var(--exo-space-1));
+    border-block: 1px solid var(--exo-color-border-strong);
+    pointer-events: none;
+  }
+
+  :global(.slides) dialog::after {
+    inset: calc(-1px - var(--exo-space-1)) -1px;
+    border-block: none;
+    border-inline: 1px solid var(--exo-color-border-strong);
+  }
+
   :global(.slides) .heading {
     position: absolute;
     bottom: 100%;
@@ -191,6 +214,9 @@ const { scope = "main" } = Astro.props;
     margin: 0;
     padding: 0;
     border: 0;
+    /* Filled, so they read on the dimmed page. */
+    --exo-button-secondary-bg-top: var(--home-bg);
+    --exo-button-secondary-bg-bottom: var(--home-bg);
   }
 
   /* The header's own name or path would sit under them, so it hides while

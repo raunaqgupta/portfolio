@@ -202,9 +202,11 @@ const notes = await getNotes();
         #000 var(--fade-top) calc(100% - var(--fade-bottom)),
         transparent
       );
+      /* The time is only a stand-in, as scrolling drives these: without one,
+         the build writes 0s, which never shows the steps between. */
       animation:
-        fade-top linear both,
-        fade-bottom linear both;
+        fade-top 1ms linear both,
+        fade-bottom 1ms linear both;
       animation-timeline: scroll(self);
       animation-range:
         0 32px,

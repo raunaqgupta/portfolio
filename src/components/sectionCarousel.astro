@@ -41,6 +41,11 @@ const { symbols } = Astro.props;
   const cards = slides.map((slide) => slide.querySelector<HTMLElement>(".slide-card")!);
   const count = slides.length;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Without a touch screen, only this script scrolls the page (alternate.astro).
+  // Otherwise the browser takes some turns of a wheel itself, moves part of the
+  // way to the next slide, and then snaps back.
+  const touch = window.matchMedia("(any-pointer: coarse)");
+  const root = document.documentElement;
 
   // The slides loop. The page is as tall as all of them, and each has a place
   // in it. Whenever the page comes to rest, the places are dealt out again so
@@ -90,6 +95,41 @@ const { symbols } = Astro.props;
     turn(first + place);
   }
 
+  const DURATION = 500;
+  let animation = 0;
+
+  function stop() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    target = null;
+    root.classList.remove("moving");
+  }
+
+  /**
+   * Scroll the page to a place. The browser's own smooth scrolling can be cut
+   * short, and its snapping then goes back to the slide it came from.
+   */
+  function scrollToPlace(place: number) {
+    cancelAnimationFrame(animation);
+    target = place;
+    // No snapping on the way.
+    root.classList.add("moving");
+    const from = window.scrollY / height();
+    const start = performance.now();
+    const step = (now: number) => {
+      const time = reduceMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / DURATION);
+      const eased = 1 - (1 - time) ** 3;
+      window.scrollTo({ top: (from + (place - from) * eased) * height(), behavior: "instant" });
+      if (time < 1) {
+        animation = requestAnimationFrame(step);
+      } else {
+        stop();
+        rest();
+      }
+    };
+    animation = requestAnimationFrame(step);
+  }
+
   /**
    * Move a slide forward, to its top, or back, to its end, so that a slide
    * taller than its card reads on from there.
@@ -97,16 +137,16 @@ const { symbols } = Astro.props;
   function move(by: 1 | -1) {
     const place = (target ?? Math.round(window.scrollY / height())) + by;
     if (place < 0 || place >= count) return;
-    target = place;
     const card = cards[wrap(first + place)];
     card.scrollTop = by < 0 ? card.scrollHeight : 0;
-    window.scrollTo({ top: place * height(), behavior: reduceMotion.matches ? "instant" : "smooth" });
+    scrollToPlace(place);
   }
 
+  /** Once the page is still, put the slide it's nearest to in the middle place. */
   function rest() {
-    target = null;
-    const place = Math.round(window.scrollY / height());
-    if (place !== MIDDLE) center(wrap(first + place));
+    if (animation) return;
+    const place = window.scrollY / height();
+    if (Math.abs(place - MIDDLE) * height() > 1) center(wrap(first + Math.round(place)));
   }
 
   let frame = 0;
@@ -117,7 +157,21 @@ const { symbols } = Astro.props;
     });
   };
   window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", schedule);
+  window.addEventListener("resize", () => {
+    // Nothing else keeps the slide in place when its height changes.
+    if (!touch.matches && !animation) center(current);
+    schedule();
+  });
+  // A finger takes over from a slide on its way.
+  window.addEventListener("touchstart", () => animation && stop(), { passive: true });
+  // Tabbing to a link in another slide goes to that slide.
+  document.addEventListener("focusin", (event) => {
+    const slide = slides.indexOf((event.target as HTMLElement).closest<HTMLElement>(".slide")!);
+    if (slide < 0 || slide === wrap(first + (target ?? MIDDLE))) return;
+    stop();
+    center(slide);
+    schedule();
+  });
   if ("onscrollend" in window) {
     window.addEventListener("scrollend", rest);
   } else {
@@ -131,7 +185,10 @@ const { symbols } = Astro.props;
 
   // The places change, so a remembered scroll position means nothing.
   history.scrollRestoration = "manual";
-  document.documentElement.classList.add("looping");
+  root.classList.add("looping");
+  const setPaged = () => root.classList.toggle("paged", !touch.matches);
+  setPaged();
+  touch.addEventListener("change", setPaged);
   const linked = location.hash && document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".slide");
   center(linked ? slides.indexOf(linked) : 0);
   update();
@@ -141,13 +198,12 @@ const { symbols } = Astro.props;
   const hasMore = (card: HTMLElement, by: number) =>
     by > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 1 : card.scrollTop > 1;
 
-  // The browser's own snapping springs back from anything less than half a
-  // screen, which is most turns of a mouse wheel. So one gesture of a wheel or
+  // One gesture of a wheel or
   // trackpad either scrolls inside the card or, when it starts at the card's
   // end, moves one slide. The rest of that gesture, such as a trackpad's
   // momentum, does nothing more. Touch keeps the browser's snapping.
   const PAUSE = 180;
-  const gesture = { last: 0, delta: 0, busy: 0, inside: false };
+  const gesture = { last: 0, delta: 0, busy: 0, sum: 0, inside: false, moved: false };
   document.addEventListener(
     "wheel",
     (event) => {
@@ -163,7 +219,12 @@ const { symbols } = Astro.props;
         (now - gesture.busy > 700 && Math.abs(by) >= 30 && Math.abs(by) >= gesture.delta);
       gesture.last = now;
       gesture.delta = Math.abs(by);
-      if (fresh) gesture.inside = more;
+      if (fresh) {
+        gesture.inside = more;
+        gesture.sum = 0;
+        gesture.moved = false;
+      }
+      gesture.sum += by;
 
       if (gesture.inside && more) {
         gesture.busy = now;
@@ -174,9 +235,11 @@ const { symbols } = Astro.props;
         return;
       }
       if (event.cancelable) event.preventDefault();
-      if (fresh && Math.abs(by) >= 4) {
+      // A slow turn can begin with less than a move is worth, so it adds up.
+      if (!gesture.inside && !gesture.moved && Math.abs(gesture.sum) >= 4) {
         gesture.busy = now;
-        move(by > 0 ? 1 : -1);
+        gesture.moved = true;
+        move(gesture.sum > 0 ? 1 : -1);
       }
     },
     { passive: false },

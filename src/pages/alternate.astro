@@ -119,6 +119,16 @@ const notes = await getNotes();
     scrollbar-width: none;
   }
 
+  /* Where the carousel's script does all the scrolling, and while it does. */
+  :global(html.paged) {
+    overflow: hidden;
+  }
+
+  :global(html.paged),
+  :global(html.moving) {
+    scroll-snap-type: none;
+  }
+
   /* The page's container is at most 1280px wide, in the middle of the screen:
      the carousel, 80px, and the card, which takes the rest. The design keeps
      100px clear at each side. Narrower than its 1280px screen, that room goes

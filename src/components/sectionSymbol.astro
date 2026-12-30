@@ -103,6 +103,15 @@ const size = 152 + 2 * BLEED;
       if (!frame) frame = requestAnimationFrame(tick);
     }
 
+    // Only the symbol in front can be dragged (#415): a press on another
+    // never reaches the drag, so it's only a click, to go to its section.
+    item?.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!front()) event.stopPropagation();
+      },
+      true,
+    );
     // setDragRotate binds the drag listeners; it's missing from the types.
     (illo as unknown as { setDragRotate(item: Zdog.Anchor): void }).setDragRotate(model);
     illo.onDragStart = () => {

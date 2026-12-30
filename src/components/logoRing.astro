@@ -93,6 +93,15 @@ const { size, canvas } = measureRing(RING);
     const item = canvas.closest(".ring-item");
     // Only the symbol in front turns (#407), as in sectionSymbol.astro.
     const front = () => !item || item.classList.contains("active");
+    // Only the symbol in front can be dragged (#415): a press on another
+    // never reaches the drag, so it's only a click, to go to its section.
+    item?.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!front()) event.stopPropagation();
+      },
+      true,
+    );
     const lines = () => {
       const inactive = item && !item.classList.contains("active");
       logo.setLines(

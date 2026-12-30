@@ -342,8 +342,12 @@ const { symbols } = Astro.props;
     pointer-events: auto;
   }
 
+  /* Over the symbols' own grab cursor (sectionSymbol.astro, logoRing.astro),
+     which is for the front one. */
   .ring-item.before,
-  .ring-item.after {
+  .ring-item.after,
+  .ring-item.before :global(canvas),
+  .ring-item.after :global(canvas) {
     cursor: pointer;
   }
 

@@ -272,7 +272,6 @@ const crumb = article && sectionNames[article.section];
     grid-area: 1 / 1;
     z-index: 3;
     border: 1px solid transparent;
-    border-radius: 0;
     pointer-events: none;
   }
 
@@ -287,7 +286,6 @@ const crumb = article && sectionNames[article.section];
     /* So a link to the content in it doesn't scroll past the padding. */
     scroll-padding-block: calc(var(--gutter) + 1px);
     overflow: hidden auto;
-    border-radius: 0;
   }
 
   /* More room above and below an open article (#411), clear of the fades at
@@ -314,7 +312,7 @@ const crumb = article && sectionNames[article.section];
   }
 
   .slide:has(> .slide-card:focus-visible)::after {
-    border-color: var(--home-line-strong);
+    border-color: var(--home-muted);
   }
 
   /* With a wheel or trackpad the carousel's script moves between slides. */
@@ -474,14 +472,39 @@ const crumb = article && sectionNames[article.section];
     color: var(--home-ink);
   }
 
+  /* The page grid's ruled lines, as the home page had them before the
+     carousel (#390, #400): a double outline, its lines a 4px gap apart and
+     crossing in the corners, the gap filled so nothing shows in it. */
   .frame-card {
-    border: 1px solid var(--home-line);
-    border-radius: 0;
+    position: relative;
+    border: 1px solid var(--exo-color-border-strong);
+    outline: 1px solid var(--exo-color-border-strong);
+    outline-offset: var(--exo-space-1);
+    box-shadow: 0 0 0 var(--exo-space-1) var(--home-bg);
   }
 
-  /* 2px dashes, 2px apart, in the outline's colour. They run under the card,
-     whose outline covers them where they meet it. */
+  /* The inner lines, on across the gap to the outer ones. */
+  .frame-card::before,
+  .frame-card::after {
+    content: "";
+    position: absolute;
+    inset: -1px calc(-1px - var(--exo-space-1));
+    border-block: 1px solid var(--exo-color-border-strong);
+  }
+
+  .frame-card::after {
+    inset: calc(-1px - var(--exo-space-1)) -1px;
+    border-block: none;
+    border-inline: 1px solid var(--exo-color-border-strong);
+  }
+
+  /* Past the outline the lines are dashed, and lighter: 3px dashes, 3px
+     apart. They run under the card, whose outline covers them where they
+     meet it. A gradient, not a dashed border, which WebKit doesn't always
+     paint. */
   .guides {
+    --double: calc(var(--exo-space-1) + 2px);
+    --out: calc(var(--exo-space-1) + 1px);
     position: fixed;
     inset: 0;
     z-index: -1;
@@ -489,41 +512,48 @@ const crumb = article && sectionNames[article.section];
 
   .guide {
     position: absolute;
-    --dash: var(--home-line) 0 2px, transparent 2px 4px;
   }
 
   .guide.row {
+    --dashes: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0);
     left: 0;
     right: 0;
-    height: 1px;
-    background: repeating-linear-gradient(to right, var(--dash));
+    height: var(--double);
+    background:
+      var(--dashes) left top / 6px 1px repeat-x,
+      var(--dashes) left bottom / 6px 1px repeat-x;
   }
 
   .guide.col {
+    --dashes: linear-gradient(var(--exo-color-border) 50%, transparent 0);
     top: 0;
     bottom: 0;
-    width: 1px;
-    background: repeating-linear-gradient(to bottom, var(--dash));
+    width: var(--double);
+    background:
+      var(--dashes) left top / 1px 6px repeat-y,
+      var(--dashes) right top / 1px 6px repeat-y;
   }
 
   .guide.top {
-    top: var(--head);
+    top: calc(var(--head) - var(--out));
   }
 
   .guide.bottom {
-    bottom: var(--foot);
+    bottom: calc(var(--foot) - var(--out));
   }
 
+  /* One line, as it's no edge of the outline. */
   .guide.column {
     left: var(--edge);
+    width: 1px;
   }
 
   .guide.left {
-    left: calc(var(--edge) + var(--beside));
+    left: calc(var(--edge) + var(--beside) - var(--out));
   }
 
   .guide.right {
-    right: var(--edge);
+    right: calc(var(--edge) - var(--out));
   }
 
   /* No carousel, so no column to mark. */
@@ -599,25 +629,24 @@ const crumb = article && sectionNames[article.section];
     max-width: none;
   }
 
-  /* The design's cards: white, 16px corners, and the artwork set in 3px with
-     corners to match. */
+  /* The design's cards: white, square cornered, and the artwork set in 3px. */
   .slides :global(.card-art) {
     --inset: 3px;
-    border-radius: 16px;
+    border-radius: 0;
     box-shadow: none;
   }
 
   .slides :global(.card) {
-    border-radius: 16px;
+    border-radius: 0;
   }
 
   .slides :global(.card-art img),
   .slides :global(.card-label) {
-    border-radius: 13px;
+    border-radius: 0;
   }
 
   .slides :global(.note-card) {
-    border-radius: 16px;
+    border-radius: 0;
     background-color: var(--home-bg);
     box-shadow: none;
   }

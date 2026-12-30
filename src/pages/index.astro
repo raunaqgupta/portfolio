@@ -292,37 +292,34 @@ const notes = await getNotes();
     }
   }
 
-  /* Work (Figma node 188:301): no outline round the card, which only scrolls
-     and fades its content; the content is in a square box outlined in the
-     timeline's grey instead, at the card's top, with its title showing. */
-  #timeline::after {
-    border-color: transparent;
-  }
-
-  /* The box takes the card's height, and its content scrolls inside it, with
-     the scrollbar inside the box's outline, so the card itself doesn't scroll
-     or fade. */
+  /* Work keeps the slides' rounded outline, but its content scrolls in a box
+     inside the card, so the scrollbar is just inside the outline and clear of
+     its rounded corners. The card itself doesn't scroll or fade. */
   #timeline .slide-card {
-    padding-block: 0;
+    padding: var(--gutter) 6px;
     overflow: hidden;
     mask-image: none;
     animation: none;
   }
 
-  .work-box {
+  #timeline .slide-card > .work-box {
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-height: 0;
-    border: 1px solid var(--exo-color-border);
+    max-width: none;
   }
 
   .slide-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    padding: 24px;
-    scroll-padding-block: 24px;
+    padding-inline: calc(var(--gutter) - 5px);
     overflow: hidden auto;
+  }
+
+  .slide-scroll > :global(*) {
+    max-width: 736px;
+    margin-inline: auto;
   }
 
   @media (hover: hover) and (pointer: fine) {

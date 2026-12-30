@@ -64,6 +64,7 @@ const { symbols } = Astro.props;
   /** The slide in the page's first place. */
   let first = 0;
   let current = 0;
+  let announced = -1;
   // The place a scroll is taking the page to, so quick ones add up.
   let target: number | null = null;
 
@@ -93,6 +94,12 @@ const { symbols } = Astro.props;
       item.style.zIndex = String(Math.round((1 - depth) * 100));
       item.classList.toggle("active", i === current);
     });
+    // The page's frame shows the slide's name (index.astro).
+    if (current !== announced) {
+      announced = current;
+      slides.forEach((slide, i) => slide.toggleAttribute("data-current", i === current));
+      document.dispatchEvent(new CustomEvent("slidechange", { detail: slides[current] }));
+    }
   }
 
   function update() {

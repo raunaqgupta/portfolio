@@ -158,9 +158,8 @@ const posts = await Promise.all(
 
   /** A slide's section: its name, and the link to it. */
   function section(slide: HTMLElement) {
-    const title = slide.querySelector<HTMLElement>(".slide-name");
     const id = slide.id || slide.querySelector<HTMLElement>("[id]:not(h2)")?.id || "";
-    return { name: title?.textContent?.trim() ?? "", href: `/#${id}` };
+    return { name: slide.dataset.name ?? "", href: `/#${id}` };
   }
 
   /** Puts the article view in a slide's card, in place of its list. */

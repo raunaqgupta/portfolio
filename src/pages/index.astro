@@ -34,69 +34,65 @@ const notes = await getNotes();
   <body>
     <main class="slides">
       <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
-      {/* Each slide: a header with its section's name over its card, and the
-          footer under it. Where the name is a heading's, as in the card rows
-          and the introduction, the header's copy isn't read out twice. */}
-      <section class="slide intro" id="home" aria-labelledby="intro-title">
-        <header class="slide-head"><p class="slide-name" aria-hidden="true">Raunaq Gupta</p></header>
-        <div class="slide-card">
-          <IntroText titleId="intro-title" />
-        </div>
-        <SlideFooter />
-      </section>
-
-      <div class="slide">
-        <header class="slide-head"><p class="slide-name" aria-hidden="true">Projects</p></header>
-        <div class="slide-card">
-          <CardRow title="Projects" id="projects" items={projects} />
-        </div>
-        <SlideFooter />
-      </div>
-
-      <div class="slide">
-        <header class="slide-head"><p class="slide-name" aria-hidden="true">Portfolio</p></header>
-        <div class="slide-card">
-          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
-        </div>
-        <SlideFooter />
-      </div>
-
-      <section class="slide" id="timeline" aria-labelledby="timeline-title">
-        <header class="slide-head">
-          <h2 class="slide-name" id="timeline-title">Work</h2>
-          <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+      {/* The frame round the slides stays still: the header, with the
+          slide's name, the card's outline, and the footer. Only the slides'
+          content moves, in and out of the card. The names are the slides'
+          headings', so they aren't read out twice. */}
+      <div class="frame">
+        <header class="frame-head">
+          <p class="frame-name" aria-hidden="true">Raunaq Gupta</p>
+          <Button variant="ghost" size="sm" class="frame-resume" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf" hidden>
             <Icon icon={DownloadIcon} />
             Résumé
           </Button>
         </header>
+        <div class="frame-card" aria-hidden="true"></div>
+        <SlideFooter />
+      </div>
+      <section class="slide intro" data-name="Raunaq Gupta" id="home" aria-labelledby="intro-title">
+        <div class="slide-card">
+          <IntroText titleId="intro-title" />
+        </div>
+      </section>
+
+      <div class="slide" data-name="Projects">
+        <div class="slide-card">
+          <CardRow title="Projects" id="projects" items={projects} />
+        </div>
+      </div>
+
+      <div class="slide" data-name="Portfolio">
+        <div class="slide-card">
+          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+        </div>
+      </div>
+
+      <section class="slide" data-name="Work" data-resume id="timeline" aria-labelledby="timeline-title">
         <div class="slide-card">
           {/* Work's content scrolls in a box of its own, so its scrollbar is
               inside the card's outline. */}
           <div class="work-box">
             <div class="slide-scroll">
+              <h2 class="slide-title" id="timeline-title">Work</h2>
               <Timeline />
             </div>
           </div>
         </div>
-        <SlideFooter />
       </section>
 
-      <section class="slide" id="blog" aria-labelledby="blog-title">
-        <header class="slide-head"><h2 class="slide-name" id="blog-title">Blog</h2></header>
+      <section class="slide" data-name="Blog" id="blog" aria-labelledby="blog-title">
         <div class="slide-card">
+          <h2 class="slide-title" id="blog-title">Blog</h2>
           <PostList />
         </div>
-        <SlideFooter />
       </section>
 
-      <div class="slide">
-        <header class="slide-head"><p class="slide-name" aria-hidden="true">Notes</p></header>
+      <div class="slide" data-name="Notes">
         <div class="slide-card">
           <CardRow title="Notes" id="notes">
             {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
           </CardRow>
         </div>
-        <SlideFooter />
       </div>
     </main>
     <SlideArticle />
@@ -105,6 +101,21 @@ const notes = await getNotes();
     <Modal scope=".slide-article .body, #notes .note" />
   </body>
 </BaseLayout>
+
+<script>
+  // The frame's header follows the slide in the card: its name, and Work's
+  // Résumé button.
+  const name = document.querySelector<HTMLElement>(".frame-name");
+  const resume = document.querySelector<HTMLElement>(".frame-resume");
+  function show(slide: HTMLElement | null) {
+    if (!slide) return;
+    if (name) name.textContent = slide.dataset.name ?? "";
+    if (resume) resume.hidden = !slide.hasAttribute("data-resume");
+  }
+  document.addEventListener("slidechange", (event) => show((event as CustomEvent<HTMLElement>).detail));
+  // The carousel may have placed the page before this ran.
+  show(document.querySelector<HTMLElement>(".slide[data-current]"));
+</script>
 
 <style>
   /* The home page's colours: a white page, as its cards are. */
@@ -160,6 +171,9 @@ const notes = await getNotes();
     --edge: max(clamp(24px, (100vw - 1080px) / 2, 100px), (100vw - 1280px) / 2);
     --beside: calc(var(--carousel) + clamp(24px, 6.25vw, 80px));
     --margin: 24px;
+    /* The frame's header, and its footer. */
+    --head: calc(var(--margin) + 36px);
+    --foot: 64px;
     --gutter: 24px;
     position: relative;
   }
@@ -181,22 +195,22 @@ const notes = await getNotes();
   .slide {
     box-sizing: border-box;
     display: grid;
-    /* Its header, its card, as tall as the rest of the screen, and its
-       footer. */
-    grid-template: auto minmax(0, 1fr) auto / 100%;
+    /* Its card, in the frame's: under the header, over the footer. */
+    grid-template: 100% / 100%;
     height: 100vh;
     height: 100dvh;
-    padding: 0 var(--edge) 0 calc(var(--edge) + var(--beside));
+    padding: var(--head) var(--edge) var(--foot) calc(var(--edge) + var(--beside));
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
 
-  /* The card's outline, over the card rather than on it, as the card's edges
-     fade out its content. */
+  /* A card's outline is the frame's, which stays still, but it shows when
+     the card has focus. */
   .slide::after {
     content: "";
-    grid-area: 2 / 1;
-    border: 1px solid var(--home-line);
+    grid-area: 1 / 1;
+    z-index: 3;
+    border: 1px solid transparent;
     border-radius: 24px;
     pointer-events: none;
   }
@@ -206,7 +220,7 @@ const notes = await getNotes();
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    grid-area: 2 / 1;
+    grid-area: 1 / 1;
     min-width: 0;
     padding: calc(var(--gutter) + 1px);
     /* So a link to the content in it doesn't scroll past the padding. */
@@ -295,36 +309,49 @@ const notes = await getNotes();
     padding: 0;
   }
 
-  /* The header over each card (Figma node 188:301, where it was in Work's
-     card): the section's name at the left, 16px bold, and any action at the
-     right, lined up with the card's content. The card rows' own titles are
-     for screen readers: the header shows them. */
-  .slide-head,
-  .slide :global(.slide-footer) {
+  /* The frame round the cards, over the slides as they move: the header
+     (Figma node 188:301, where it was in Work's card), with the slide's name
+     at the left, 16px bold, and Work's Résumé button at the right, lined up
+     with the card's content; the card's outline; and the footer. The header
+     and footer are on the page's colour, so the content going in and out of
+     the card is only seen inside it. */
+  .frame {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    grid-template: var(--head) minmax(0, 1fr) var(--foot) / 100%;
+    padding: 0 var(--edge) 0 calc(var(--edge) + var(--beside));
+    pointer-events: none;
+  }
+
+  .frame-head,
+  .frame :global(.slide-footer) {
     box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     padding-inline: calc(var(--gutter) + 1px);
+    background-color: var(--home-bg);
+    pointer-events: auto;
   }
 
-  /* The same height on every slide, with or without a button in it. */
-  .slide-head {
-    height: calc(var(--margin) + 36px);
+  .frame-head {
     padding-block: var(--margin) 12px;
   }
 
-  .slide-head > :global(*) {
+  .frame-head > :global([hidden]) {
+    display: none;
+  }
+
+  .frame-head > :global(*) {
     margin-block: -4px;
   }
 
-  .slide-head > .slide-name {
-    margin-block: 0;
-  }
-
-  .slide-name {
-    margin: 0;
+  .frame-name {
+    margin: 0 !important;
     color: var(--home-title);
     font-family: inherit;
     font-size: 16px;
@@ -332,10 +359,13 @@ const notes = await getNotes();
     line-height: 24px;
   }
 
-  .slide :global(.slide-footer) {
-    height: 64px;
+  .frame-card {
+    border: 1px solid var(--home-line);
+    border-radius: 24px;
   }
 
+  /* The slides' headings are for screen readers: the frame shows them. */
+  .slide-title,
   .slides :global(.card-row-title) {
     position: absolute;
     width: 1px;
@@ -460,8 +490,8 @@ const notes = await getNotes();
       margin-bottom: 16px;
     }
 
-    .slide :global(.slide-footer) {
-      height: 48px;
+    .slides {
+      --foot: 48px;
     }
   }
 </style>

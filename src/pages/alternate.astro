@@ -1,0 +1,292 @@
+---
+// An alternate home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606):
+// the home page's sections, each at least a screen tall with its content at
+// the middle, beside a carousel that shows the section's own 3D symbol. The
+// symbols stand in for the section titles, which are only shown on mobile,
+// where there's no carousel. Not indexed, nor in the sitemap.
+import CardRow from "@components/cardRow.astro";
+import IntroText from "@components/introText.astro";
+import NoteCard from "@components/noteCard.astro";
+import PostList from "@components/postList.astro";
+import SectionCarousel from "@components/sectionCarousel.astro";
+import SocialLinks from "@components/socialLinks.astro";
+import Timeline from "@components/timeline.astro";
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import { DownloadIcon } from "exo-ds/icon/icons";
+import ArticleModal from "@components/articleModal.astro";
+import UnlockModal from "@components/unlockModal.astro";
+import Modal from "@components/modal.astro";
+import BaseLayout from "../layouts/baseLayout.astro";
+import { HOME_DESCRIPTION, projects } from "../homeContent";
+import { getNotes } from "../notes";
+import { SITE_URL } from "../constants";
+
+const notes = await getNotes();
+---
+
+<BaseLayout title="Home" description={HOME_DESCRIPTION} canonicalUrl={SITE_URL} robots="noindex">
+  <body>
+    <main class="alternate">
+      <SectionCarousel
+        sections={[
+          { id: "home", symbol: "logo" },
+          { id: "projects", symbol: "projects" },
+          { id: "portfolio", symbol: "portfolio" },
+          { id: "timeline", symbol: "work" },
+          { id: "blog", symbol: "blog" },
+          { id: "notes", symbol: "notes" },
+        ]}
+      />
+      <div class="sections">
+        <section class="screen intro" id="home" aria-labelledby="intro-title">
+          <IntroText titleId="intro-title" />
+        </section>
+
+        <div class="screen">
+          <CardRow title="Projects" id="projects" items={projects} />
+        </div>
+
+        <div class="screen">
+          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+        </div>
+
+        <section class="screen" id="timeline" aria-labelledby="timeline-title">
+          <div class="screen-header">
+            <h2 class="screen-title" id="timeline-title">Work</h2>
+            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+              <Icon icon={DownloadIcon} />
+              Résumé
+            </Button>
+          </div>
+          <Timeline />
+        </section>
+
+        <section class="screen" id="blog" aria-labelledby="blog-title">
+          <h2 class="screen-title" id="blog-title">Blog</h2>
+          <PostList />
+        </section>
+
+        <div class="screen">
+          <CardRow title="Notes" id="notes" scroll>
+            {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
+          </CardRow>
+        </div>
+
+        <footer class="footer">
+          <p>© Raunaq Gupta</p>
+          <SocialLinks />
+        </footer>
+      </div>
+    </main>
+    <ArticleModal />
+    {/* The password for the portfolio projects (#365). */}
+    <UnlockModal />
+    <Modal scope="dialog.article-modal .body, #notes .note" />
+  </body>
+</BaseLayout>
+
+<style>
+  /* The home page's colours, on the design's grey page with white cards. */
+  :global(body) {
+    --page-bg: #f6f8fa;
+    --home-bg: #fff;
+    --home-line: #e3e9ef;
+    --home-line-strong: #c9d3dd;
+    --home-ink: #333;
+    --home-ink-strong: #000;
+    --home-muted: #666;
+    margin: 0;
+    background-color: var(--page-bg);
+    color: var(--home-ink);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(body) {
+      --page-bg: var(--color-bg);
+      --home-bg: var(--color-bg);
+      --home-line: var(--exo-color-border);
+      --home-line-strong: var(--color-body-secondary);
+      --home-ink: var(--color-heading);
+      --home-ink-strong: var(--color-heading);
+      --home-muted: var(--color-body-secondary);
+    }
+  }
+
+  /* The design's 1048px: the 152px carousel, 96px, and 800px of content. */
+  .alternate {
+    --gutter: 32px;
+    display: grid;
+    grid-template-columns: 152px minmax(0, 800px);
+    column-gap: clamp(32px, 7.5vw, 96px);
+    align-items: start;
+    justify-content: center;
+    padding-inline: 32px;
+  }
+
+  .screen {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: 96px var(--gutter);
+  }
+
+  .intro :global(.intro-text) {
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    max-width: 540px;
+    margin-inline: auto;
+    padding: 0;
+  }
+
+  /* The titles are for screen readers here: the symbols stand in for them. */
+  @media (min-width: 901px) {
+    .screen-title,
+    .alternate :global(.card-row-title) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .screen-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-bottom: 24px;
+  }
+
+  /* The card rows, without the home page's cell padding round them. The row
+     keeps 8px round the cards for their hover tilt and focus rings. */
+  .alternate :global(.card-row-header) {
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .alternate :global(.card-row-nav:not([hidden])) {
+    margin-bottom: 8px;
+  }
+
+  .alternate :global(.card-row-track) {
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 8px var(--gutter);
+    scroll-padding-inline: var(--gutter);
+  }
+
+  .alternate :global(.card-row-list) {
+    grid-auto-columns: 100cqi;
+  }
+
+  @media not (max-width: 700px) {
+    .alternate :global(.card-row.scroll .card-row-list) {
+      grid-auto-columns: calc((100cqi - 16px) / 2);
+    }
+  }
+
+  /* The design's cards: white, 16px corners, and the artwork set in 3px with
+     corners to match. */
+  .alternate :global(.card-art) {
+    --inset: 3px;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .alternate :global(.card) {
+    border-radius: 16px;
+  }
+
+  .alternate :global(.card-art img),
+  .alternate :global(.card-label) {
+    border-radius: 13px;
+  }
+
+  .alternate :global(.note-card) {
+    border-radius: 16px;
+    background-color: var(--home-bg);
+    box-shadow: none;
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px var(--gutter);
+  }
+
+  .footer p {
+    margin: 0;
+    color: var(--color-body-secondary);
+    font-size: 14px;
+    font-weight: 300;
+    line-height: normal;
+  }
+
+  :global(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* No carousel: one column, the sections as tall as their content, each
+     under its title. */
+  @media (max-width: 900px) {
+    .alternate {
+      --gutter: 24px;
+      grid-template-columns: minmax(0, 800px);
+      padding-inline: 0;
+    }
+
+    .screen {
+      min-height: 0;
+      padding-block: 32px;
+    }
+
+    .intro {
+      padding-top: 64px;
+    }
+
+    .intro :global(.intro-text) {
+      max-width: none;
+    }
+
+    .screen-title,
+    .alternate :global(.card-row-title) {
+      margin: 0;
+      color: var(--home-ink);
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: normal;
+    }
+
+    #blog .screen-title {
+      margin-bottom: 24px;
+    }
+
+    .screen-header,
+    .alternate :global(.card-row-header) {
+      justify-content: space-between;
+    }
+
+    .alternate :global(.card-row-header) {
+      margin-bottom: 16px;
+    }
+
+    .alternate :global(.card-row-nav:not([hidden])) {
+      margin-bottom: 0;
+    }
+  }
+</style>

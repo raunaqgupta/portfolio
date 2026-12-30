@@ -22,8 +22,9 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      // Project pages sit behind a password (#322); keep them out.
-      filter: (page) => !new URL(page).pathname.startsWith("/portfolio/"),
+      // Project pages sit behind a password (#322), and the alternate home
+      // page (#407) isn't indexed; keep them out.
+      filter: (page) => !/^\/(portfolio|alternate)\//.test(new URL(page).pathname),
     }),
     sentry({
       project: "javascript-astro",

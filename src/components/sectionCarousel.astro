@@ -1,0 +1,190 @@
+---
+// The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418
+// and 179:1606): the symbol of the section on screen, between a button back
+// to the top and one to the next section. It stays at the middle of the
+// screen while the sections scroll past, and its symbols roll like a reel as
+// they change.
+//
+// The symbols are decoration: each section has its own heading for screen
+// readers. Not shown on mobile.
+import LogoRing from "@components/logoRing.astro";
+import SectionSymbol from "@components/sectionSymbol.astro";
+import type { SymbolName } from "./zdog/symbols";
+
+interface Props {
+  /** The sections in order, by id; the introduction's symbol is the logo. */
+  sections: { id: string; symbol: SymbolName | "logo" }[];
+}
+const { sections } = Astro.props;
+---
+
+<nav class="carousel" aria-label="Sections" data-sections={sections.map((s) => s.id).join(" ")}>
+  <button type="button" class="carousel-top" aria-label="Back to top" disabled></button>
+  <div class="reel" aria-hidden="true">
+    <div class="reel-strip">
+      {
+        sections.map(({ symbol }) => (
+          <div class="reel-item">
+            {symbol === "logo" ? <LogoRing /> : <SectionSymbol name={symbol} />}
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  <button type="button" class="carousel-next" aria-label="Next section"></button>
+</nav>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".carousel").forEach((carousel) => {
+    const sections = carousel.dataset
+      .sections!.split(" ")
+      .map((id) => document.getElementById(id)!)
+      // The whole screen a section is at the middle of.
+      .map((section) => section.closest<HTMLElement>(".screen") ?? section);
+    const top = carousel.querySelector<HTMLButtonElement>(".carousel-top")!;
+    const next = carousel.querySelector<HTMLButtonElement>(".carousel-next")!;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let current = -1;
+
+    const show = (index: number) => {
+      if (index === current) return;
+      current = index;
+      carousel.style.setProperty("--current", String(index));
+      top.disabled = index === 0;
+      next.disabled = index === sections.length - 1;
+    };
+
+    const go = (section: HTMLElement) =>
+      section.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "instant" : "smooth" });
+    top.addEventListener("click", () => go(sections[0]));
+    next.addEventListener("click", () => sections[current + 1] && go(sections[current + 1]));
+
+    // The section on screen is the last to have reached its middle.
+    const update = () => {
+      const middle = window.innerHeight / 2;
+      show(Math.max(0, sections.findLastIndex((s) => s.getBoundingClientRect().top <= middle)));
+    };
+    let frame = 0;
+    const schedule = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        update();
+      });
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    update();
+    // From here on, changes roll; the first position is just where it starts.
+    requestAnimationFrame(() => requestAnimationFrame(() => carousel.classList.add("ready")));
+  });
+</script>
+
+<style>
+  .carousel {
+    /* The symbol's 152px, and the room round it to turn in. */
+    --symbol: 152px;
+    --bleed: 16px;
+    --item: calc(var(--symbol) + 2 * var(--bleed));
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 32px;
+    width: var(--symbol);
+    height: 100vh;
+    height: 100svh;
+  }
+
+  .reel {
+    flex: none;
+    width: var(--item);
+    height: var(--item);
+    margin: calc(-1 * var(--bleed));
+    overflow: clip;
+  }
+
+  .reel-strip {
+    transform: translateY(calc(var(--current, 0) * -1 * var(--item)));
+  }
+
+  .carousel.ready .reel-strip {
+    transition: transform 0.6s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+
+  .reel-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: var(--item);
+  }
+
+  .reel-item :global(.logo-ring) {
+    width: var(--symbol);
+    height: var(--symbol);
+    max-width: none;
+    max-height: none;
+  }
+
+  /* The design's 24px icons, in the page's ink. */
+  button {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: var(--home-ink-strong);
+    cursor: pointer;
+  }
+
+  button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: currentColor;
+    mask: var(--icon) center / 24px 24px no-repeat;
+  }
+
+  /* A larger area to click than the icon. */
+  button::after {
+    content: "";
+    position: absolute;
+    inset: -10px;
+  }
+
+  .carousel-top {
+    --icon: url("/icons/section-top.svg");
+  }
+
+  .carousel-next {
+    --icon: url("/icons/section-next.svg");
+  }
+
+  button:disabled {
+    opacity: 0.25;
+    cursor: default;
+  }
+
+  button:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .carousel.ready .reel-strip {
+      transition: none;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .carousel {
+      display: none;
+    }
+  }
+</style>

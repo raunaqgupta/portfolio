@@ -1,0 +1,59 @@
+---
+// The blog's posts: each its date over its title. Shared by the home page and
+// its alternate (#407).
+import { getBlogPosts } from "../blogPosts";
+import { dotted } from "../homeContent";
+
+const posts = await getBlogPosts();
+---
+
+<ol class="posts">
+  {
+    posts.map(({ entry, href }) => (
+      <li class="post">
+        <time datetime={entry.data.date.toISOString()}>{dotted(entry.data.date)}</time>
+        <p class="post-title"><a href={href}>{entry.data.title}</a></p>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  /* The blog: each post its date, light and grey at 14px, 4px over its
+     title, the posts 24px apart, with no box round them. Only the title
+     is a link, a regular one (#376). */
+  .posts {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .post {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--home-ink);
+    font-size: 16px;
+    line-height: normal;
+  }
+
+  .post time {
+    color: var(--color-body-secondary);
+    font-size: 14px;
+    font-weight: 300;
+  }
+
+  /* The link sits inline in its own paragraph, not as a flex item (which
+     would make it a block): its underline then follows each line of the
+     title, as links in running text do, rather than one rule under the
+     whole box. */
+  .post-title {
+    max-width: none;
+    margin: 0;
+    font-size: inherit;
+  }
+</style>

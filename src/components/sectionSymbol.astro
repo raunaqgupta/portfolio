@@ -21,7 +21,6 @@ const size = 152 + 2 * BLEED;
   import { onSchemeChange } from "./zdog/logo";
   import { Solids, type Rgb } from "./zdog/solids";
   import { getSymbol, type Palette } from "./zdog/symbols";
-  import { scrolling, whenStill } from "./zdog/stillWhileScrolling";
 
   // One turn every 20s, as the logo's ring.
   const TURN = Zdog.TAU / 20;
@@ -60,9 +59,12 @@ const size = 152 + 2 * BLEED;
     // Seconds spent moving, so it picks up where it stopped.
     let clock = 0;
 
-    // In the carousel only the symbol in front is filled; the rest are drawn
-    // as lines, with the lines behind them hidden.
+    // In the carousel only the symbol in front is filled and turns; the rest
+    // are drawn as lines, with the lines behind them hidden, and hold still
+    // where they stopped. Drawing them all every frame kept the page too busy
+    // to scroll a long article smoothly (#407).
     const item = canvas.closest(".ring-item");
+    const front = () => !item || item.classList.contains("active");
     const ground = () => getComputedStyle(canvas).getPropertyValue("--home-bg").trim() || "#fff";
     solids.ground = ground();
 
@@ -73,16 +75,9 @@ const size = 152 + 2 * BLEED;
     }
 
     function tick(now: number) {
-      // Still while the page scrolls, so it keeps up; on again after.
-      if (scrolling() && !dragging) {
-        frame = 0;
-        last = 0;
-        whenStill(start);
-        return;
-      }
       const dt = last ? Math.min(now - last, 100) / 1000 : 0;
       last = now;
-      if (!reduceMotion.matches && !dragging) {
+      if (!reduceMotion.matches && !dragging && front()) {
         clock += dt;
         turning.rotate.y =
           from + (spec.motion === "turn" ? clock * TURN : Math.sin(clock * SWAY.speed) * SWAY.angle);
@@ -99,7 +94,7 @@ const size = 152 + 2 * BLEED;
         if (t === 1) settleFrom = null;
       }
       draw();
-      const moving = visible && (dragging || settleFrom || !reduceMotion.matches);
+      const moving = visible && (dragging || settleFrom || (!reduceMotion.matches && front()));
       frame = moving ? requestAnimationFrame(tick) : 0;
       if (!frame) last = 0;
     }
@@ -131,7 +126,11 @@ const size = 152 + 2 * BLEED;
       draw();
       start();
     });
-    if (item) new MutationObserver(draw).observe(item, { attributeFilter: ["class"] });
+    if (item)
+      new MutationObserver(() => {
+        draw();
+        start();
+      }).observe(item, { attributeFilter: ["class"] });
 
     // Only draw while the symbol is the one showing.
     new IntersectionObserver((entries) => {

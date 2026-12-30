@@ -47,6 +47,7 @@ const { size, canvas } = measureRing(RING);
   import Zdog from "zdog";
   import { addLogo, themeColors, onSchemeChange } from "./zdog/logo";
   import { addRing, measureRing, type RingOptions } from "./zdog/ring";
+  import { scrolling, whenStill } from "./zdog/stillWhileScrolling";
 
   // One turn of the ring every 20s, as the CSS spin it replaces.
   const SPIN = Zdog.TAU / 20000;
@@ -122,6 +123,13 @@ const { size, canvas } = measureRing(RING);
       visible && (dragging || settleFrom || !reduceMotion.matches);
 
     function tick(now: number) {
+      // Still while the page scrolls, so it keeps up; on again after.
+      if (scrolling() && !dragging) {
+        frame = 0;
+        last = 0;
+        whenStill(start);
+        return;
+      }
       const dt = last ? Math.min(now - last, 100) : 0;
       last = now;
 
@@ -181,7 +189,8 @@ const { size, canvas } = measureRing(RING);
       if (visible) start();
     }).observe(canvas);
 
-    // Draw once now, whatever the motion setting.
+    // Draw once now, whatever the motion setting or scrolling.
+    illo.updateRenderGraph();
     tick(performance.now());
   }
 

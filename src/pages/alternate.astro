@@ -1,9 +1,11 @@
 ---
 // An alternate home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606):
 // the home page's sections as slides, beside a carousel of their 3D symbols.
-// Each slide fills the screen, and the page always comes to rest on one. A
-// slide with more than fits scrolls by itself first; only once it's at its end
-// does the page go on to the next, and from the last to the first. The symbols stand in for the section
+// Each slide fills the screen, and the page always comes to rest on one. Its
+// content is in a card, which can't be seen, as tall as the screen less a
+// margin above and below. Content taller than that scrolls inside the card, and
+// only once it's at its end does the page go on to the next slide, and from the
+// last to the first. The symbols stand in for the section
 // titles, which are only shown on mobile, where there's no carousel. Not
 // indexed, nor in the sitemap.
 import CardRow from "@components/cardRow.astro";
@@ -31,37 +33,49 @@ const notes = await getNotes();
     <main class="alternate">
       <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
       <section class="slide intro" id="home" aria-labelledby="intro-title">
-        <IntroText titleId="intro-title" />
+        <div class="slide-card">
+          <IntroText titleId="intro-title" />
+        </div>
       </section>
 
       <div class="slide">
-        <CardRow title="Projects" id="projects" items={projects} />
+        <div class="slide-card">
+          <CardRow title="Projects" id="projects" items={projects} />
+        </div>
       </div>
 
       <div class="slide">
-        <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+        <div class="slide-card">
+          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+        </div>
       </div>
 
       <section class="slide" id="timeline" aria-labelledby="timeline-title">
-        <div class="slide-header">
-          <h2 class="slide-title" id="timeline-title">Work</h2>
-          <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
-            <Icon icon={DownloadIcon} />
-            Résumé
-          </Button>
+        <div class="slide-card">
+          <div class="slide-header">
+            <h2 class="slide-title" id="timeline-title">Work</h2>
+            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+              <Icon icon={DownloadIcon} />
+              Résumé
+            </Button>
+          </div>
+          <Timeline />
         </div>
-        <Timeline />
       </section>
 
       <section class="slide" id="blog" aria-labelledby="blog-title">
-        <h2 class="slide-title" id="blog-title">Blog</h2>
-        <PostList />
+        <div class="slide-card">
+          <h2 class="slide-title" id="blog-title">Blog</h2>
+          <PostList />
+        </div>
       </section>
 
       <div class="slide">
-        <CardRow title="Notes" id="notes" scroll>
-          {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
-        </CardRow>
+        <div class="slide-card">
+          <CardRow title="Notes" id="notes" scroll>
+            {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
+          </CardRow>
+        </div>
       </div>
     </main>
     <ArticleModal />
@@ -98,7 +112,7 @@ const notes = await getNotes();
   }
 
   /* The page rests on one slide at a time. Its own scroll bar is hidden: the
-     carousel shows the place, and a tall slide has a bar of its own. */
+     carousel shows the place, and a card that scrolls has a bar of its own. */
   :global(html) {
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
@@ -129,32 +143,84 @@ const notes = await getNotes();
   }
 
   .slide {
+    --margin: 48px;
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    justify-content: safe center;
     height: 100vh;
     height: 100dvh;
-    padding: 96px calc(var(--edge) + var(--gutter)) 96px calc(var(--edge) + var(--beside) + var(--gutter));
-    overflow: hidden auto;
+    padding: var(--margin) var(--edge) var(--margin) calc(var(--edge) + var(--beside));
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
 
-  /* A slide that scrolls can take focus itself, such as from a link to it. It
-     fills the screen, so an outline round it says nothing. */
-  .slide:focus-visible {
-    outline: none;
+  /* The gutter is inside the card, so the rows of cards can run into it. */
+  .slide-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    height: 100%;
+    padding-inline: var(--gutter);
+    overflow: hidden auto;
   }
 
-  .slide > :global(*) {
+  .slide-card > :global(*) {
     flex: none;
+  }
+
+  /* A card that scrolls can take focus itself, such as from a link to its
+     slide. It can't be seen, so an outline round it says nothing. */
+  .slide-card:focus-visible {
+    outline: none;
   }
 
   /* With a wheel or trackpad the carousel's script moves between slides. */
   @media (hover: hover) and (pointer: fine) {
-    .slide {
+    .slide-card {
       overscroll-behavior-y: contain;
+    }
+  }
+
+  /* The card's edges can't be seen, so content fades out at an edge it goes on
+     past, rather than being cut off. There's no fade at the content's own ends,
+     nor in browsers without scroll-driven animations. */
+  @property --fade-top {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --fade-bottom {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @supports (animation-timeline: scroll(self)) {
+    .slide-card {
+      mask-image: linear-gradient(
+        transparent,
+        #000 var(--fade-top) calc(100% - var(--fade-bottom)),
+        transparent
+      );
+      animation:
+        fade-top linear both,
+        fade-bottom linear both;
+      animation-timeline: scroll(self);
+      animation-range:
+        0 32px,
+        calc(100% - 32px) 100%;
+    }
+  }
+
+  @keyframes fade-top {
+    to {
+      --fade-top: 32px;
+    }
+  }
+
+  @keyframes fade-bottom {
+    from {
+      --fade-bottom: 32px;
     }
   }
 
@@ -257,7 +323,7 @@ const notes = await getNotes();
     }
 
     .slide {
-      padding-block: 48px;
+      --margin: 24px;
     }
 
     .intro :global(.intro-text) {

@@ -37,6 +37,8 @@ const { symbols } = Astro.props;
   const carousel = document.querySelector<HTMLElement>(".carousel")!;
   const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
   const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
+  // What scrolls when a slide has more than fits.
+  const cards = slides.map((slide) => slide.querySelector<HTMLElement>(".slide-card")!);
   const count = slides.length;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -90,14 +92,14 @@ const { symbols } = Astro.props;
 
   /**
    * Move a slide forward, to its top, or back, to its end, so that a slide
-   * taller than the screen reads on from there.
+   * taller than its card reads on from there.
    */
   function move(by: 1 | -1) {
     const place = (target ?? Math.round(window.scrollY / height())) + by;
     if (place < 0 || place >= count) return;
     target = place;
-    const slide = slides[wrap(first + place)];
-    slide.scrollTop = by < 0 ? slide.scrollHeight : 0;
+    const card = cards[wrap(first + place)];
+    card.scrollTop = by < 0 ? card.scrollHeight : 0;
     window.scrollTo({ top: place * height(), behavior: reduceMotion.matches ? "instant" : "smooth" });
   }
 
@@ -135,13 +137,13 @@ const { symbols } = Astro.props;
   update();
   carousel.classList.add("ready");
 
-  /** Whether a slide taller than the screen has more to show that way. */
-  const hasMore = (slide: HTMLElement, by: number) =>
-    by > 0 ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - 1 : slide.scrollTop > 1;
+  /** Whether a card has more to show that way. */
+  const hasMore = (card: HTMLElement, by: number) =>
+    by > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 1 : card.scrollTop > 1;
 
   // The browser's own snapping springs back from anything less than half a
   // screen, which is most turns of a mouse wheel. So one gesture of a wheel or
-  // trackpad either scrolls inside the slide or, when it starts at the slide's
+  // trackpad either scrolls inside the card or, when it starts at the card's
   // end, moves one slide. The rest of that gesture, such as a trackpad's
   // momentum, does nothing more. Touch keeps the browser's snapping.
   const PAUSE = 180;
@@ -153,8 +155,8 @@ const { symbols } = Astro.props;
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || on.closest("dialog")) return;
       const now = performance.now();
       const by = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1);
-      const slide = slides[target === null ? current : wrap(first + target)];
-      const more = hasMore(slide, by);
+      const card = cards[target === null ? current : wrap(first + target)];
+      const more = hasMore(card, by);
       // After a pause, or when it keeps up its speed, which momentum doesn't.
       const fresh =
         now - gesture.last > PAUSE ||
@@ -165,10 +167,10 @@ const { symbols } = Astro.props;
 
       if (gesture.inside && more) {
         gesture.busy = now;
-        // The slide scrolls itself, except from over the carousel.
-        if (!carousel.contains(on)) return;
+        // The card scrolls itself, except from outside it.
+        if (card.contains(on)) return;
         event.preventDefault();
-        slide.scrollTop += by;
+        card.scrollTop += by;
         return;
       }
       if (event.cancelable) event.preventDefault();
@@ -180,15 +182,15 @@ const { symbols } = Astro.props;
     { passive: false },
   );
 
-  // Keys would scroll the page, past the rest of a tall slide: scroll the
-  // slide until its end, then move to the next.
+  // Keys would scroll the page, past the rest of a tall card: scroll the
+  // card until its end, then move to the next.
   document.addEventListener("keydown", (event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     const on = event.target as HTMLElement;
     if (on.closest("dialog, input, textarea, select, audio, video")) return;
     if (event.key === " " && on.closest("button")) return;
-    const slide = slides[target === null ? current : wrap(first + target)];
-    const page = slide.clientHeight * 0.85;
+    const card = cards[target === null ? current : wrap(first + target)];
+    const page = card.clientHeight * 0.85;
     const by = {
       ArrowDown: 80,
       ArrowUp: -80,
@@ -198,8 +200,8 @@ const { symbols } = Astro.props;
     }[event.key];
     if (!by) return;
     event.preventDefault();
-    if (hasMore(slide, by)) {
-      slide.scrollBy({ top: by, behavior: reduceMotion.matches ? "instant" : "smooth" });
+    if (hasMore(card, by)) {
+      card.scrollBy({ top: by, behavior: reduceMotion.matches ? "instant" : "smooth" });
     } else if (!event.repeat) {
       move(by > 0 ? 1 : -1);
     }

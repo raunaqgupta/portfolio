@@ -181,8 +181,9 @@ const crumb = article && sectionNames[article.section];
   /* The home page's colours: a white page, as its cards are. */
   :global(body) {
     --home-bg: #fff;
-    --home-line: #e3e9ef;
-    --home-line-strong: #c9d3dd;
+    /* Borders are exo-ds's two border colours (#407). */
+    --home-line: var(--exo-color-border);
+    --home-line-strong: var(--exo-color-border-strong);
     --home-ink: #333;
     --home-title: #000;
     --home-muted: #666;
@@ -195,8 +196,6 @@ const crumb = article && sectionNames[article.section];
   @media (prefers-color-scheme: dark) {
     :global(body) {
       --home-bg: var(--color-bg);
-      --home-line: var(--exo-color-border);
-      --home-line-strong: var(--color-body-secondary);
       --home-ink: var(--color-heading);
       --home-title: var(--color-heading);
       --home-muted: var(--color-body-secondary);

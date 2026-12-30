@@ -65,8 +65,9 @@ import "exo-ds/tokens.css";
     --color-bg-invert: #1e2227;
     --color-bg-1: #eaeaea;
     --color-bg-glass: rgba(24, 24, 24, 0.1);
-    --color-border: #d8d8d8;
-    --color-border-1: #d0d0d0;
+    /* The site's older border colours are exo-ds's border colour (#407). */
+    --color-border: var(--exo-color-border);
+    --color-border-1: var(--exo-color-border);
     --color-border-bg: rgba(200, 200, 200, 0.15);
     --color-body-primary: #3f3f3f;
     --color-body-secondary: #666;
@@ -94,8 +95,6 @@ import "exo-ds/tokens.css";
       --color-bg-invert: #f6f6f6;
       --color-bg-1: #2c3238;
       --color-bg-glass: rgba(250, 250, 250, 0.1);
-      --color-border: #353c43;
-      --color-border-1: #3a4046;
       --color-border-bg: #1b1e22;
       --color-body-primary: #dcdcdc;
       --color-body-secondary: #a9b0b7;
@@ -180,14 +179,14 @@ import "exo-ds/tokens.css";
       linear-gradient(rgba(200, 200, 200, 0.15) 1px, transparent 1px),
       linear-gradient(90deg, rgba(200, 200, 200, 0.15) 1px, transparent 1px);
     background-size: 8px 8px;
-    border: 1px solid rgba(200, 200, 200, 0.4);
+    border: 1px solid var(--exo-color-border);
     border-radius: 0;
     box-sizing: border-box;
     width: 100%;
   }
 
   video {
-    border: 1px solid rgba(200, 200, 200, 0.4);
+    border: 1px solid var(--exo-color-border);
     border-radius: 0;
     box-sizing: border-box;
     display: block;

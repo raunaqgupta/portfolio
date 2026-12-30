@@ -1,0 +1,27 @@
+---
+// The footer under each of the home page's slides (#407): the copyright at the
+// left and the profile links at the right.
+import SocialLinks from "@components/socialLinks.astro";
+---
+
+<footer class="slide-footer">
+  <p>© Raunaq Gupta</p>
+  <SocialLinks />
+</footer>
+
+<style>
+  .slide-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .slide-footer p {
+    margin: 0;
+    color: var(--color-body-secondary);
+    font-size: 14px;
+    font-weight: 300;
+    line-height: normal;
+  }
+</style>

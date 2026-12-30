@@ -6,13 +6,15 @@
 // content is in an outlined card, as tall as the screen less a margin above and
 // below, and as wide as the page has room for. Content taller than that scrolls
 // inside the card, and only once it's at its end does the page go on to the
-// next slide, and from the last to the first. The symbols stand in for the
-// section titles, which are only shown on mobile, where there's no carousel.
+// next slide, and from the last to the first. Over each card is a header with
+// its section's name, "Raunaq Gupta" for the introduction, and under it the
+// footer. Mobile has no carousel.
 import CardRow from "@components/cardRow.astro";
 import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
 import PostList from "@components/postList.astro";
 import SectionCarousel from "@components/sectionCarousel.astro";
+import SlideFooter from "@components/slideFooter.astro";
 import Timeline from "@components/timeline.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
@@ -32,56 +34,69 @@ const notes = await getNotes();
   <body>
     <main class="slides">
       <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
+      {/* Each slide: a header with its section's name over its card, and the
+          footer under it. Where the name is a heading's, as in the card rows
+          and the introduction, the header's copy isn't read out twice. */}
       <section class="slide intro" id="home" aria-labelledby="intro-title">
+        <header class="slide-head"><p class="slide-name" aria-hidden="true">Raunaq Gupta</p></header>
         <div class="slide-card">
           <IntroText titleId="intro-title" />
         </div>
+        <SlideFooter />
       </section>
 
       <div class="slide">
+        <header class="slide-head"><p class="slide-name" aria-hidden="true">Projects</p></header>
         <div class="slide-card">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
+        <SlideFooter />
       </div>
 
       <div class="slide">
+        <header class="slide-head"><p class="slide-name" aria-hidden="true">Portfolio</p></header>
         <div class="slide-card">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
         </div>
+        <SlideFooter />
       </div>
 
       <section class="slide" id="timeline" aria-labelledby="timeline-title">
+        <header class="slide-head">
+          <h2 class="slide-name" id="timeline-title">Work</h2>
+          <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+            <Icon icon={DownloadIcon} />
+            Résumé
+          </Button>
+        </header>
         <div class="slide-card">
-          {/* Work's content is in a box of its own, with its title (Figma node
-              188:301). */}
+          {/* Work's content scrolls in a box of its own, so its scrollbar is
+              inside the card's outline. */}
           <div class="work-box">
-          <div class="slide-scroll">
-          <div class="slide-header">
-            <h2 class="slide-title" id="timeline-title">Work</h2>
-            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
-              <Icon icon={DownloadIcon} />
-              Résumé
-            </Button>
-          </div>
-          <Timeline />
-          </div>
+            <div class="slide-scroll">
+              <Timeline />
+            </div>
           </div>
         </div>
+        <SlideFooter />
       </section>
 
       <section class="slide" id="blog" aria-labelledby="blog-title">
+        <header class="slide-head"><h2 class="slide-name" id="blog-title">Blog</h2></header>
         <div class="slide-card">
-          <h2 class="slide-title" id="blog-title">Blog</h2>
           <PostList />
         </div>
+        <SlideFooter />
       </section>
 
       <div class="slide">
+        <header class="slide-head"><p class="slide-name" aria-hidden="true">Notes</p></header>
         <div class="slide-card">
           <CardRow title="Notes" id="notes">
             {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
           </CardRow>
         </div>
+        <SlideFooter />
       </div>
     </main>
     <SlideArticle />
@@ -166,10 +181,12 @@ const notes = await getNotes();
   .slide {
     box-sizing: border-box;
     display: grid;
-    grid-template: 100% / 100%;
+    /* Its header, its card, as tall as the rest of the screen, and its
+       footer. */
+    grid-template: auto minmax(0, 1fr) auto / 100%;
     height: 100vh;
     height: 100dvh;
-    padding: var(--margin) var(--edge) var(--margin) calc(var(--edge) + var(--beside));
+    padding: 0 var(--edge) 0 calc(var(--edge) + var(--beside));
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
@@ -178,7 +195,7 @@ const notes = await getNotes();
      fade out its content. */
   .slide::after {
     content: "";
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
     border: 1px solid var(--home-line);
     border-radius: 24px;
     pointer-events: none;
@@ -189,7 +206,7 @@ const notes = await getNotes();
     display: flex;
     flex-direction: column;
     justify-content: safe center;
-    grid-area: 1 / 1;
+    grid-area: 2 / 1;
     min-width: 0;
     padding: calc(var(--gutter) + 1px);
     /* So a link to the content in it doesn't scroll past the padding. */
@@ -278,18 +295,55 @@ const notes = await getNotes();
     padding: 0;
   }
 
-  /* The titles are for screen readers here: the symbols stand in for them. */
-  @media (min-width: 901px) {
-    .slide-title,
-    .slides :global(.card-row-title) {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
+  /* The header over each card (Figma node 188:301, where it was in Work's
+     card): the section's name at the left, 16px bold, and any action at the
+     right, lined up with the card's content. The card rows' own titles are
+     for screen readers: the header shows them. */
+  .slide-head,
+  .slide :global(.slide-footer) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-inline: calc(var(--gutter) + 1px);
+  }
+
+  /* The same height on every slide, with or without a button in it. */
+  .slide-head {
+    height: calc(var(--margin) + 36px);
+    padding-block: var(--margin) 12px;
+  }
+
+  .slide-head > :global(*) {
+    margin-block: -4px;
+  }
+
+  .slide-head > .slide-name {
+    margin-block: 0;
+  }
+
+  .slide-name {
+    margin: 0;
+    color: var(--home-title);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+
+  .slide :global(.slide-footer) {
+    height: 64px;
+  }
+
+  .slides :global(.card-row-title) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   /* Work keeps the slides' rounded outline, but its content scrolls in a box
@@ -326,35 +380,6 @@ const notes = await getNotes();
     .slide-scroll {
       overscroll-behavior-y: contain;
     }
-  }
-
-  .work-box .slide-header {
-    justify-content: space-between;
-    margin-bottom: 26px;
-  }
-
-  @media (min-width: 901px) {
-    .work-box .slide-title {
-      position: static;
-      width: auto;
-      height: auto;
-      margin: 0;
-      overflow: visible;
-      clip-path: none;
-      white-space: normal;
-      color: var(--home-title);
-      font-family: inherit;
-      font-size: 16px;
-      font-weight: 700;
-      line-height: 24px;
-    }
-  }
-
-  .slide-header {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    margin-bottom: 24px;
   }
 
   /* The card rows, without the home page's cell padding round them. */
@@ -431,31 +456,12 @@ const notes = await getNotes();
       max-width: none;
     }
 
-    .slide-title,
-    .slides :global(.card-row-title) {
-      margin: 0;
-      color: var(--home-ink);
-      font-family: inherit;
-      font-size: 24px;
-      font-weight: 700;
-      line-height: normal;
-    }
-
-    #blog .slide-title {
-      margin-bottom: 24px;
-    }
-
-    .slide-header,
-    .slides :global(.card-row-header) {
-      justify-content: space-between;
-    }
-
-    .slides :global(.card-row-header) {
+    .slides :global(.card-row-nav:not([hidden])) {
       margin-bottom: 16px;
     }
 
-    .slides :global(.card-row-nav:not([hidden])) {
-      margin-bottom: 0;
+    .slide :global(.slide-footer) {
+      height: 48px;
     }
   }
 </style>

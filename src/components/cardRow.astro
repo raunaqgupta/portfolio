@@ -3,8 +3,9 @@
 // "section.portfolio", #360): the title at the top left, and below it every
 // card in a grid, two to a row (#394), and on mobile one to a row, one under
 // the other (#407). With `masonry`, as the notes are, the cards are in as
-// many columns as fit, up to three, each card right under the one above it
-// whatever their heights (#407).
+// many columns as fit, up to three, in order left to right then top to
+// bottom, each card right under the one above it whatever their heights
+// (#407).
 // The header and the grid are exo-ds Containers, as-is, as in the blog
 // (Figma cells 90:197 and 90:216), each padded 24px.
 //
@@ -120,20 +121,32 @@ const headingId = id ? `${id}-title` : undefined;
 </section>
 
 <script>
-  // Masonry (#407): each card takes as many 1px rows as it is tall, plus the
-  // gap, so the grid fills its columns in order and each card sits right
-  // under the one above it. Again whenever a card's height changes, as when
-  // its pictures load or the columns change.
+  // Masonry (#407): the cards go left to right, then top to bottom, the
+  // first ones across the top and each next one under the card above it in
+  // its column, whatever their heights. The rows are 1px; each card spans
+  // its height and the gap below it. Laid out again whenever a card's height
+  // or the number of columns changes, as when pictures load.
   document.querySelectorAll<HTMLElement>(".card-row-list.masonry").forEach((list) => {
-    const place = (item: HTMLElement) => {
-      const gap = parseFloat(getComputedStyle(list).getPropertyValue("--masonry-gap")) || 0;
-      item.style.gridRowEnd = `span ${Math.ceil(item.getBoundingClientRect().height + gap)}`;
+    const items = Array.from(list.querySelectorAll<HTMLElement>(":scope > .card-row-item"));
+    let frame = 0;
+    const layout = () => {
+      frame = 0;
+      const style = getComputedStyle(list);
+      const columns = style.gridTemplateColumns.split(" ").length;
+      const gap = parseFloat(style.getPropertyValue("--masonry-gap")) || 0;
+      const next = new Array<number>(columns).fill(1);
+      items.forEach((item, i) => {
+        const column = i % columns;
+        const span = Math.ceil(item.getBoundingClientRect().height + gap);
+        item.style.gridColumn = `${column + 1}`;
+        item.style.gridRow = `${next[column]} / span ${span}`;
+        next[column] += span;
+      });
     };
-    // After the observer, so the new spans don't count as a loop.
-    const sized = new ResizeObserver((entries) =>
-      requestAnimationFrame(() => entries.forEach((entry) => place(entry.target as HTMLElement))),
-    );
-    list.querySelectorAll<HTMLElement>(":scope > .card-row-item").forEach((item) => sized.observe(item));
+    // A frame later, so the new rows don't count as a resize loop.
+    const sized = new ResizeObserver(() => (frame ||= requestAnimationFrame(layout)));
+    sized.observe(list);
+    items.forEach((item) => sized.observe(item));
   });
 
   // The card's box tilts in 3D toward the cursor while the card is hovered,

@@ -494,6 +494,12 @@ const notes = await getNotes();
     padding: 0;
   }
 
+  /* Notes take the slide's whole width, not the 736px of the other slides'
+     content (#407). */
+  .slides .slide-card > :global(#notes) {
+    max-width: none;
+  }
+
   /* The design's cards: white, 16px corners, and the artwork set in 3px with
      corners to match. */
   .slides :global(.card-art) {

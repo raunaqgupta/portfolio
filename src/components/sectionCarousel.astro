@@ -1,9 +1,11 @@
 ---
 // The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418,
-// 179:1606 and 182:2643): every section's symbol on a ring that stands upright and
-// turns with the page. The symbol of the slide on screen is at the front, with
-// the one before it above and the one after it below, smaller and translucent.
-// The rest are out of sight until the ring brings them round.
+// 179:1606 and 182:2643): every section's symbol on a ring that stands upright
+// and turns with the page. It's seen straight on and in perspective, so the
+// symbols are all in one column, and the farther back they are, the smaller and
+// nearer the middle. The symbol of the slide on screen is at the front, with the
+// ones before it above and the ones after it below. The one at the back is
+// behind it.
 //
 // The script also runs the page's slides (alternate.astro): it joins the last
 // to the first, and moves between them with the wheel and the keyboard. The
@@ -30,9 +32,10 @@ const { symbols } = Astro.props;
 
 <script>
   // The ring's radius, before perspective, and how much smaller the back of it
-  // looks. Together they put the symbols next to the front one 130px from it.
-  const RADIUS = 233;
-  const PERSPECTIVE = 2.2;
+  // looks. Together they put the symbols next to the front one 142px from it, at
+  // 60% of its size, and the two behind those 79px from it, at a third.
+  const RADIUS = 273;
+  const PERSPECTIVE = 2.67;
 
   const carousel = document.querySelector<HTMLElement>(".carousel")!;
   const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
@@ -74,14 +77,10 @@ const { symbols } = Astro.props;
       const angle = ((i - position) / count) * 2 * Math.PI;
       // 0 at the front of the ring, 1 at the back.
       const depth = (1 - Math.cos(angle)) / 2;
-      // Faded a little by the places above and below the front, a sixth of the
-      // way round, and gone a quarter of the way round.
-      const opacity = depth <= 0.25 ? 1 - 2.2 * depth : 0.45 - 1.8 * (depth - 0.25);
-      const shown = opacity > 0.01;
-      // Not displayed, so its drawing stops too.
-      item.style.display = shown ? "" : "none";
-      if (!shown) return;
       const scale = 1 / (1 + PERSPECTIVE * depth);
+      // Half gone by the places next to the front, a sixth of the way round, and
+      // then a little more by the ones behind those.
+      const opacity = depth <= 0.25 ? 1 - 2 * depth : Math.max(0.35, 0.5 - 0.3 * (depth - 0.25));
       item.style.transform = `translateY(${RADIUS * Math.sin(angle) * scale}px) scale(${scale})`;
       item.style.opacity = String(opacity);
       item.style.zIndex = String(Math.round((1 - depth) * 100));
@@ -310,7 +309,7 @@ const { symbols } = Astro.props;
     max-height: none;
   }
 
-  /* The three symbols are 358px tall. */
+  /* The ring is 375px tall. */
   @media (max-height: 400px) {
     .carousel {
       scale: 0.7;

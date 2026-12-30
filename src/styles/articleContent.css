@@ -2,7 +2,7 @@
    (website nodes 114:1029, the modal, and 114:1155, the page; #371): parts
    24px apart, black 14px copy with 16px between paragraphs, 20px
    regular-weight section headings and a flat hero. Shared by the home page's
-   article modal (articleModal.astro) and the article pages
+   in-card articles (slideArticle.astro) and the article pages
    (ArticleLayout.astro), whose content sits in an .article-content element. */
 
 .article-content {

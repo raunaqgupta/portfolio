@@ -17,7 +17,7 @@ import Timeline from "@components/timeline.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
 import { DownloadIcon } from "exo-ds/icon/icons";
-import ArticleModal from "@components/articleModal.astro";
+import SlideArticle from "@components/slideArticle.astro";
 import UnlockModal from "@components/unlockModal.astro";
 import Modal from "@components/modal.astro";
 import BaseLayout from "../layouts/baseLayout.astro";
@@ -84,10 +84,10 @@ const notes = await getNotes();
         </div>
       </div>
     </main>
-    <ArticleModal />
+    <SlideArticle />
     {/* The password for the portfolio projects (#365). */}
     <UnlockModal />
-    <Modal scope="dialog.article-modal .body, #notes .note" />
+    <Modal scope=".slide-article .body, #notes .note" />
   </body>
 </BaseLayout>
 

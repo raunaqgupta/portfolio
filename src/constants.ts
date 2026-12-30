@@ -45,7 +45,7 @@ export const GATED_IMAGE_PATH = "/portfolio/img";
 // visit to that URL goes to /?unlock=<that URL>, query included, and on to it
 // once the password is accepted, so the marker survives the round trip; the project page
 // then sends the visitor back to the home page with ?project=<slug>, which
-// opens the project in the portfolio section's article modal. The marker is
+// opens the project in the portfolio section's card. The marker is
 // also kept in localStorage under PORTFOLIO_RETURN_KEY, in case the visitor
 // comes back by a link that drops the query.
 export const PORTFOLIO_FROM_PARAM = "from";

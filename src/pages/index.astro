@@ -41,6 +41,15 @@ const notes = await getNotes();
       <div class="frame">
         <header class="frame-head">
           <p class="frame-name" aria-hidden="true">Raunaq Gupta</p>
+          {/* In place of the name while the slide has an article open (#410):
+              its section, a link back to the list, then the article.
+              slideArticle.astro fills it in. */}
+          <nav class="crumbs" aria-label="Breadcrumb" hidden>
+            <ol>
+              <li><a class="crumb-list" href="/"></a></li>
+              <li class="crumb-title" aria-current="page"></li>
+            </ol>
+          </nav>
           <Button variant="ghost" size="sm" class="frame-resume" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf" hidden>
             <Icon icon={DownloadIcon} />
             Résumé
@@ -103,18 +112,26 @@ const notes = await getNotes();
 </BaseLayout>
 
 <script>
-  // The frame's header follows the slide in the card: its name, and Work's
-  // Résumé button.
+  // The frame's header follows the slide in the card: its name, or the
+  // breadcrumb of the article open in it, and Work's Résumé button.
   const name = document.querySelector<HTMLElement>(".frame-name");
+  const crumbs = document.querySelector<HTMLElement>(".crumbs");
   const resume = document.querySelector<HTMLElement>(".frame-resume");
   function show(slide: HTMLElement | null) {
     if (!slide) return;
-    if (name) name.textContent = slide.dataset.name ?? "";
+    const article = slide.hasAttribute("data-article");
+    if (name) {
+      name.textContent = slide.dataset.name ?? "";
+      name.hidden = article;
+    }
+    if (crumbs) crumbs.hidden = !article;
     if (resume) resume.hidden = !slide.hasAttribute("data-resume");
   }
   document.addEventListener("slidechange", (event) => show((event as CustomEvent<HTMLElement>).detail));
+  const showCurrent = () => show(document.querySelector<HTMLElement>(".slide[data-current]"));
+  document.addEventListener("articlechange", showCurrent);
   // The carousel may have placed the page before this ran.
-  show(document.querySelector<HTMLElement>(".slide[data-current]"));
+  showCurrent();
 </script>
 
 <style>
@@ -350,13 +367,56 @@ const notes = await getNotes();
     margin-block: -4px;
   }
 
-  .frame-name {
+  .frame-name,
+  .crumbs ol {
     margin: 0 !important;
     color: var(--home-title);
     font-family: inherit;
     font-size: 16px;
     font-weight: 700;
     line-height: 24px;
+  }
+
+  .crumbs {
+    min-width: 0;
+  }
+
+  /* On one line: a long title is cut short, never the section. */
+  .crumbs ol {
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .crumbs li {
+    flex: none;
+    margin: 0;
+  }
+
+  .crumbs .crumb-title {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .crumb-title::before {
+    content: "/";
+    margin-right: 8px;
+    color: var(--home-line-strong);
+    font-weight: 400;
+  }
+
+  .crumb-list {
+    color: var(--home-muted);
+    text-decoration: none;
+  }
+
+  .crumb-list:hover {
+    color: var(--home-ink);
+    text-decoration: underline;
   }
 
   .frame-card {

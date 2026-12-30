@@ -1,7 +1,8 @@
 ---
 // Every blog post, project and portfolio piece, opened inside the card of the
 // home page's section it was clicked in (#407), in place of that section's
-// list, with a breadcrumb back to the list over it: "Blog / <post title>".
+// list, with a breadcrumb back to the list in the frame's header (#410), over
+// the card: "Blog / <post title>".
 // Each one's own page (/blog/[slug], /projects/[slug], /portfolio/[slug])
 // stays the target for direct links, modified clicks and visits without
 // JavaScript, and the address bar shows that URL while it's open, so it can be
@@ -64,12 +65,6 @@ const posts = await Promise.all(
 {/* What an open article puts in its section's card. */}
 <template id="slide-article">
   <article class="slide-article">
-    <nav class="crumbs" aria-label="Breadcrumb">
-      <ol>
-        <li><a class="crumb-list" href="/"></a></li>
-        <li class="crumb-title" aria-current="page"></li>
-      </ol>
-    </nav>
     <h2 class="title" tabindex="-1"></h2>
     <div class="body article-content"></div>
   </article>
@@ -80,6 +75,13 @@ const posts = await Promise.all(
   import { requestUnlock } from "../scripts/portfolioUnlock";
 
   const frame = document.querySelector<HTMLTemplateElement>("template#slide-article");
+
+  // The breadcrumb, in the frame's header (index.astro).
+  const crumbs = document.querySelector<HTMLElement>(".crumbs");
+  const crumbList = crumbs?.querySelector<HTMLAnchorElement>(".crumb-list");
+  const crumbTitle = crumbs?.querySelector<HTMLElement>(".crumb-title");
+  // Has the header show the breadcrumb, or the section's name again.
+  const updateHeader = () => document.dispatchEvent(new Event("articlechange"));
 
   const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
 
@@ -169,13 +171,15 @@ const posts = await Promise.all(
     const card = slide.querySelector<HTMLElement>(".slide-card");
     if (!frame || !card) return null;
     const view = (frame.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
-    const crumb = view.querySelector<HTMLAnchorElement>(".crumb-list")!;
     const { name, href } = section(slide);
-    crumb.textContent = name;
-    crumb.href = href;
+    if (crumbList) {
+      crumbList.textContent = name;
+      crumbList.href = href;
+    }
     const listScroll = card.scrollTop;
     card.append(view);
     slide.toggleAttribute("data-article", true);
+    updateHeader();
     current = { slide, card, view, path: "", listScroll, opener };
     return current;
   }
@@ -188,13 +192,14 @@ const posts = await Promise.all(
     generation++;
     view.remove();
     slide.removeAttribute("data-article");
+    updateHeader();
     card.scrollTop = listScroll;
     document.title = listTitle;
     if (focus) (cardFor(path) ?? opener)?.focus({ preventScroll: true });
   }
 
   function setTitle(view: HTMLElement, title: string) {
-    view.querySelector(".crumb-title")!.textContent = title;
+    if (crumbTitle) crumbTitle.textContent = title;
     view.querySelector(".title")!.textContent = title;
   }
 
@@ -421,7 +426,7 @@ const posts = await Promise.all(
     if (!link || link.target || link.hasAttribute("download")) return;
 
     // The breadcrumb's section: back to the list.
-    if (link.classList.contains("crumb-list") && current?.view.contains(link)) {
+    if (link === crumbList && current) {
       e.preventDefault();
       close();
       return;
@@ -465,11 +470,11 @@ const posts = await Promise.all(
     openFromCard(path, link.href, slide, link);
   });
 
-  // Escape, from inside an article, goes back to the list.
+  // Escape, from inside an article or its breadcrumb, goes back to the list.
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || e.defaultPrevented || !current) return;
     const on = e.target as HTMLElement;
-    if (!current.slide.contains(on) || on.closest("dialog, input, textarea, select")) return;
+    if (!(current.slide.contains(on) || crumbs?.contains(on)) || on.closest("dialog, input, textarea, select")) return;
     e.preventDefault();
     close();
   });
@@ -541,47 +546,6 @@ const posts = await Promise.all(
     display: flex;
     flex-direction: column;
     gap: 24px;
-  }
-
-  /* The breadcrumb: the section, a link back to its list, then the article. */
-  .crumbs ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--home-muted);
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  .crumbs li {
-    display: flex;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .crumbs li + li::before {
-    content: "/";
-    color: var(--home-line-strong);
-  }
-
-  .crumb-list {
-    color: var(--home-muted);
-    text-decoration: none;
-  }
-
-  .crumb-list:hover {
-    color: var(--home-ink);
-    text-decoration: underline;
-  }
-
-  .crumb-title {
-    overflow: hidden;
-    color: var(--home-ink);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* Figma's 20px regular title. The content is styled by

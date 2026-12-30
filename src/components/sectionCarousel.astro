@@ -144,22 +144,27 @@ const { symbols } = Astro.props;
   }
 
   /**
-   * Move a slide forward, to its top, or back, to its end, so that a slide
-   * taller than its card reads on from there.
+   * Move a slide forward or back. Either way it opens at its top (#414).
    */
   function move(by: 1 | -1) {
     const place = (target ?? Math.round(window.scrollY / height())) + by;
     if (place < 0 || place >= count) return;
-    const card = cards[wrap(first + place)];
-    card.scrollTop = by < 0 ? card.scrollHeight : 0;
+    cards[wrap(first + place)].scrollTop = 0;
     scrollToPlace(place);
   }
 
-  /** Once the page is still, put the slide it's nearest to in the middle place. */
+  /**
+   * Once the page is still, put the slide it's nearest to in the middle
+   * place, and the others back at their tops, so each opens there however
+   * it's reached next: a symbol, a link, a finger (#414).
+   */
   function rest() {
     if (animation) return;
     const place = window.scrollY / height();
     if (Math.abs(place - MIDDLE) * height() > 1) center(wrap(first + Math.round(place)));
+    cards.forEach((card, i) => {
+      if (i !== current) card.scrollTop = 0;
+    });
   }
 
   let frame = 0;

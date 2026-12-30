@@ -183,7 +183,16 @@ const crumb = article && sectionNames[article.section];
   document.addEventListener("slidechange", (event) => show((event as CustomEvent<HTMLElement>).detail));
   const showCurrent = () => show(document.querySelector<HTMLElement>(".slide[data-current]"));
   document.addEventListener("articlechange", showCurrent);
-  lock?.addEventListener("click", () => requestUnlock());
+  // Unlocked, it only says so: nothing to click (#407).
+  const isUnlocked = () => document.documentElement.hasAttribute("data-portfolio-unlocked");
+  lock?.addEventListener("click", () => {
+    if (!isUnlocked()) requestUnlock();
+  });
+  if (lock) {
+    const syncLock = () => (isUnlocked() ? lock.setAttribute("tabindex", "-1") : lock.removeAttribute("tabindex"));
+    new MutationObserver(syncLock).observe(document.documentElement, { attributeFilter: ["data-portfolio-unlocked"] });
+    syncLock();
+  }
   // The carousel may have placed the page before this ran.
   showCurrent();
 </script>
@@ -433,6 +442,11 @@ const crumb = article && sectionNames[article.section];
     display: inline-flex;
     align-items: center;
     gap: inherit;
+  }
+
+  :global(html[data-portfolio-unlocked]) .frame-lock {
+    pointer-events: none;
+    cursor: default;
   }
 
   :global(html[data-portfolio-unlocked]) .lock-locked,

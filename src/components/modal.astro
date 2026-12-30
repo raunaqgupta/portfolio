@@ -170,9 +170,13 @@ const { scope = "main" } = Astro.props;
     margin: 0;
   }
 
-  /* The page behind is dimmed, as it was before the viewer moved here. */
+  /* No overlay: the page itself fades to 23% behind the viewer. */
   :global(.slides) dialog::backdrop {
-    background: rgb(0 0 0 / 0.3);
+    background: none;
+  }
+
+  :global(.slides:has(dialog.image-viewer[open]) > :not(dialog)) {
+    opacity: 0.23;
   }
 
   /* Its buttons sit in the header's row above it, so the picture gets the
@@ -214,7 +218,7 @@ const { scope = "main" } = Astro.props;
     margin: 0;
     padding: 0;
     border: 0;
-    /* Filled, so they read on the dimmed page. */
+    /* Filled, so the faded page doesn't show through them. */
     --exo-button-secondary-bg-top: var(--home-bg);
     --exo-button-secondary-bg-bottom: var(--home-bg);
   }

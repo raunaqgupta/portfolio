@@ -192,6 +192,8 @@ const notes = await getNotes();
     --head: calc(var(--margin) + 36px);
     --foot: 64px;
     --gutter: 24px;
+    /* Above and below an open article, and Work's content (#411). */
+    --article-block: 64px;
     position: relative;
   }
 
@@ -244,6 +246,13 @@ const notes = await getNotes();
     scroll-padding-block: calc(var(--gutter) + 1px);
     overflow: hidden auto;
     border-radius: 24px;
+  }
+
+  /* More room above and below an open article (#411), clear of the fades at
+     the card's edges. */
+  :global(.slide[data-article]) .slide-card {
+    padding-block: var(--article-block);
+    scroll-padding-block: var(--article-block);
   }
 
   /* The card grows with the screen, but its content stays the design's 736px,
@@ -457,7 +466,10 @@ const notes = await getNotes();
   .slide-scroll {
     flex: 1 1 auto;
     min-height: 0;
-    padding-inline: calc(var(--gutter) - 5px);
+    /* Work's content starts as far inside the outline as an open article's
+       (#411); the box itself, and its scrollbar, keep clear of the corners. */
+    padding: calc(var(--article-block) - var(--gutter)) calc(var(--gutter) - 5px);
+    scroll-padding-block: calc(var(--article-block) - var(--gutter));
     overflow: hidden auto;
   }
 
@@ -540,6 +552,7 @@ const notes = await getNotes();
       --beside: 0px;
       --margin: 12px;
       --gutter: 20px;
+      --article-block: 40px;
     }
 
     .intro :global(.intro-text) {

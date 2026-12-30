@@ -25,7 +25,7 @@ import SlideFooter from "@components/slideFooter.astro";
 import Timeline from "@components/timeline.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
-import { DownloadIcon } from "exo-ds/icon/icons";
+import { DownloadIcon, LockClosedIcon, LockOpen1Icon } from "exo-ds/icon/icons";
 import SlideArticle from "@components/slideArticle.astro";
 import UnlockModal from "@components/unlockModal.astro";
 import Modal from "@components/modal.astro";
@@ -83,6 +83,12 @@ const crumb = article && sectionNames[article.section];
             <Icon icon={DownloadIcon} />
             Résumé
           </Button>
+          {/* Portfolio's lock: says whether the visitor has the password and
+              opens the password dialog (#407). */}
+          <Button variant="ghost" size="sm" class="frame-lock" hidden>
+            <span class="lock-locked"><Icon icon={LockClosedIcon} /> Locked</span>
+            <span class="lock-unlocked"><Icon icon={LockOpen1Icon} /> Unlocked</span>
+          </Button>
         </header>
         <div class="frame-card" aria-hidden="true"></div>
         {/* Dashed guides (Figma node 196:1080): the card's edges carried out
@@ -109,7 +115,7 @@ const crumb = article && sectionNames[article.section];
         </div>
       </div>
 
-      <div class="slide" data-article={opened("portfolio") || undefined} data-name="Portfolio">
+      <div class="slide" data-article={opened("portfolio") || undefined} data-name="Portfolio" data-lock>
         <div class="slide-card">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
           {opened("portfolio") && <SlideArticleView {...article!}><slot /></SlideArticleView>}
@@ -155,11 +161,14 @@ const crumb = article && sectionNames[article.section];
 </BaseLayout>
 
 <script>
+  import { requestUnlock } from "../scripts/portfolioUnlock";
+
   // The frame's header follows the slide in the card: its name, or the
   // breadcrumb of the article open in it, and Work's Résumé button.
   const name = document.querySelector<HTMLElement>(".frame-name");
   const crumbs = document.querySelector<HTMLElement>(".crumbs");
   const resume = document.querySelector<HTMLElement>(".frame-resume");
+  const lock = document.querySelector<HTMLElement>(".frame-lock");
   function show(slide: HTMLElement | null) {
     if (!slide) return;
     const article = slide.hasAttribute("data-article");
@@ -169,10 +178,12 @@ const crumb = article && sectionNames[article.section];
     }
     if (crumbs) crumbs.hidden = !article;
     if (resume) resume.hidden = !slide.hasAttribute("data-resume");
+    if (lock) lock.hidden = !slide.hasAttribute("data-lock");
   }
   document.addEventListener("slidechange", (event) => show((event as CustomEvent<HTMLElement>).detail));
   const showCurrent = () => show(document.querySelector<HTMLElement>(".slide[data-current]"));
   document.addEventListener("articlechange", showCurrent);
+  lock?.addEventListener("click", () => requestUnlock());
   // The carousel may have placed the page before this ran.
   showCurrent();
 </script>
@@ -414,6 +425,19 @@ const crumb = article && sectionNames[article.section];
      the header's row, as the footer's do (Figma node 196:1080). */
   .frame-head {
     padding-block: 0;
+  }
+
+  /* The lock shows one label, by whether the visitor has a session
+     (portfolioAccess.ts sets the attribute). */
+  .frame-lock span {
+    display: inline-flex;
+    align-items: center;
+    gap: inherit;
+  }
+
+  :global(html[data-portfolio-unlocked]) .lock-locked,
+  :global(html:not([data-portfolio-unlocked])) .lock-unlocked {
+    display: none;
   }
 
   .frame-head > :global([hidden]) {

@@ -314,7 +314,8 @@ const { symbols } = Astro.props;
     --bleed: 16px;
     position: fixed;
     top: calc(50% - var(--symbol) / 2);
-    left: calc(var(--edge) + var(--bleed));
+    /* In the middle of the room beside the card (Figma node 196:1080). */
+    left: calc(var(--edge) + var(--beside) / 2 - var(--symbol) / 2);
     z-index: 1;
     width: var(--symbol);
     height: var(--symbol);

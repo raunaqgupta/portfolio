@@ -85,6 +85,15 @@ const crumb = article && sectionNames[article.section];
           </Button>
         </header>
         <div class="frame-card" aria-hidden="true"></div>
+        {/* Dashed guides (Figma node 196:1080): the card's edges carried out
+            to the screen's, and the carousel's column marked at the left. */}
+        <div class="guides" aria-hidden="true">
+          <span class="guide row top"></span>
+          <span class="guide row bottom"></span>
+          <span class="guide col column"></span>
+          <span class="guide col left"></span>
+          <span class="guide col right"></span>
+        </div>
         <SlideFooter />
       </div>
       <section class="slide intro" data-name="Raunaq Gupta" id="home" aria-labelledby="intro-title">
@@ -263,7 +272,7 @@ const crumb = article && sectionNames[article.section];
     grid-area: 1 / 1;
     z-index: 3;
     border: 1px solid transparent;
-    border-radius: 24px;
+    border-radius: 0;
     pointer-events: none;
   }
 
@@ -278,7 +287,7 @@ const crumb = article && sectionNames[article.section];
     /* So a link to the content in it doesn't scroll past the padding. */
     scroll-padding-block: calc(var(--gutter) + 1px);
     overflow: hidden auto;
-    border-radius: 24px;
+    border-radius: 0;
   }
 
   /* More room above and below an open article (#411), clear of the fades at
@@ -403,16 +412,14 @@ const crumb = article && sectionNames[article.section];
     background: none;
   }
 
+  /* The name, the breadcrumbs and the Résumé button sit in the middle of
+     the header's row, as the footer's do (Figma node 196:1080). */
   .frame-head {
-    padding-block: var(--margin) 12px;
+    padding-block: 0;
   }
 
   .frame-head > :global([hidden]) {
     display: none;
-  }
-
-  .frame-head > :global(*) {
-    margin-block: -4px;
   }
 
   .frame-name,
@@ -469,7 +476,61 @@ const crumb = article && sectionNames[article.section];
 
   .frame-card {
     border: 1px solid var(--home-line);
-    border-radius: 24px;
+    border-radius: 0;
+  }
+
+  /* 2px dashes, 2px apart, in the outline's colour. They run under the card,
+     whose outline covers them where they meet it. */
+  .guides {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .guide {
+    position: absolute;
+    --dash: var(--home-line) 0 2px, transparent 2px 4px;
+  }
+
+  .guide.row {
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: repeating-linear-gradient(to right, var(--dash));
+  }
+
+  .guide.col {
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    background: repeating-linear-gradient(to bottom, var(--dash));
+  }
+
+  .guide.top {
+    top: var(--head);
+  }
+
+  .guide.bottom {
+    bottom: var(--foot);
+  }
+
+  .guide.column {
+    left: var(--edge);
+  }
+
+  .guide.left {
+    left: calc(var(--edge) + var(--beside));
+  }
+
+  .guide.right {
+    right: var(--edge);
+  }
+
+  /* No carousel, so no column to mark. */
+  @media (max-width: 900px) {
+    .guide.column {
+      display: none;
+    }
   }
 
   /* The slides' headings are for screen readers: the frame shows them. */
@@ -484,9 +545,8 @@ const crumb = article && sectionNames[article.section];
     white-space: nowrap;
   }
 
-  /* Work keeps the slides' rounded outline, but its content scrolls in a box
-     inside the card, so the scrollbar is just inside the outline and clear of
-     its rounded corners. The card itself doesn't scroll or fade. */
+  /* Work's content scrolls in a box inside the card, so the scrollbar is just
+     inside the outline. The card itself doesn't scroll or fade. */
   #timeline .slide-card {
     padding: var(--gutter) 6px;
     overflow: hidden;

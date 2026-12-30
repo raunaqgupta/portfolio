@@ -112,7 +112,7 @@
     const t = box.top + 0.5;
     const w = box.width - 1;
     const h = box.height - 1;
-    const r = parseFloat(getComputedStyle(card).borderTopLeftRadius) - 0.5;
+    const r = Math.max(0, parseFloat(getComputedStyle(card).borderTopLeftRadius) - 0.5);
     const arc = (x: number, y: number) => `a${r} ${r} 0 0 1 ${x} ${y}`;
     const hole =
       `M${l + r} ${t}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}` +

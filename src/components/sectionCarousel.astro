@@ -1,81 +1,175 @@
 ---
 // The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418
-// and 179:1606): the symbol of the section on screen, between a button back
-// to the top and one to the next section. It stays at the middle of the
-// screen while the sections scroll past, and its symbols roll like a reel as
-// they change.
+// and 179:1606): every section's symbol on a ring that stands upright and
+// turns with the page. The symbol of the slide on screen is at the front, and
+// the others are behind it, smaller and translucent the farther back they
+// are. The buttons above and below move one slide back and forward.
 //
-// The symbols are decoration: each section has its own heading for screen
-// readers. Not shown on mobile.
+// The script also gives the page's slides (alternate.astro) their keyboard
+// scrolling. The symbols are decoration: each section has its own heading for
+// screen readers. Not shown on mobile.
 import LogoRing from "@components/logoRing.astro";
 import SectionSymbol from "@components/sectionSymbol.astro";
 import type { SymbolName } from "./zdog/symbols";
 
 interface Props {
-  /** The sections in order, by id; the introduction's symbol is the logo. */
-  sections: { id: string; symbol: SymbolName | "logo" }[];
+  /** The slides' symbols, in order; the introduction's is the logo. */
+  symbols: (SymbolName | "logo")[];
 }
-const { sections } = Astro.props;
+const { symbols } = Astro.props;
 ---
 
-<nav class="carousel" aria-label="Sections" data-sections={sections.map((s) => s.id).join(" ")}>
-  <button type="button" class="carousel-top" aria-label="Back to top" disabled></button>
-  <div class="reel" aria-hidden="true">
-    <div class="reel-strip">
-      {
-        sections.map(({ symbol }) => (
-          <div class="reel-item">
-            {symbol === "logo" ? <LogoRing /> : <SectionSymbol name={symbol} />}
-          </div>
-        ))
-      }
-    </div>
+<nav class="carousel" aria-label="Sections">
+  <button type="button" class="carousel-previous" aria-label="Previous section" disabled></button>
+  <div class="ring" aria-hidden="true">
+    {
+      symbols.map((symbol) => (
+        <div class="ring-item">{symbol === "logo" ? <LogoRing /> : <SectionSymbol name={symbol} />}</div>
+      ))
+    }
   </div>
   <button type="button" class="carousel-next" aria-label="Next section"></button>
 </nav>
 
 <script>
-  document.querySelectorAll<HTMLElement>(".carousel").forEach((carousel) => {
-    const sections = carousel.dataset
-      .sections!.split(" ")
-      .map((id) => document.getElementById(id)!)
-      // The whole screen a section is at the middle of.
-      .map((section) => section.closest<HTMLElement>(".screen") ?? section);
-    const top = carousel.querySelector<HTMLButtonElement>(".carousel-top")!;
-    const next = carousel.querySelector<HTMLButtonElement>(".carousel-next")!;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let current = -1;
+  // The ring's radius, before perspective, and how much smaller the back of it
+  // looks. Together they put the symbols next to the front one 130px from it.
+  const RADIUS = 233;
+  const PERSPECTIVE = 2.2;
 
-    const show = (index: number) => {
-      if (index === current) return;
-      current = index;
-      carousel.style.setProperty("--current", String(index));
-      top.disabled = index === 0;
-      next.disabled = index === sections.length - 1;
-    };
+  const carousel = document.querySelector<HTMLElement>(".carousel")!;
+  const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
+  const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
+  const previous = carousel.querySelector<HTMLButtonElement>(".carousel-previous")!;
+  const next = carousel.querySelector<HTMLButtonElement>(".carousel-next")!;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    const go = (section: HTMLElement) =>
-      section.scrollIntoView({ block: "start", behavior: reduceMotion.matches ? "instant" : "smooth" });
-    top.addEventListener("click", () => go(sections[0]));
-    next.addEventListener("click", () => sections[current + 1] && go(sections[current + 1]));
+  let current = 0;
+  // Where a press is taking the page, so quick presses add up.
+  let target: number | null = null;
 
-    // The section on screen is the last to have reached its middle.
-    const update = () => {
-      const middle = window.innerHeight / 2;
-      show(Math.max(0, sections.findLastIndex((s) => s.getBoundingClientRect().top <= middle)));
-    };
-    let frame = 0;
-    const schedule = () => {
-      frame ||= requestAnimationFrame(() => {
-        frame = 0;
-        update();
-      });
-    };
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    update();
-    // From here on, changes roll; the first position is just where it starts.
-    requestAnimationFrame(() => requestAnimationFrame(() => carousel.classList.add("ready")));
+  /** Turn the ring to a slide, or part of the way between two. */
+  function turn(position: number) {
+    items.forEach((item, i) => {
+      const angle = ((i - position) / items.length) * 2 * Math.PI;
+      // 0 at the front of the ring, 1 at the back.
+      const depth = (1 - Math.cos(angle)) / 2;
+      const scale = 1 / (1 + PERSPECTIVE * depth);
+      const y = RADIUS * Math.sin(angle) * scale;
+      item.style.transform = `translate(calc(var(--lean) * ${-depth}), ${y}px) scale(${scale})`;
+      item.style.opacity = String(Math.max(1 - 2.2 * depth, 0.45 - 0.25 * depth));
+      item.style.zIndex = String(Math.round((1 - depth) * 100));
+      item.classList.toggle("active", i === current);
+    });
+  }
+
+  function update() {
+    const position = window.scrollY / slides[0].offsetHeight;
+    current = Math.max(0, Math.min(slides.length - 1, Math.round(position)));
+    previous.disabled = current === 0;
+    next.disabled = current === slides.length - 1;
+    turn(position);
+  }
+
+  /**
+   * Move a slide forward or back, to its top, or scrolling back, to its end, so
+   * a tall slide reads on from there.
+   */
+  function move(by: 1 | -1, scrolling = false) {
+    const to = (target ?? current) + by;
+    if (!slides[to]) return;
+    target = to;
+    slides[to].scrollTop = scrolling && by < 0 ? slides[to].scrollHeight : 0;
+    window.scrollTo({
+      top: slides[to].offsetTop,
+      behavior: reduceMotion.matches ? "instant" : "smooth",
+    });
+  }
+
+  previous.addEventListener("click", () => move(-1));
+  next.addEventListener("click", () => move(1));
+  window.addEventListener("scrollend", () => (target = null));
+
+  let frame = 0;
+  const schedule = () => {
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  update();
+  carousel.classList.add("ready");
+
+  /** Whether a slide taller than the screen has more to show that way. */
+  const hasMore = (slide: HTMLElement, by: number) =>
+    by > 0 ? slide.scrollTop + slide.clientHeight < slide.scrollHeight - 1 : slide.scrollTop > 1;
+
+  // The browser's own snapping springs back from anything less than half a
+  // screen, which is most turns of a mouse wheel. So one gesture of a wheel or
+  // trackpad either scrolls inside the slide or, when it starts at the slide's
+  // end, moves one slide. The rest of that gesture, such as a trackpad's
+  // momentum, does nothing more. Touch keeps the browser's snapping.
+  const PAUSE = 180;
+  const gesture = { last: 0, delta: 0, busy: 0, inside: false };
+  document.addEventListener(
+    "wheel",
+    (event) => {
+      const on = event.target as HTMLElement;
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || on.closest("dialog")) return;
+      const now = performance.now();
+      const by = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1);
+      const slide = slides[target ?? current];
+      const more = hasMore(slide, by);
+      // After a pause, or when it keeps up its speed, which momentum doesn't.
+      const fresh =
+        now - gesture.last > PAUSE ||
+        (now - gesture.busy > 700 && Math.abs(by) >= 30 && Math.abs(by) >= gesture.delta);
+      gesture.last = now;
+      gesture.delta = Math.abs(by);
+      if (fresh) gesture.inside = more;
+
+      if (gesture.inside && more) {
+        gesture.busy = now;
+        // The slide scrolls itself, except from over the carousel.
+        if (!carousel.contains(on)) return;
+        event.preventDefault();
+        slide.scrollTop += by;
+        return;
+      }
+      if (event.cancelable) event.preventDefault();
+      if (fresh && Math.abs(by) >= 4) {
+        gesture.busy = now;
+        move(by > 0 ? 1 : -1, true);
+      }
+    },
+    { passive: false },
+  );
+
+  // Keys would scroll the page, past the rest of a tall slide: scroll the
+  // slide until its end, then move to the next.
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const on = event.target as HTMLElement;
+    if (on.closest("dialog, input, textarea, select, audio, video")) return;
+    if (event.key === " " && on.closest("button")) return;
+    const slide = slides[target ?? current];
+    const page = slide.clientHeight * 0.85;
+    const by = {
+      ArrowDown: 80,
+      ArrowUp: -80,
+      PageDown: page,
+      PageUp: -page,
+      " ": event.shiftKey ? -page : page,
+    }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    if (hasMore(slide, by)) {
+      slide.scrollBy({ top: by, behavior: reduceMotion.matches ? "instant" : "smooth" });
+    } else if (!event.repeat) {
+      move(by > 0 ? 1 : -1, true);
+    }
   });
 </script>
 
@@ -84,44 +178,51 @@ const { sections } = Astro.props;
     /* The symbol's 152px, and the room round it to turn in. */
     --symbol: 152px;
     --bleed: 16px;
-    --item: calc(var(--symbol) + 2 * var(--bleed));
-    position: sticky;
+    /* How far the back of the ring leans out to the left of the front, less
+       where the screen's edge is close. */
+    --lean: min(112px, var(--edge) + 48px);
+    position: fixed;
     top: 0;
-    box-sizing: border-box;
+    bottom: 0;
+    left: var(--edge);
+    z-index: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 32px;
+    /* Clears the symbols above and below the front one. */
+    gap: 123px;
     width: var(--symbol);
-    height: 100vh;
-    height: 100svh;
+    pointer-events: none;
   }
 
-  .reel {
+  .ring {
+    position: relative;
     flex: none;
-    width: var(--item);
-    height: var(--item);
-    margin: calc(-1 * var(--bleed));
-    overflow: clip;
+    width: var(--symbol);
+    height: var(--symbol);
   }
 
-  .reel-strip {
-    transform: translateY(calc(var(--current, 0) * -1 * var(--item)));
-  }
-
-  .carousel.ready .reel-strip {
-    transition: transform 0.6s cubic-bezier(0.3, 0, 0.1, 1);
-  }
-
-  .reel-item {
+  .ring-item {
+    position: absolute;
+    inset: calc(-1 * var(--bleed));
     display: flex;
     align-items: center;
     justify-content: center;
-    height: var(--item);
   }
 
-  .reel-item :global(.logo-ring) {
+  /* Until the script places them. */
+  .carousel:not(.ready) .ring-item:not(:first-child) {
+    visibility: hidden;
+  }
+
+  /* Only the front symbol can be dragged. */
+  .ring-item.active,
+  button {
+    pointer-events: auto;
+  }
+
+  .ring-item :global(.logo-ring) {
     width: var(--symbol);
     height: var(--symbol);
     max-width: none;
@@ -131,7 +232,6 @@ const { sections } = Astro.props;
   /* The design's 24px icons, in the page's ink. */
   button {
     position: relative;
-    z-index: 1;
     flex: none;
     width: 24px;
     height: 24px;
@@ -158,8 +258,8 @@ const { sections } = Astro.props;
     inset: -10px;
   }
 
-  .carousel-top {
-    --icon: url("/icons/section-top.svg");
+  .carousel-previous {
+    --icon: url("/icons/section-previous.svg");
   }
 
   .carousel-next {
@@ -176,9 +276,10 @@ const { sections } = Astro.props;
     outline-offset: 2px;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .carousel.ready .reel-strip {
-      transition: none;
+  /* The ring and its buttons are 446px tall. */
+  @media (max-height: 480px) {
+    .carousel {
+      scale: 0.65;
     }
   }
 

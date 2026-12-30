@@ -1,9 +1,11 @@
 ---
 // An alternate home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606):
-// the home page's sections, each at least a screen tall with its content at
-// the middle, beside a carousel that shows the section's own 3D symbol. The
-// symbols stand in for the section titles, which are only shown on mobile,
-// where there's no carousel. Not indexed, nor in the sitemap.
+// the home page's sections as slides, beside a carousel of their 3D symbols.
+// Each slide fills the screen, and the page always comes to rest on one. A
+// slide with more than fits scrolls by itself first; only once it's at its end
+// does the page go on to the next. The symbols stand in for the section
+// titles, which are only shown on mobile, where there's no carousel. Not
+// indexed, nor in the sitemap.
 import CardRow from "@components/cardRow.astro";
 import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
@@ -28,51 +30,39 @@ const notes = await getNotes();
 <BaseLayout title="Home" description={HOME_DESCRIPTION} canonicalUrl={SITE_URL} robots="noindex">
   <body>
     <main class="alternate">
-      <SectionCarousel
-        sections={[
-          { id: "home", symbol: "logo" },
-          { id: "projects", symbol: "projects" },
-          { id: "portfolio", symbol: "portfolio" },
-          { id: "timeline", symbol: "work" },
-          { id: "blog", symbol: "blog" },
-          { id: "notes", symbol: "notes" },
-        ]}
-      />
-      <div class="sections">
-        <section class="screen intro" id="home" aria-labelledby="intro-title">
-          <IntroText titleId="intro-title" />
-        </section>
+      <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
+      <section class="slide intro" id="home" aria-labelledby="intro-title">
+        <IntroText titleId="intro-title" />
+      </section>
 
-        <div class="screen">
-          <CardRow title="Projects" id="projects" items={projects} />
+      <div class="slide">
+        <CardRow title="Projects" id="projects" items={projects} />
+      </div>
+
+      <div class="slide">
+        <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+      </div>
+
+      <section class="slide" id="timeline" aria-labelledby="timeline-title">
+        <div class="slide-header">
+          <h2 class="slide-title" id="timeline-title">Work</h2>
+          <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
+            <Icon icon={DownloadIcon} />
+            Résumé
+          </Button>
         </div>
+        <Timeline />
+      </section>
 
-        <div class="screen">
-          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
-        </div>
+      <section class="slide" id="blog" aria-labelledby="blog-title">
+        <h2 class="slide-title" id="blog-title">Blog</h2>
+        <PostList />
+      </section>
 
-        <section class="screen" id="timeline" aria-labelledby="timeline-title">
-          <div class="screen-header">
-            <h2 class="screen-title" id="timeline-title">Work</h2>
-            <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
-              <Icon icon={DownloadIcon} />
-              Résumé
-            </Button>
-          </div>
-          <Timeline />
-        </section>
-
-        <section class="screen" id="blog" aria-labelledby="blog-title">
-          <h2 class="screen-title" id="blog-title">Blog</h2>
-          <PostList />
-        </section>
-
-        <div class="screen">
-          <CardRow title="Notes" id="notes" scroll>
-            {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
-          </CardRow>
-        </div>
-
+      <div class="slide last">
+        <CardRow title="Notes" id="notes" scroll>
+          {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
+        </CardRow>
         <footer class="footer">
           <p>© Raunaq Gupta</p>
           <SocialLinks />
@@ -114,25 +104,54 @@ const notes = await getNotes();
     }
   }
 
-  /* The design's 1048px: the 152px carousel, 96px, and 800px of content. */
-  .alternate {
-    --gutter: 32px;
-    display: grid;
-    grid-template-columns: 152px minmax(0, 800px);
-    column-gap: clamp(32px, 7.5vw, 96px);
-    align-items: start;
-    justify-content: center;
-    padding-inline: 32px;
+  /* The page rests on one slide at a time. Its own scroll bar is hidden: the
+     carousel shows the place, and a tall slide has a bar of its own. */
+  :global(html) {
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
   }
 
-  .screen {
+  /* The design's 1048px: the 152px carousel, 96px, and 800px of content, each
+     card and text set in from it by the gutter. The slides are as wide as the
+     screen, so they scroll wherever the pointer is. */
+  .alternate {
+    --edge: max(32px, (100vw - 1048px) / 2);
+    --beside: calc(152px + clamp(32px, 7.5vw, 96px));
+    --gutter: 32px;
+  }
+
+  .slide {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: 96px var(--gutter);
+    justify-content: safe center;
+    height: 100vh;
+    height: 100dvh;
+    padding: 96px calc(var(--edge) + var(--gutter)) 96px calc(var(--edge) + var(--beside) + var(--gutter));
+    overflow: hidden auto;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .slide > :global(*) {
+    flex: none;
+  }
+
+  /* With a wheel or trackpad the carousel's script moves between slides. */
+  @media (hover: hover) and (pointer: fine) {
+    .slide {
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  /* The footer takes the place of the last slide's bottom padding, so the
+     notes stay at the middle. */
+  .slide.last {
+    padding-bottom: 0;
+  }
+
+  .last > :global(.card-row) {
+    margin-block: auto;
   }
 
   .intro :global(.intro-text) {
@@ -146,7 +165,7 @@ const notes = await getNotes();
 
   /* The titles are for screen readers here: the symbols stand in for them. */
   @media (min-width: 901px) {
-    .screen-title,
+    .slide-title,
     .alternate :global(.card-row-title) {
       position: absolute;
       width: 1px;
@@ -158,7 +177,7 @@ const notes = await getNotes();
     }
   }
 
-  .screen-header {
+  .slide-header {
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -219,7 +238,7 @@ const notes = await getNotes();
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 24px var(--gutter);
+    height: 96px;
   }
 
   .footer p {
@@ -240,29 +259,27 @@ const notes = await getNotes();
     white-space: nowrap;
   }
 
-  /* No carousel: one column, the sections as tall as their content, each
-     under its title. */
+  /* No carousel: the slides take the whole width, each under its title. */
   @media (max-width: 900px) {
     .alternate {
+      --edge: max(0px, (100vw - 800px) / 2);
+      --beside: 0px;
       --gutter: 24px;
-      grid-template-columns: minmax(0, 800px);
-      padding-inline: 0;
     }
 
-    .screen {
-      min-height: 0;
-      padding-block: 32px;
+    .slide {
+      padding-block: 48px;
     }
 
-    .intro {
-      padding-top: 64px;
+    .footer {
+      height: 48px;
     }
 
     .intro :global(.intro-text) {
       max-width: none;
     }
 
-    .screen-title,
+    .slide-title,
     .alternate :global(.card-row-title) {
       margin: 0;
       color: var(--home-ink);
@@ -272,11 +289,11 @@ const notes = await getNotes();
       line-height: normal;
     }
 
-    #blog .screen-title {
+    #blog .slide-title {
       margin-bottom: 24px;
     }
 
-    .screen-header,
+    .slide-header,
     .alternate :global(.card-row-header) {
       justify-content: space-between;
     }

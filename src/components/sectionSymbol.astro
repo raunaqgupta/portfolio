@@ -59,7 +59,14 @@ const size = 152 + 2 * BLEED;
     // Seconds spent moving, so it picks up where it stopped.
     let clock = 0;
 
+    // In the carousel only the symbol in front is filled; the rest are drawn
+    // as lines, with the lines behind them hidden.
+    const item = canvas.closest(".ring-item");
+    const ground = () => getComputedStyle(canvas).getPropertyValue("--home-bg").trim() || "#fff";
+    solids.ground = ground();
+
     function draw() {
+      solids.lines = !!item && !item.classList.contains("active");
       solids.update(colors);
       illo.updateRenderGraph();
     }
@@ -112,8 +119,11 @@ const size = 152 + 2 * BLEED;
     reduceMotion.addEventListener("change", start);
     onSchemeChange(() => {
       colors = palette();
+      solids.ground = ground();
+      draw();
       start();
     });
+    if (item) new MutationObserver(draw).observe(item, { attributeFilter: ["class"] });
 
     // Only draw while the symbol is the one showing.
     new IntersectionObserver((entries) => {

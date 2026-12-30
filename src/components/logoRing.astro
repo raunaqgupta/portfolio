@@ -88,10 +88,20 @@ const { size, canvas } = measureRing(RING);
     const logo = addLogo(illo, layout.logo / 2);
     const ring = addRing(model, options, layout);
 
+    // In the carousel only the symbol in front is filled; the rest are drawn
+    // as lines, with the lines behind them hidden.
+    const item = canvas.closest(".ring-item");
+    const lines = () => {
+      const inactive = item && !item.classList.contains("active");
+      logo.setLines(
+        inactive ? getComputedStyle(canvas).getPropertyValue("--home-bg").trim() || "#fff" : null,
+      );
+    };
     const paint = () => {
       const theme = themeColors(canvas);
       const style = getComputedStyle(canvas);
       logo.setColors(theme);
+      lines();
       ring.setColors({
         inks: [
           style.getPropertyValue("--ring-ink-1").trim(),
@@ -156,8 +166,14 @@ const { size, canvas } = measureRing(RING);
     reduceMotion.addEventListener("change", start);
     onSchemeChange(() => {
       paint();
+      illo.updateRenderGraph();
       start();
     });
+    if (item)
+      new MutationObserver(() => {
+        lines();
+        illo.updateRenderGraph();
+      }).observe(item, { attributeFilter: ["class"] });
 
     // Stop drawing while the ring is off screen.
     new IntersectionObserver(([entry]) => {

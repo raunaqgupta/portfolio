@@ -33,9 +33,20 @@ function shade(color: Rgb, light: number) {
   return `rgb(${mix(color, lit ? HIGHLIGHT : SHADOW, amount).join(" ")})`;
 }
 
+/** How wide a line drawing's lines are. */
+const LINE = 1.1;
+
 /** Builds a symbol's parts, and lights and orders them for each frame. */
 export class Solids<Color extends string> {
-  private faces: { shape: Zdog.Shape; color: Color }[] = [];
+  /**
+   * Draw the solids as lines in their colours, with the lines behind them
+   * hidden, instead of as lit faces. Each face is then filled with `ground`,
+   * so it covers whatever is behind it.
+   */
+  lines = false;
+  /** The colour behind the symbol, which faces take when drawn as lines. */
+  ground = "#fff";
+  private faces: { shape: Zdog.Shape; edges: Zdog.Shape; color: Color }[] = [];
   private stacks: { group: Zdog.Group; axis: Axis; parts: Zdog.Anchor[]; reversed: boolean }[] = [];
 
   /** Parts listed along an axis, from its low end to its high end. */
@@ -60,7 +71,19 @@ export class Solids<Color extends string> {
         // Covers the hairline between neighbouring faces.
         stroke: 0.6,
       });
-      this.faces.push({ shape, color });
+      // The face's edges, for drawing it as lines. They only show from the
+      // front too, so the hidden ones go with their face.
+      const edges = new Zdog.Shape({
+        addTo: group,
+        path: [...points, points[0]],
+        closed: false,
+        front: normal,
+        backface: false,
+        fill: false,
+        stroke: LINE,
+        visible: false,
+      });
+      this.faces.push({ shape, edges, color });
     }
   }
 
@@ -131,7 +154,13 @@ export class Solids<Color extends string> {
 
   /** Light every face and order every stack for the angles they're now at. */
   update(palette: Record<Color, Rgb>) {
-    for (const { shape, color } of this.faces) {
+    for (const { shape, edges, color } of this.faces) {
+      edges.visible = this.lines;
+      if (this.lines) {
+        shape.color = this.ground;
+        edges.color = `rgb(${palette[color].join(" ")})`;
+        continue;
+      }
       const normal = toView(shape, shape.front);
       const light = normal.x * LIGHT.x + normal.y * LIGHT.y + normal.z * LIGHT.z;
       shape.color = shade(palette[color], light);

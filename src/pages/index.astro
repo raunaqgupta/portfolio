@@ -98,7 +98,7 @@ const notes = await getNotes();
 
       <div class="slide" data-name="Notes">
         <div class="slide-card">
-          <CardRow title="Notes" id="notes">
+          <CardRow title="Notes" id="notes" masonry>
             {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
           </CardRow>
         </div>
@@ -490,26 +490,8 @@ const notes = await getNotes();
     padding: 0;
   }
 
-  .slides :global(.card-row-nav:not([hidden])) {
-    margin-bottom: 8px;
-  }
-
   .slides :global(.card-row-track) {
     padding: 0;
-  }
-
-  /* Where a row scrolls sideways, it runs to the card's edges, with 8px above
-     and below for the cards' focus rings. */
-  @media (max-width: 700px) {
-    .slides :global(.card-row-track) {
-      margin: -8px calc(-1 * var(--gutter));
-      padding: 8px var(--gutter);
-      scroll-padding-inline: var(--gutter);
-    }
-  }
-
-  .slides :global(.card-row-list) {
-    grid-auto-columns: 100cqi;
   }
 
   /* The design's cards: white, 16px corners, and the artwork set in 3px with
@@ -557,10 +539,6 @@ const notes = await getNotes();
 
     .intro :global(.intro-text) {
       max-width: none;
-    }
-
-    .slides :global(.card-row-nav:not([hidden])) {
-      margin-bottom: 16px;
     }
 
     .slides {

@@ -1,12 +1,10 @@
 ---
 // A home page section of cards (Figma "section.projects" and
 // "section.portfolio", #360): the title at the top left, and below it every
-// card in a grid, two to a row (#394). On mobile the cards are in one row
-// instead, one to its width, that scrolls sideways by swipe or the previous
-// and next buttons at the top right; each button moves it one card and is
-// disabled at its end. The buttons only show when there's something to
-// scroll to. With `scroll`, the cards are in that one row on wider screens
-// too, two to its width, as the notes are (#404).
+// card in a grid, two to a row (#394), and on mobile one to a row, one under
+// the other (#407). With `masonry`, as the notes are, the cards are in as
+// many columns as fit, up to three, each card right under the one above it
+// whatever their heights (#407).
 // The header and the grid are exo-ds Containers, as-is, as in the blog
 // (Figma cells 90:197 and 90:216), each padded 24px.
 //
@@ -27,10 +25,7 @@
 // Side projects with a page here (/projects/<slug>) open in the same modal,
 // without a sign-in; a card for an external site opens it in a new tab.
 import { getEntry } from "astro:content";
-import Button from "exo-ds/button";
 import Container from "exo-ds/container";
-import Icon from "exo-ds/icon";
-import { ArrowLeftIcon, ArrowRightIcon } from "exo-ds/icon/icons";
 import PortfolioLock from "./portfolioLock.astro";
 import { PORTFOLIO_FROM_PARAM, PORTFOLIO_FROM_VALUE, ROUTES } from "../constants";
 import { isGatedHref, isProjectPageHref } from "../utils";
@@ -53,11 +48,11 @@ interface Props {
   collections?: string[];
   /** Cards given directly, shown after any from collections. */
   items?: CardRowItem[];
-  /** One row that scrolls sideways on every screen, not only on mobile. */
-  scroll?: boolean;
+  /** Up to three columns, as many as fit, with the cards stacked in each. */
+  masonry?: boolean;
 }
 
-const { title, id, collections = [], items: given = [], scroll = false } = Astro.props;
+const { title, id, collections = [], items: given = [], masonry = false } = Astro.props;
 
 const fromCollections: CardRowItem[] = (
   await Promise.all(
@@ -82,20 +77,12 @@ const items = [...fromCollections, ...given];
 const headingId = id ? `${id}-title` : undefined;
 ---
 
-<section class:list={["card-row", { scroll }]} id={id} aria-labelledby={headingId}>
+<section class="card-row" id={id} aria-labelledby={headingId}>
   <Container as="header" class="card-row-header">
     <h2 class="card-row-title" id={headingId}>{title}</h2>
-    <div class="card-row-nav" hidden>
-      <Button variant="ghost" size="sm" icon class="card-row-prev" aria-label={`Previous ${title.toLowerCase()}`} disabled>
-        <Icon icon={ArrowLeftIcon} />
-      </Button>
-      <Button variant="ghost" size="sm" icon class="card-row-next" aria-label={`Next ${title.toLowerCase()}`}>
-        <Icon icon={ArrowRightIcon} />
-      </Button>
-    </div>
   </Container>
   <Container as="div" class="card-row-track">
-    <ol class="card-row-list">
+    <ol class:list={["card-row-list", { masonry }]}>
       {
         items.map((item) => (
           <li class="card-row-item">
@@ -133,40 +120,21 @@ const headingId = id ? `${id}-title` : undefined;
 </section>
 
 <script>
-  function init(section: HTMLElement) {
-    const track = section.querySelector<HTMLElement>(".card-row-track")!;
-    const list = section.querySelector<HTMLElement>(".card-row-list")!;
-    const prev = section.querySelector<HTMLButtonElement>(".card-row-prev")!;
-    const next = section.querySelector<HTMLButtonElement>(".card-row-next")!;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-
-    // One card and its gap.
-    const step = () => {
-      const first = track.querySelector<HTMLElement>(".card-row-item");
-      const gap = parseFloat(getComputedStyle(list).columnGap) || 0;
-      return (first?.offsetWidth ?? track.clientWidth) + gap;
+  // Masonry (#407): each card takes as many 1px rows as it is tall, plus the
+  // gap, so the grid fills its columns in order and each card sits right
+  // under the one above it. Again whenever a card's height changes, as when
+  // its pictures load or the columns change.
+  document.querySelectorAll<HTMLElement>(".card-row-list.masonry").forEach((list) => {
+    const place = (item: HTMLElement) => {
+      const gap = parseFloat(getComputedStyle(list).getPropertyValue("--masonry-gap")) || 0;
+      item.style.gridRowEnd = `span ${Math.ceil(item.getBoundingClientRect().height + gap)}`;
     };
-
-    const nav = section.querySelector<HTMLElement>(".card-row-nav")!;
-
-    const update = () => {
-      const max = track.scrollWidth - track.clientWidth;
-      nav.hidden = max <= 1;
-      prev.disabled = track.scrollLeft <= 1;
-      next.disabled = track.scrollLeft >= max - 1;
-    };
-
-    const move = (dir: 1 | -1) =>
-      track.scrollBy({ left: dir * step(), behavior: reduce.matches ? "instant" : "smooth" });
-
-    prev.addEventListener("click", () => move(-1));
-    next.addEventListener("click", () => move(1));
-    track.addEventListener("scroll", update, { passive: true });
-    new ResizeObserver(update).observe(track);
-    update();
-  }
-
-  document.querySelectorAll<HTMLElement>(".card-row").forEach(init);
+    // After the observer, so the new spans don't count as a loop.
+    const sized = new ResizeObserver((entries) =>
+      requestAnimationFrame(() => entries.forEach((entry) => place(entry.target as HTMLElement))),
+    );
+    list.querySelectorAll<HTMLElement>(":scope > .card-row-item").forEach((item) => sized.observe(item));
+  });
 
   // The card's box tilts in 3D toward the cursor while the card is hovered,
   // as the intro card did (codepen.io/rawknuckles/pen/GGrWYJ, #292): up to
@@ -221,69 +189,67 @@ const headingId = id ? `${id}-title` : undefined;
     flex-direction: column;
   }
 
-  /* The title and the buttons, padded 24px, with 16px below; the cards' 8px
-     top padding makes up the design's 24px to them. */
+  /* The title, padded 24px, with 16px below; the cards' 8px top padding
+     makes up the design's 24px to them. */
   .card-row :global(.card-row-header) {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     padding: 24px 24px 16px;
   }
 
-  .card-row-nav:not([hidden]) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  /* One row that scrolls sideways, a card to its width. The scroller spans
-     the cell, with the 24px inset inside it, so the next card just peeks in
-     at the edge. The list is sized to its cards, so the scroller's right
-     padding follows the last one. */
+  /* Its width, without padding, sizes the masonry columns (100cqi). */
   .card-row :global(.card-row-track) {
+    container-type: inline-size;
     padding: 8px 24px 24px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 24px;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
   }
 
-  .card-row :global(.card-row-track)::-webkit-scrollbar {
-    display: none;
-  }
-
+  /* One card to a row on mobile, two on wider screens, 16px apart both
+     ways. */
   .card-row-list {
     display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: calc(100cqi - 48px);
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-    width: max-content;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .card-row-list > :global(.card-row-item) {
-    scroll-snap-align: start;
+  @media not (max-width: 700px) {
+    .card-row-list:not(.masonry) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
-  /* On wider screens, two cards to a row, 16px apart both ways, in as many
-     rows as they need, or with `scroll` in the one row. */
-  @media not (max-width: 700px) {
-    .card-row.scroll .card-row-list {
-      grid-auto-columns: calc((100cqi - 48px - 16px) / 2);
+  /* Masonry: as many columns as fit cards at least 200px wide, up to three.
+     The rows are 1px, and the script spans each card over its height and
+     the gap below it. */
+  .card-row-list.masonry {
+    --masonry-gap: 16px;
+    grid-template-columns: repeat(
+      clamp(1, round(down, (100cqi + 16px) / (200px + 16px)), 3),
+      minmax(0, 1fr)
+    );
+    grid-auto-rows: 1px;
+    row-gap: 0;
+    align-items: start;
+  }
+
+  /* Browsers without round(): one column, then two, then three. */
+  @supports not (width: round(down, 1px, 1px)) {
+    .card-row-list.masonry {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    .card-row:not(.scroll) :global(.card-row-track) {
-      overflow: visible;
+    @container (min-width: 416px) {
+      .card-row-list.masonry {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
 
-    .card-row:not(.scroll) .card-row-list {
-      grid-auto-flow: row;
-      grid-auto-columns: auto;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      width: auto;
+    @container (min-width: 632px) {
+      .card-row-list.masonry {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
     }
   }
 

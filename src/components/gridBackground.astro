@@ -1,0 +1,207 @@
+---
+// The home page's animated grid (#360, brought back in #407): faint lines,
+// bent as if looking into a bowl, on which random cells fill in, hold and
+// empty again. With reduced motion the grid is still.
+//
+// It's fixed over the slides and under the carousel, with a hole the shape of
+// the frame's card. So the grid shows all round the slide, the slide itself is
+// plain and opaque, and its content is only seen inside the card as it moves
+// in and out. Without JavaScript there's no grid, and the frame's header and
+// footer hide that content instead (home.astro).
+---
+
+<div class="grid-background" aria-hidden="true">
+  {/* The cells, then the lines over them. */}
+  <canvas></canvas>
+  <canvas></canvas>
+</div>
+
+<script>
+  // Sizes in px, times in ms.
+  const CELL = 10.5;
+  /** Most cells filled at once, as a share of them all. */
+  const DENSITY = 0.12;
+  /** Cells that start to fill each second. */
+  const RATE = 12;
+  const FADE_IN = 900;
+  const HOLD = [400, 1200];
+  const FADE_OUT = 1400;
+  /** How much bigger the cells are at the corners than at the centre. */
+  const CURVE = 0.5;
+  /** Between drawings: the fades are slow, so 30 a second is enough. */
+  const STEP = 1000 / 30;
+
+  type Cell = { x: number; y: number; start: number; hold: number };
+
+  const host = document.querySelector<HTMLElement>(".grid-background")!;
+  const card = document.querySelector<HTMLElement>(".frame-card")!;
+  const [cellCanvas, lineCanvas] = host.querySelectorAll("canvas");
+  const cells = cellCanvas.getContext("2d")!;
+  const lines = lineCanvas.getContext("2d")!;
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+  let cols = 0;
+  let rows = 0;
+  // The first line, placed so that two cross at the centre.
+  let originX = 0;
+  let originY = 0;
+  const active = new Map<number, Cell>();
+
+  // In device pixels: points move away from the centre by the square of their
+  // distance from it.
+  function warp(i: number, j: number): [number, number] {
+    const cx = width / 2;
+    const cy = height / 2;
+    const dx = originX + i * CELL - cx;
+    const dy = originY + j * CELL - cy;
+    const scale = 1 + (CURVE * (dx * dx + dy * dy)) / (cx * cx + cy * cy);
+    return [(cx + dx * scale) * dpr, (cy + dy * scale) * dpr];
+  }
+
+  function corners({ x, y }: Cell) {
+    return [warp(x, y), warp(x + 1, y), warp(x + 1, y + 1), warp(x, y + 1)];
+  }
+
+  /** Take a cell off the canvas, and only it, as the rest hasn't changed. */
+  function clear(cell: Cell) {
+    const points = corners(cell);
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    const left = Math.min(...xs) - 1;
+    const top = Math.min(...ys) - 1;
+    cells.clearRect(left, top, Math.max(...xs) + 1 - left, Math.max(...ys) + 1 - top);
+  }
+
+  function draw(now: number) {
+    active.forEach(clear);
+    for (const [key, cell] of active) {
+      const t = now - cell.start;
+      const left = FADE_IN + cell.hold + FADE_OUT - t;
+      if (left <= 0) {
+        active.delete(key);
+        continue;
+      }
+      cells.globalAlpha = smooth(Math.min(1, Math.max(0, t) / FADE_IN, left / FADE_OUT));
+      cells.beginPath();
+      corners(cell).forEach((point) => cells.lineTo(...point));
+      cells.fill();
+    }
+  }
+
+  function drawLines() {
+    const color = getComputedStyle(host).color;
+    cells.fillStyle = color;
+    lines.strokeStyle = color;
+    lines.lineWidth = Math.max(1, Math.round(dpr));
+    lines.beginPath();
+    for (let i = 0; i <= cols; i++)
+      for (let j = 0; j <= rows; j++) lines[j ? "lineTo" : "moveTo"](...warp(i, j));
+    for (let j = 0; j <= rows; j++)
+      for (let i = 0; i <= cols; i++) lines[i ? "lineTo" : "moveTo"](...warp(i, j));
+    lines.stroke();
+  }
+
+  /** The hole for the card, to the middle of its outline. */
+  function cut() {
+    const box = card.getBoundingClientRect();
+    const l = box.left + 0.5;
+    const t = box.top + 0.5;
+    const w = box.width - 1;
+    const h = box.height - 1;
+    const r = Math.max(0, parseFloat(getComputedStyle(card).borderTopLeftRadius) - 0.5);
+    const arc = (x: number, y: number) => `a${r} ${r} 0 0 1 ${x} ${y}`;
+    const hole =
+      `M${l + r} ${t}h${w - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}` +
+      `h${2 * r - w}${arc(-r, -r)}v${2 * r - h}${arc(r, -r)}z`;
+    host.style.clipPath = `path(evenodd, "M0 0H${width}V${height}H0z${hole}")`;
+  }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    width = host.clientWidth;
+    height = host.clientHeight;
+    for (const canvas of [cellCanvas, lineCanvas]) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+    const halfX = Math.ceil(width / 2 / CELL);
+    const halfY = Math.ceil(height / 2 / CELL);
+    originX = width / 2 - halfX * CELL;
+    originY = height / 2 - halfY * CELL;
+    cols = 2 * halfX;
+    rows = 2 * halfY;
+    active.clear();
+    drawLines();
+    cut();
+    document.documentElement.classList.add("gridded");
+  }
+
+  function spawn(now: number) {
+    if (active.size >= cols * rows * DENSITY) return;
+    const x = Math.floor(Math.random() * cols);
+    const y = Math.floor(Math.random() * rows);
+    const key = y * cols + x;
+    if (active.has(key)) return;
+    active.set(key, { x, y, start: now, hold: HOLD[0] + Math.random() * (HOLD[1] - HOLD[0]) });
+  }
+
+  let frame = 0;
+  let last = 0;
+  let due = 0;
+  function tick(now: number) {
+    frame = requestAnimationFrame(tick);
+    if (now - last < STEP - 2) return;
+    // At most a little at a time, so a tab in the background doesn't come
+    // back to a burst of cells.
+    due += (Math.min(now - last, 100) / 1000) * RATE;
+    last = now;
+    for (; due >= 1; due--) spawn(now);
+    draw(now);
+  }
+
+  function start() {
+    cancelAnimationFrame(frame);
+    if (motion.matches) {
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    } else {
+      active.forEach(clear);
+      active.clear();
+    }
+  }
+
+  const sized = new ResizeObserver(resize);
+  sized.observe(host);
+  sized.observe(card);
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", resize);
+  motion.addEventListener("change", start);
+  resize();
+  start();
+</script>
+
+<style>
+  .grid-background {
+    position: fixed;
+    inset: 0;
+    /* As the carousel, which comes after it and so is on top. */
+    z-index: 1;
+    /* The lines and cells. */
+    color: var(--exo-color-bg-subtle);
+    pointer-events: none;
+  }
+
+  :global(.gridded) .grid-background {
+    background-color: var(--home-bg);
+  }
+
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+</style>

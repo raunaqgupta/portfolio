@@ -88,10 +88,31 @@ const { size, canvas } = measureRing(RING);
     const logo = addLogo(illo, layout.logo / 2);
     const ring = addRing(model, options, layout);
 
+    // In the carousel only the symbol in front is filled; the rest are drawn
+    // as lines, with the lines behind them hidden.
+    const item = canvas.closest(".ring-item");
+    // Only the symbol in front turns (#407), as in sectionSymbol.astro.
+    const front = () => !item || item.classList.contains("active");
+    // Only the symbol in front can be dragged (#415): a press on another
+    // never reaches the drag, so it's only a click, to go to its section.
+    item?.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!front()) event.stopPropagation();
+      },
+      true,
+    );
+    const lines = () => {
+      const inactive = item && !item.classList.contains("active");
+      logo.setLines(
+        inactive ? getComputedStyle(canvas).getPropertyValue("--home-bg").trim() || "#fff" : null,
+      );
+    };
     const paint = () => {
       const theme = themeColors(canvas);
       const style = getComputedStyle(canvas);
       logo.setColors(theme);
+      lines();
       ring.setColors({
         inks: [
           style.getPropertyValue("--ring-ink-1").trim(),
@@ -107,15 +128,19 @@ const { size, canvas } = measureRing(RING);
     // Time the ring has spent moving; it stands still while paused, so the
     // spin picks up where it stopped.
     let clock = 0;
+    // The logo's sway, which also stops while it isn't in front.
+    let swayClock = performance.now();
 
     const animating = () =>
-      visible && (dragging || settleFrom || !reduceMotion.matches);
+      visible && (dragging || settleFrom || (!reduceMotion.matches && front()));
 
     function tick(now: number) {
       const dt = last ? Math.min(now - last, 100) : 0;
       last = now;
 
-      if (!reduceMotion.matches && !hovering && !dragging) {
+      const turning = !reduceMotion.matches && front();
+      if (turning) swayClock += dt;
+      if (turning && !hovering && !dragging) {
         clock += dt;
         ring.anchor.rotate.z = SPIN * clock;
       }
@@ -135,7 +160,7 @@ const { size, canvas } = measureRing(RING);
       // The surface turns as the ring is dragged off its rest, plus a slow
       // sway of its own; the resting tilt is the ring's alone, so the logo
       // still faces front.
-      const sway = reduceMotion.matches ? 0 : now / 1000;
+      const sway = reduceMotion.matches ? 0 : swayClock / 1000;
       logo.surface.rotate.set({
         x: model.rotate.x - rest.x + Math.sin(sway * 0.7) * 0.12,
         y: model.rotate.y - rest.y + Math.sin(sway * 0.5) * 0.3,
@@ -156,8 +181,15 @@ const { size, canvas } = measureRing(RING);
     reduceMotion.addEventListener("change", start);
     onSchemeChange(() => {
       paint();
+      illo.updateRenderGraph();
       start();
     });
+    if (item)
+      new MutationObserver(() => {
+        lines();
+        illo.updateRenderGraph();
+        start();
+      }).observe(item, { attributeFilter: ["class"] });
 
     // Stop drawing while the ring is off screen.
     new IntersectionObserver(([entry]) => {

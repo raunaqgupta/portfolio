@@ -1,0 +1,54 @@
+---
+// The profile links in the home page's slide footers (#407).
+import Icon from "exo-ds/icon";
+import { FigmaLogoIcon, GitHubLogoIcon, LinkedInLogoIcon } from "exo-ds/icon/icons";
+
+const socials = [
+  { label: "LinkedIn", href: "https://in.linkedin.com/in/raunaqgupta", icon: LinkedInLogoIcon },
+  { label: "GitHub", href: "https://www.github.com/raunaqgupta", icon: GitHubLogoIcon },
+  { label: "Figma", href: "https://www.figma.com/@raunaqgupta", icon: FigmaLogoIcon },
+];
+---
+
+<ul class="socials">
+  {
+    socials.map(({ label, href, icon }) => (
+      <li>
+        <a class="no-decoration" href={href} aria-label={label} title={label}>
+          <Icon icon={icon} />
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  /* 15px icons, 8px apart, in the footer's grey. */
+  .socials {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .socials a {
+    display: flex;
+    color: var(--color-body-secondary);
+    background-image: none;
+  }
+
+  .socials a:hover {
+    color: var(--home-ink);
+  }
+
+  .socials a:focus-visible {
+    outline: 2px solid var(--color-highlight);
+    outline-offset: 2px;
+  }
+
+  .socials :global(svg) {
+    width: 15px;
+    height: 15px;
+  }
+</style>

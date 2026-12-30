@@ -1,0 +1,383 @@
+---
+// The home page's carousel (#407; Figma nodes 179:1113, 179:1418,
+// 179:1606 and 182:2643): every section's symbol on a ring that stands upright
+// and turns with the page. It's seen straight on and in perspective, so the
+// symbols are all in one column, and the farther back they are, the smaller and
+// nearer the middle. The symbol of the slide on screen is at the front, with the
+// ones before it above and the ones after it below. The one at the back is
+// behind it.
+//
+// The script also runs the page's slides (index.astro): it joins the last
+// to the first, and moves between them with the wheel and the keyboard. The
+// symbols are decoration: each section has its own heading for screen readers.
+// The ones right above and below the front one can be clicked to go to the
+// section before or after (#415).
+// Not shown on mobile.
+import LogoRing from "@components/logoRing.astro";
+import SectionSymbol from "@components/sectionSymbol.astro";
+import type { SymbolName } from "./zdog/symbols";
+
+interface Props {
+  /** The slides' symbols, in order; the introduction's is the logo. */
+  symbols: (SymbolName | "logo")[];
+}
+const { symbols } = Astro.props;
+---
+
+<div class="carousel" aria-hidden="true">
+  {
+    symbols.map((symbol) => (
+      <div class="ring-item">{symbol === "logo" ? <LogoRing /> : <SectionSymbol name={symbol} />}</div>
+    ))
+  }
+</div>
+
+<script>
+  // The ring's radius, before perspective, and how much smaller the back of it
+  // looks. Together they put the symbols next to the front one 142px from it, at
+  // 60% of its size, and the two behind those 79px from it, at a third.
+  const RADIUS = 273;
+  const PERSPECTIVE = 2.67;
+
+  const carousel = document.querySelector<HTMLElement>(".carousel")!;
+  const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
+  const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
+  // What scrolls when a slide has more than fits.
+  // What scrolls in each slide: its card, or a box in it that scrolls instead
+  // (Work's, so its scrollbar is inside the box).
+  const cards = slides.map(
+    (slide) => slide.querySelector<HTMLElement>(".slide-scroll") ?? slide.querySelector<HTMLElement>(".slide-card")!,
+  );
+  const count = slides.length;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  // Without a touch screen, only this script scrolls the page (index.astro).
+  // Otherwise the browser takes some turns of a wheel itself, moves part of the
+  // way to the next slide, and then snaps back.
+  const touch = window.matchMedia("(any-pointer: coarse)");
+  const root = document.documentElement;
+
+  // The slides loop. The page is as tall as all of them, and each has a place
+  // in it. Whenever the page comes to rest, the places are dealt out again so
+  // that the slide on screen is in the middle one, with others on both sides,
+  // and the page is scrolled to match, which can't be seen.
+  const MIDDLE = Math.floor((count - 1) / 2);
+  const wrap = (i: number) => ((i % count) + count) % count;
+  const height = () => slides[0].offsetHeight;
+  /** The slide in the page's first place. */
+  let first = 0;
+  let current = 0;
+  let announced = -1;
+  // The place a scroll is taking the page to, so quick ones add up.
+  let target: number | null = null;
+
+  /** Put a slide in the middle place, and the page on it. */
+  function center(index: number) {
+    first = wrap(index - MIDDLE);
+    current = index;
+    slides.forEach((slide, i) => slide.style.setProperty("--place", String(wrap(i - first))));
+    window.scrollTo({ top: MIDDLE * height(), behavior: "instant" });
+  }
+
+  /** Turn the ring to a slide, or part of the way between two. */
+  function turn(position: number) {
+    items.forEach((item, i) => {
+      const angle = ((i - position) / count) * 2 * Math.PI;
+      // 0 at the front of the ring, 1 at the back.
+      const depth = (1 - Math.cos(angle)) / 2;
+      const scale = 1 / (1 + PERSPECTIVE * depth);
+      // Half gone by the places next to the front, a sixth of the way round, and
+      // faint for the ones behind those.
+      const opacity = depth <= 0.25 ? 1 - 2 * depth : Math.max(0.15, 0.5 - 0.7 * (depth - 0.25));
+      item.style.transform = `translateY(${RADIUS * Math.sin(angle) * scale}px) scale(${scale})`;
+      item.style.opacity = String(opacity);
+      // Only the one in front is in colour: the others lose it as they turn
+      // away, all of it by the places next to the front (#409).
+      item.style.filter = `grayscale(${Math.min(1, depth * 4)})`;
+      item.style.zIndex = String(Math.round((1 - depth) * 100));
+      item.classList.toggle("active", i === current);
+      // The ones right before and after it can be clicked, to go there (#415).
+      item.classList.toggle("before", i === wrap(current - 1));
+      item.classList.toggle("after", i === wrap(current + 1));
+    });
+    // The page's frame shows the slide's name (index.astro).
+    if (current !== announced) {
+      announced = current;
+      slides.forEach((slide, i) => slide.toggleAttribute("data-current", i === current));
+      document.dispatchEvent(new CustomEvent("slidechange", { detail: slides[current] }));
+    }
+  }
+
+  function update() {
+    const place = window.scrollY / height();
+    current = wrap(first + Math.round(place));
+    turn(first + place);
+  }
+
+  const DURATION = 500;
+  let animation = 0;
+
+  function stop() {
+    cancelAnimationFrame(animation);
+    animation = 0;
+    target = null;
+    root.classList.remove("moving");
+  }
+
+  /**
+   * Scroll the page to a place. The browser's own smooth scrolling can be cut
+   * short, and its snapping then goes back to the slide it came from.
+   */
+  function scrollToPlace(place: number) {
+    cancelAnimationFrame(animation);
+    target = place;
+    // No snapping on the way.
+    root.classList.add("moving");
+    const from = window.scrollY / height();
+    const start = performance.now();
+    const step = (now: number) => {
+      const time = reduceMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / DURATION);
+      const eased = 1 - (1 - time) ** 3;
+      window.scrollTo({ top: (from + (place - from) * eased) * height(), behavior: "instant" });
+      if (time < 1) {
+        animation = requestAnimationFrame(step);
+      } else {
+        stop();
+        rest();
+      }
+    };
+    animation = requestAnimationFrame(step);
+  }
+
+  /**
+   * Move a slide forward or back. Either way it opens at its top (#414).
+   */
+  function move(by: 1 | -1) {
+    const place = (target ?? Math.round(window.scrollY / height())) + by;
+    if (place < 0 || place >= count) return;
+    cards[wrap(first + place)].scrollTop = 0;
+    scrollToPlace(place);
+  }
+
+  // Another control asks for a slide, as the phone header's section picker
+  // does (home.astro). It opens at its top, as by a symbol (#407).
+  document.addEventListener("slidego", (event) => {
+    const index = slides.indexOf((event as CustomEvent<HTMLElement>).detail);
+    if (index < 0 || index === current) return;
+    cards[index].scrollTop = 0;
+    scrollToPlace(wrap(index - first));
+  });
+
+  // Clicking the symbol right above the front one goes to the section
+  // before, and the one right below it to the section after (#415).
+  items.forEach((item) =>
+    item.addEventListener("click", () => {
+      if (item.classList.contains("before")) move(-1);
+      else if (item.classList.contains("after")) move(1);
+    }),
+  );
+
+  /**
+   * Once the page is still, put the slide it's nearest to in the middle
+   * place, and the others back at their tops, so each opens there however
+   * it's reached next: a symbol, a link, a finger (#414).
+   */
+  function rest() {
+    if (animation) return;
+    const place = window.scrollY / height();
+    if (Math.abs(place - MIDDLE) * height() > 1) center(wrap(first + Math.round(place)));
+    cards.forEach((card, i) => {
+      if (i !== current) card.scrollTop = 0;
+    });
+  }
+
+  let frame = 0;
+  const schedule = () => {
+    frame ||= requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", () => {
+    // Nothing else keeps the slide in place when its height changes.
+    if (!touch.matches && !animation) center(current);
+    schedule();
+  });
+  // A finger takes over from a slide on its way.
+  window.addEventListener("touchstart", () => animation && stop(), { passive: true });
+  // Tabbing to a link in another slide goes to that slide.
+  document.addEventListener("focusin", (event) => {
+    const slide = slides.indexOf((event.target as HTMLElement).closest<HTMLElement>(".slide")!);
+    if (slide < 0 || slide === wrap(first + (target ?? MIDDLE))) return;
+    stop();
+    center(slide);
+    schedule();
+  });
+  if ("onscrollend" in window) {
+    window.addEventListener("scrollend", rest);
+  } else {
+    // Browsers without scrollend: once it has been still for a moment.
+    let timer = 0;
+    (window as Window).addEventListener("scroll", () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(rest, 150);
+    });
+  }
+
+  // The places change, so a remembered scroll position means nothing.
+  history.scrollRestoration = "manual";
+  root.classList.add("looping");
+  const setPaged = () => root.classList.toggle("paged", !touch.matches);
+  setPaged();
+  touch.addEventListener("change", setPaged);
+  // The section in the address, or the one with an article open, as at an
+  // article's own address (#413).
+  const linked =
+    (location.hash && document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".slide")) ||
+    document.querySelector<HTMLElement>("main .slide[data-article]");
+  center(linked ? slides.indexOf(linked) : 0);
+  update();
+  carousel.classList.add("ready");
+
+  /** Whether a card has more to show that way. */
+  const hasMore = (card: HTMLElement, by: number) =>
+    by > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 1 : card.scrollTop > 1;
+
+  // One gesture of a wheel or
+  // trackpad either scrolls inside the card or, when it starts at the card's
+  // end, moves one slide. The rest of that gesture, such as a trackpad's
+  // momentum, does nothing more. Touch keeps the browser's snapping.
+  const PAUSE = 180;
+  const gesture = { last: 0, delta: 0, busy: 0, sum: 0, inside: false, moved: false };
+  document.addEventListener(
+    "wheel",
+    (event) => {
+      const on = event.target as HTMLElement;
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || on.closest("dialog")) return;
+      const now = performance.now();
+      const by = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1);
+      const card = cards[target === null ? current : wrap(first + target)];
+      const more = hasMore(card, by);
+      // After a pause, or when it keeps up its speed, which momentum doesn't.
+      const fresh =
+        now - gesture.last > PAUSE ||
+        (now - gesture.busy > 700 && Math.abs(by) >= 30 && Math.abs(by) >= gesture.delta);
+      gesture.last = now;
+      gesture.delta = Math.abs(by);
+      if (fresh) {
+        gesture.inside = more;
+        gesture.sum = 0;
+        gesture.moved = false;
+      }
+      gesture.sum += by;
+
+      if (gesture.inside && more) {
+        gesture.busy = now;
+        // The card scrolls itself, except from outside it.
+        if (card.contains(on)) return;
+        event.preventDefault();
+        card.scrollTop += by;
+        return;
+      }
+      if (event.cancelable) event.preventDefault();
+      // A slow turn can begin with less than a move is worth, so it adds up.
+      if (!gesture.inside && !gesture.moved && Math.abs(gesture.sum) >= 4) {
+        gesture.busy = now;
+        gesture.moved = true;
+        move(gesture.sum > 0 ? 1 : -1);
+      }
+    },
+    { passive: false },
+  );
+
+  // Keys would scroll the page, past the rest of a tall card: scroll the
+  // card until its end, then move to the next.
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    const on = event.target as HTMLElement;
+    if (on.closest("dialog, input, textarea, select, audio, video")) return;
+    if (event.key === " " && on.closest("button")) return;
+    const card = cards[target === null ? current : wrap(first + target)];
+    const page = card.clientHeight * 0.85;
+    const by = {
+      ArrowDown: 80,
+      ArrowUp: -80,
+      PageDown: page,
+      PageUp: -page,
+      " ": event.shiftKey ? -page : page,
+    }[event.key];
+    if (!by) return;
+    event.preventDefault();
+    if (hasMore(card, by)) {
+      card.scrollBy({ top: by, behavior: reduceMotion.matches ? "instant" : "smooth" });
+    } else if (!event.repeat) {
+      move(by > 0 ? 1 : -1);
+    }
+  });
+</script>
+
+<style>
+  .carousel {
+    /* The symbol's 152px, and the room round it to turn in. */
+    --symbol: 152px;
+    --bleed: 16px;
+    position: fixed;
+    top: calc(50% - var(--symbol) / 2);
+    /* In the middle of the room beside the card (Figma node 196:1080). */
+    left: calc(var(--edge) + var(--beside) / 2 - var(--symbol) / 2);
+    z-index: 1;
+    width: var(--symbol);
+    height: var(--symbol);
+    pointer-events: none;
+  }
+
+  .ring-item {
+    position: absolute;
+    inset: calc(-1 * var(--bleed));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Until the script places them. */
+  .carousel:not(.ready) .ring-item:not(:first-child) {
+    visibility: hidden;
+  }
+
+  /* Only the front symbol can be dragged, and only the ones right above and
+     below it clicked (#415). */
+  .ring-item.active,
+  .ring-item.before,
+  .ring-item.after {
+    pointer-events: auto;
+  }
+
+  /* Over the symbols' own grab cursor (sectionSymbol.astro, logoRing.astro),
+     which is for the front one. */
+  .ring-item.before,
+  .ring-item.after,
+  .ring-item.before :global(canvas),
+  .ring-item.after :global(canvas) {
+    cursor: pointer;
+  }
+
+  .ring-item :global(.logo-ring) {
+    width: var(--symbol);
+    height: var(--symbol);
+    max-width: none;
+    max-height: none;
+  }
+
+  /* The ring is 375px tall. */
+  @media (max-height: 400px) {
+    .carousel {
+      scale: 0.7;
+    }
+  }
+
+  @media (max-width: 900px) {
+    .carousel {
+      display: none;
+    }
+  }
+</style>

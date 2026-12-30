@@ -1,6 +1,6 @@
 // The posts listed on the blog: published articles outside the categories
 // that have pages of their own, newest first. Shared by the blog section on
-// the home page and the article modal that opens its posts. Each post keeps
+// the home page and the in-card article view that opens its posts. Each post keeps
 // its collection entry (so it can still be rendered) and adds `href`, the
 // path of its own page at /blog/[slug].
 import { getCollection } from "astro:content";

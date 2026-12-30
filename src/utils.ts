@@ -89,7 +89,7 @@ export function gatedImageUrl(src: string | undefined, pagePath: string) {
 }
 
 /** A side project's page here (/projects/<slug>), which opens in the home
- *  page's article modal (#341). Public, unlike the gated portfolio pages. */
+ *  page's projects section (#341, #407). Public, unlike the gated portfolio pages. */
 export function isProjectPageHref(href: string | undefined): boolean {
   return isSiteHrefUnder(href, ROUTES.PROJECTS);
 }

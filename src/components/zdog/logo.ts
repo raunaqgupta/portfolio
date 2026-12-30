@@ -27,7 +27,15 @@ interface LogoModel {
   /** Rotate this to turn the shapes on the sphere. */
   surface: Zdog.Anchor;
   setColors(colors: LogoColors): void;
+  /**
+   * Draw the logo as lines in the sphere's colour over `ground`, the colour
+   * behind it, or (without it) filled as usual.
+   */
+  setLines(ground: string | null): void;
 }
+
+/** How wide a line drawing's lines are, as the section symbols'. */
+const LINE = 1.1;
 
 /** Put a point in the sphere's front face onto its surface. */
 function onSphere(x: number, y: number, radius: number) {
@@ -66,6 +74,9 @@ export function addLogo(addTo: Zdog.Anchor, radius: number): LogoModel {
   // A Group draws its children in the order added, so the shapes always sit
   // on top of the sphere whatever their depth.
   const ball = new Zdog.Group({ addTo });
+  // The sphere's outline when drawn as lines: a ring just wider than it,
+  // showing round the edge of the sphere drawn over it.
+  const rim = new Zdog.Shape({ addTo: ball, stroke: radius * 2 + LINE * 2, visible: false });
   const sphere = new Zdog.Shape({ addTo: ball, stroke: radius * 2 });
 
   const surface = new Zdog.Anchor({ addTo: ball });
@@ -86,11 +97,28 @@ export function addLogo(addTo: Zdog.Anchor, radius: number): LogoModel {
     }),
   ];
 
+  let colors: LogoColors = { sphere: "#1e2227", mark: "#fcfcfc" };
+  let ground: string | null = null;
+  const paint = () => {
+    rim.visible = !!ground;
+    rim.color = colors.sphere;
+    sphere.color = ground ?? colors.sphere;
+    marks.forEach((m) => {
+      m.color = ground ? colors.sphere : colors.mark;
+      m.fill = !ground;
+      m.stroke = ground ? LINE : false;
+    });
+  };
+
   return {
     surface,
-    setColors({ sphere: color, mark }) {
-      sphere.color = color;
-      marks.forEach((m) => (m.color = mark));
+    setColors(next) {
+      colors = next;
+      paint();
+    },
+    setLines(next) {
+      ground = next;
+      paint();
     },
   };
 }

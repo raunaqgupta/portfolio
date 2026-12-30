@@ -1,0 +1,10 @@
+{
+  "repositories": [
+    {
+      "repository": "raunaqgupta/portfolio",
+      "code": ".",
+      "preview": { "run": "npm ci && ASTRO_DEV_BACKGROUND=1 npm run dev -- --port $PORT", "url": "http://localhost:{port}/" }
+    }
+  ],
+  "issues": "github"
+}

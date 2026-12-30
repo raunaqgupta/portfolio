@@ -1,0 +1,46 @@
+---
+// What an open article puts in its section's card on the home page (#407):
+// its title and its content. An article's own address renders it with the
+// page (home.astro, #413); slideArticle.astro clones it, empty, for the
+// articles opened from a card.
+interface Props {
+  title?: string;
+  /** The article's path, e.g. /blog/<slug>. */
+  path?: string;
+  /** A project's content: kept in a .project box, as a loaded one is. */
+  project?: boolean;
+  /** Read out, not shown, as for a note (#404). */
+  hideTitle?: boolean;
+}
+const { title = "", path, project = false, hideTitle = false } = Astro.props;
+---
+
+<article class="slide-article" data-path={path}>
+  <h2 class:list={["title", { "visually-hidden": hideTitle }]} tabindex="-1">{title}</h2>
+  <div class="body article-content">
+    {project ? <div class="project"><slot /></div> : <slot />}
+  </div>
+</article>
+
+<style>
+  .slide-article {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Figma's 20px regular title. The content is styled by
+     articleContent.css. */
+  .title {
+    margin: 0;
+    color: var(--home-title);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1.25;
+  }
+
+  .title:focus {
+    outline: none;
+  }
+</style>

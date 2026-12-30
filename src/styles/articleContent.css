@@ -1,9 +1,9 @@
 /* An article's or project's content as in the Figma article frames
    (website nodes 114:1029, the modal, and 114:1155, the page; #371): parts
    24px apart, black 14px copy with 16px between paragraphs, 20px
-   regular-weight section headings and a flat hero. Shared by the home page's
-   article modal (articleModal.astro) and the article pages
-   (ArticleLayout.astro), whose content sits in an .article-content element. */
+   regular-weight section headings and a flat hero. Used by the home page's
+   in-card articles (slideArticleView.astro), whose content sits in an
+   .article-content element; every article's address shows it there (#413). */
 
 .article-content {
   --article-ink: #000;

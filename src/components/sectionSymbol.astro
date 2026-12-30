@@ -1,0 +1,165 @@
+---
+// A section's 3D symbol in the home page's carousel (#407), drawn
+// with Zdog as the logo's ring is. It turns or sways slowly, can be dragged,
+// and settles back when let go. With reduced motion it only moves when
+// dragged. The canvas is larger than the 152px symbol by `BLEED` on each
+// side, so nothing is cut off as it turns.
+import type { SymbolName } from "./zdog/symbols";
+
+interface Props {
+  name: SymbolName;
+}
+const { name } = Astro.props;
+const BLEED = 16;
+const size = 152 + 2 * BLEED;
+---
+
+<canvas class="section-symbol" width={size} height={size} data-symbol={name}></canvas>
+
+<script>
+  import Zdog from "zdog";
+  import { onSchemeChange } from "./zdog/logo";
+  import { Solids, type Rgb } from "./zdog/solids";
+  import { getSymbol, type Palette } from "./zdog/symbols";
+
+  // One turn every 20s, as the logo's ring.
+  const TURN = Zdog.TAU / 20;
+  const SWAY = { angle: 0.6, speed: 0.6 };
+  // How long the symbol takes to settle back after a drag, in ms.
+  const SETTLE = 900;
+
+  const dark = window.matchMedia("(prefers-color-scheme: dark)");
+  const palette = (): Palette => ({
+    ink: (dark.matches ? [226, 229, 234] : [44, 50, 58]) as Rgb,
+    magenta: [255, 64, 223],
+    // The blue the logo ring's lettering shows: its cyan over its magenta.
+    blue: [64, 185, 247],
+    paper: [255, 226, 190],
+  });
+
+  function mount(canvas: HTMLCanvasElement) {
+    const spec = getSymbol(canvas.dataset.symbol!);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const rest = new Zdog.Vector({ x: (spec.tilt * Math.PI) / 180 });
+    const from = (spec.from * Math.PI) / 180;
+
+    const illo = new Zdog.Illustration({ element: canvas });
+    const model = new Zdog.Anchor({ addTo: illo, rotate: rest });
+    const turning = new Zdog.Anchor({ addTo: model, rotate: { y: from } });
+    const solids = new Solids<keyof Palette>();
+    const move = spec.build(solids, turning);
+
+    let colors = palette();
+    let visible = false;
+    let dragging = false;
+    let settleFrom: Zdog.Vector | null = null;
+    let settleStart = 0;
+    let frame = 0;
+    let last = 0;
+    // Seconds spent moving, so it picks up where it stopped.
+    let clock = 0;
+
+    // In the carousel only the symbol in front is filled and turns; the rest
+    // are drawn as lines, with the lines behind them hidden, and hold still
+    // where they stopped. Drawing them all every frame kept the page too busy
+    // to scroll a long article smoothly (#407).
+    const item = canvas.closest(".ring-item");
+    const front = () => !item || item.classList.contains("active");
+    const ground = () => getComputedStyle(canvas).getPropertyValue("--home-bg").trim() || "#fff";
+    solids.ground = ground();
+
+    function draw() {
+      solids.lines = !!item && !item.classList.contains("active");
+      solids.update(colors);
+      illo.updateRenderGraph();
+    }
+
+    function tick(now: number) {
+      const dt = last ? Math.min(now - last, 100) / 1000 : 0;
+      last = now;
+      if (!reduceMotion.matches && !dragging && front()) {
+        clock += dt;
+        turning.rotate.y =
+          from + (spec.motion === "turn" ? clock * TURN : Math.sin(clock * SWAY.speed) * SWAY.angle);
+        move?.(clock);
+      }
+      if (settleFrom) {
+        const t = Math.min((now - settleStart) / SETTLE, 1);
+        const k = 1 - Zdog.easeInOut(t, 3);
+        model.rotate.set({
+          x: rest.x + (settleFrom.x - rest.x) * k,
+          y: rest.y + (settleFrom.y - rest.y) * k,
+          z: 0,
+        });
+        if (t === 1) settleFrom = null;
+      }
+      draw();
+      const moving = visible && (dragging || settleFrom || (!reduceMotion.matches && front()));
+      frame = moving ? requestAnimationFrame(tick) : 0;
+      if (!frame) last = 0;
+    }
+
+    function start() {
+      if (!frame) frame = requestAnimationFrame(tick);
+    }
+
+    // Only the symbol in front can be dragged (#415): a press on another
+    // never reaches the drag, so it's only a click, to go to its section.
+    item?.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (!front()) event.stopPropagation();
+      },
+      true,
+    );
+    // setDragRotate binds the drag listeners; it's missing from the types.
+    (illo as unknown as { setDragRotate(item: Zdog.Anchor): void }).setDragRotate(model);
+    illo.onDragStart = () => {
+      dragging = true;
+      settleFrom = null;
+      start();
+    };
+    illo.onDragEnd = () => {
+      dragging = false;
+      // The short way back, however many times it was turned round.
+      const near = (angle: number) => angle - Math.round(angle / Zdog.TAU) * Zdog.TAU;
+      settleFrom = new Zdog.Vector({ x: near(model.rotate.x), y: near(model.rotate.y) });
+      settleStart = performance.now();
+      start();
+    };
+
+    reduceMotion.addEventListener("change", start);
+    onSchemeChange(() => {
+      colors = palette();
+      solids.ground = ground();
+      draw();
+      start();
+    });
+    if (item)
+      new MutationObserver(() => {
+        draw();
+        start();
+      }).observe(item, { attributeFilter: ["class"] });
+
+    // Only draw while the symbol is the one showing.
+    new IntersectionObserver((entries) => {
+      visible = entries[entries.length - 1].isIntersecting;
+      if (visible) start();
+    }).observe(canvas);
+    draw();
+  }
+
+  document.querySelectorAll<HTMLCanvasElement>("canvas.section-symbol").forEach(mount);
+</script>
+
+<style>
+  canvas {
+    display: block;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+
+  canvas:active {
+    cursor: grabbing;
+  }
+</style>

@@ -1,82 +1,41 @@
 ---
-import ArticleLayout from "@layouts/ArticleLayout.astro";
-import PostDetails from "@components/PostDetails.astro";
-import { formatDate } from "../../utils";
-import Imgmdx from "@components/img.mdx.astro";
-import Codemdx from "@components/Code.mdx.astro";
-import Note from "@components/note.astro";
-import Prose from "@components/Prose.astro";
-import { getCollection, render } from "astro:content";
+// A blog post's or note's address (#413): the home page, with the post open
+// in the blog section's card, or the note in the notes section's (#404).
+import Home from "@components/home.astro";
+import ArticleBody from "@components/articleBody.astro";
+import { getCollection } from "astro:content";
 import { CATEGORIES, SITE_URL } from "../../constants";
 import { noteTitle, plainText } from "../../notes";
 import { getDescription } from "../../utils";
 
 export async function getStaticPaths() {
-  try {
-    const blog = await getCollection("articles", ({ data }) => {
-      return data.internal !== true && data.category !== "portfolio" && data.category !== "project";
-    });
-    return blog.map((entry) => ({
-      params: { slug: entry.id },
-      props: { entry },
-    }));
-  } catch (error) {
-    console.error("Error generating blog paths:", error);
-    return [];
-  }
+  const blog = await getCollection("articles", ({ data }) => {
+    return data.internal !== true && data.category !== "portfolio" && data.category !== "project";
+  });
+  return blog.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
 
 const { entry } = Astro.props;
 
-if (!entry) {
-  return Astro.redirect("/404");
-}
-
-const { Content } = await render(entry);
-
-// A note (#404) shows no title. Its page is named, in the browser tab and for
-// screen readers, after how it starts, or the title an older one has.
+// A note shows no title. It's named, in the browser tab, the breadcrumb and
+// for screen readers, after how it starts, or the title an older one has.
 const isNote = entry.data.category === CATEGORIES.MICRO;
 const title = isNote ? noteTitle(entry) : entry.data.title;
 const description =
   entry.data.description ||
   getDescription(undefined, isNote ? plainText(entry.body ?? "") : entry.body);
-const canonicalUrl = `${SITE_URL}/blog/${entry.id}`;
-const publishedTime = entry.data.date.toISOString();
 ---
 
-<ArticleLayout
-  title={title}
-  hideTitle={isNote}
-  description={description}
-  type="article"
-  publishedTime={publishedTime}
-  canonicalUrl={canonicalUrl}
-  frontmatter={entry.data}
+<Home
+  article={{ section: isNote ? "notes" : "blog", path: `/blog/${entry.id}`, title, hideTitle: isNote }}
+  head={{
+    title: title,
+    description,
+    type: "article",
+    publishedTime: entry.data.date.toISOString(),
+    canonicalUrl: `${SITE_URL}/blog/${entry.id}`,
+    frontmatter: entry.data,
+  }}
 >
-  <article class="post">
-    <PostDetails>
-      <time datetime={entry.data.date.toISOString()}>{formatDate(entry.data.date)}</time>
-    </PostDetails>
-    {
-      isNote ? (
-        <Note entry={entry} />
-      ) : (
-        <Prose><Content components={{ img: Imgmdx, pre: Codemdx }} /></Prose>
-      )
-    }
-  </article>
-</ArticleLayout>
-
-<style>
-  .date,
-  .separator,
-  .category {
-    font-size: 0.9rem;
-    color: var(--color-text-secondary);
-  }
-
-  .category {
-    text-transform: capitalize;
-  }
-</style>
+  <ArticleBody entry={entry} kind="post" />
+</Home>

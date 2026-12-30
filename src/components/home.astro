@@ -1,0 +1,742 @@
+---
+// The home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606,
+// and 182:2643 for how the page and its sections fill the screen):
+// the home page's sections as slides, beside a carousel of their 3D symbols.
+// Each slide fills the screen, and the page always comes to rest on one. Its
+// content is in an outlined card, as tall as the screen less a margin above and
+// below, and as wide as the page has room for. Content taller than that scrolls
+// inside the card, and only once it's at its end does the page go on to the
+// next slide, and from the last to the first. Over each card is a header with
+// its section's name, "Raunaq Gupta" for the introduction, and under it the
+// footer. Mobile has no carousel.
+//
+// Every article's address (/blog/<slug>, /projects/<slug>, /portfolio/<slug>,
+// /collection/<slug>, /internal/<slug>) is this page too, with the article
+// open in its section's card (#413): there are no standalone article pages.
+// The article's page passes `article`, its content in the slot, and its own
+// title, description and the like for the head (`head`).
+import CardRow from "@components/cardRow.astro";
+import Select from "exo-ds/select";
+import GridBackground from "@components/gridBackground.astro";
+import IntroText from "@components/introText.astro";
+import NoteCard from "@components/noteCard.astro";
+import PostList from "@components/postList.astro";
+import SectionCarousel from "@components/sectionCarousel.astro";
+import SlideFooter from "@components/slideFooter.astro";
+import Timeline from "@components/timeline.astro";
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import { ArrowLeftIcon, DownloadIcon, LockClosedIcon, LockOpen1Icon } from "exo-ds/icon/icons";
+import SlideArticle from "@components/slideArticle.astro";
+import UnlockModal from "@components/unlockModal.astro";
+import Modal from "@components/modal.astro";
+import BaseLayout from "../layouts/baseLayout.astro";
+import SlideArticleView from "@components/slideArticleView.astro";
+import { HOME_DESCRIPTION, projects } from "../homeContent";
+import { getNotes } from "../notes";
+import { SITE_URL } from "../constants";
+
+/** The sections an article can open in. */
+export type ArticleSection = "projects" | "portfolio" | "blog" | "notes";
+
+interface Props {
+  /** The article open in its section's card: its section, path and title. */
+  article?: { section: ArticleSection; path: string; title: string; project?: boolean; hideTitle?: boolean };
+  /** The head's title, description and the like; the home page's by default. */
+  head?: Record<string, unknown>;
+}
+
+const { article, head = { title: "Home", description: HOME_DESCRIPTION, canonicalUrl: SITE_URL } } =
+  Astro.props;
+const notes = await getNotes();
+const opened = (section: ArticleSection) => article?.section === section;
+const sectionNames: Record<ArticleSection, { name: string; href: string }> = {
+  projects: { name: "Projects", href: "/#projects" },
+  portfolio: { name: "Portfolio", href: "/#portfolio" },
+  blog: { name: "Blog", href: "/#blog" },
+  notes: { name: "Notes", href: "/#notes" },
+};
+const crumb = article && sectionNames[article.section];
+// The slides' names, in their order below, for the phone header's picker.
+const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "Notes"];
+---
+
+<BaseLayout {...(head as { title: string })}>
+  <body>
+    <main class="slides">
+      <GridBackground />
+      <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
+      {/* The frame round the slides stays still: the header, with the
+          slide's name, the card's outline, and the footer. Only the slides'
+          content moves, in and out of the card. The names are the slides'
+          headings', so they aren't read out twice. */}
+      <div class="frame">
+        <header class="frame-head">
+          <p class="frame-name" aria-hidden="true" hidden={!!article}>{crumb ? crumb.name : "Raunaq Gupta"}</p>
+          {/* On phones the name is a picker that goes to any section (#407).
+              Its options are the slides, in order. */}
+          <Select
+            class="frame-pick"
+            size="sm"
+            aria-label="Section"
+            options={sectionOrder.map((label, i) => ({ value: String(i), label }))}
+            defaultValue={String(crumb ? sectionOrder.indexOf(crumb.name) : 0)}
+          />
+          {/* In place of the name while the slide has an article open (#410):
+              a left arrow and its section, a link back to the list.
+              slideArticle.astro fills it in. */}
+          <nav class="crumbs" aria-label="Breadcrumb" hidden={!article}>
+            <ol>
+              <li>
+                <Button variant="ghost" size="sm" class="crumb-list" href={crumb?.href ?? "/"}>
+                  <Icon icon={ArrowLeftIcon} />
+                  <span class="crumb-name">{crumb?.name}</span>
+                </Button>
+              </li>
+            </ol>
+          </nav>
+          <Button variant="ghost" size="sm" class="frame-resume" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf" hidden>
+            <Icon icon={DownloadIcon} />
+            Résumé
+          </Button>
+          {/* Portfolio's lock: says whether the visitor has the password and
+              opens the password dialog (#407). */}
+          <Button variant="ghost" size="sm" class="frame-lock" hidden>
+            <span class="lock-locked"><Icon icon={LockClosedIcon} /> Locked</span>
+            <span class="lock-unlocked"><Icon icon={LockOpen1Icon} /> Unlocked</span>
+          </Button>
+        </header>
+        <div class="frame-card" aria-hidden="true"></div>
+        {/* Dashed guides (Figma node 196:1080): the card's edges carried out
+            to the screen's, and the carousel's column marked at the left. */}
+        <div class="guides" aria-hidden="true">
+          <span class="guide row top"></span>
+          <span class="guide row bottom"></span>
+          <span class="guide col column"></span>
+          <span class="guide col left"></span>
+          <span class="guide col right"></span>
+        </div>
+        <SlideFooter />
+      </div>
+      <section class="slide intro" data-name="Raunaq Gupta" id="home" aria-labelledby="intro-title">
+        <div class="slide-card">
+          <IntroText titleId="intro-title" />
+        </div>
+      </section>
+
+      <div class="slide" data-article={opened("projects") || undefined} data-name="Projects">
+        <div class="slide-card">
+          <CardRow title="Projects" id="projects" items={projects} />
+          {opened("projects") && <SlideArticleView {...article!}><slot /></SlideArticleView>}
+        </div>
+      </div>
+
+      <div class="slide" data-article={opened("portfolio") || undefined} data-name="Portfolio" data-lock>
+        <div class="slide-card">
+          <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
+          {opened("portfolio") && <SlideArticleView {...article!}><slot /></SlideArticleView>}
+        </div>
+      </div>
+
+      <section class="slide" data-name="Work" data-resume id="timeline" aria-labelledby="timeline-title">
+        <div class="slide-card">
+          {/* Work's content scrolls in a box of its own, so its scrollbar is
+              inside the card's outline. */}
+          <div class="work-box">
+            <div class="slide-scroll">
+              <h2 class="slide-title" id="timeline-title">Work</h2>
+              <Timeline />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-article={opened("blog") || undefined} data-name="Blog" id="blog" aria-labelledby="blog-title">
+        <div class="slide-card">
+          <h2 class="slide-title" id="blog-title">Blog</h2>
+          <PostList />
+          {opened("blog") && <SlideArticleView {...article!}><slot /></SlideArticleView>}
+        </div>
+      </section>
+
+      <div class="slide" data-name="Notes" data-article={opened("notes") || undefined}>
+        <div class="slide-card">
+          <CardRow title="Notes" id="notes" threeUp>
+            {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
+          </CardRow>
+          {opened("notes") && <SlideArticleView {...article!}><slot /></SlideArticleView>}
+        </div>
+      </div>
+      {/* The picture viewer, in the slides so it gets their sizes. */}
+      <Modal scope=".slide-article .body, #notes .note" />
+    </main>
+    <SlideArticle open={article?.path} />
+    {/* The password for the portfolio projects (#365). */}
+    <UnlockModal />
+  </body>
+</BaseLayout>
+
+<script>
+  import { requestUnlock } from "../scripts/portfolioUnlock";
+
+  // The frame's header follows the slide in the card: its name, or the
+  // breadcrumb of the article open in it, and Work's Résumé button.
+  const name = document.querySelector<HTMLElement>(".frame-name");
+  const crumbs = document.querySelector<HTMLElement>(".crumbs");
+  const resume = document.querySelector<HTMLElement>(".frame-resume");
+  const lock = document.querySelector<HTMLElement>(".frame-lock");
+  const pick = document.querySelector<HTMLElement>(".frame-pick");
+  const pickControl = pick?.querySelector<HTMLSelectElement>("select");
+  const slides = [...document.querySelectorAll<HTMLElement>("main .slide")];
+  pickControl?.addEventListener("change", () => {
+    const slide = slides[Number(pickControl.value)];
+    if (slide) document.dispatchEvent(new CustomEvent("slidego", { detail: slide }));
+  });
+  function show(slide: HTMLElement | null) {
+    if (!slide) return;
+    const article = slide.hasAttribute("data-article");
+    if (name) {
+      name.textContent = slide.dataset.name ?? "";
+      name.hidden = article;
+    }
+    if (crumbs) crumbs.hidden = !article;
+    if (resume) resume.hidden = !slide.hasAttribute("data-resume");
+    if (lock) lock.hidden = !slide.hasAttribute("data-lock");
+    if (pick) pick.hidden = article;
+    if (pickControl) pickControl.value = String(slides.indexOf(slide));
+  }
+  document.addEventListener("slidechange", (event) => show((event as CustomEvent<HTMLElement>).detail));
+  const showCurrent = () => show(document.querySelector<HTMLElement>(".slide[data-current]"));
+  document.addEventListener("articlechange", showCurrent);
+  // Unlocked, it only says so: nothing to click (#407).
+  const isUnlocked = () => document.documentElement.hasAttribute("data-portfolio-unlocked");
+  lock?.addEventListener("click", () => {
+    if (!isUnlocked()) requestUnlock();
+  });
+  if (lock) {
+    const syncLock = () => (isUnlocked() ? lock.setAttribute("tabindex", "-1") : lock.removeAttribute("tabindex"));
+    new MutationObserver(syncLock).observe(document.documentElement, { attributeFilter: ["data-portfolio-unlocked"] });
+    syncLock();
+  }
+  // The carousel may have placed the page before this ran.
+  showCurrent();
+</script>
+
+<style>
+  /* The home page's colours: a white page, as its cards are. */
+  :global(body) {
+    --home-bg: #fff;
+    /* Borders are exo-ds's two border colours (#407). */
+    --home-line: var(--exo-color-border);
+    --home-line-strong: var(--exo-color-border-strong);
+    --home-ink: #333;
+    --home-title: #000;
+    --home-muted: #666;
+    margin: 0;
+    background-color: var(--home-bg);
+    color: var(--home-ink);
+    font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(body) {
+      --home-bg: var(--color-bg);
+      --home-ink: var(--color-heading);
+      --home-title: var(--color-heading);
+      --home-muted: var(--color-body-secondary);
+    }
+  }
+
+  /* The page rests on one slide at a time. Its own scroll bar is hidden: the
+     carousel shows the place, and a card that scrolls has a bar of its own. */
+  :global(html) {
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
+
+  /* Where the carousel's script does all the scrolling, and while it does. */
+  :global(html.paged) {
+    overflow: hidden;
+  }
+
+  :global(html.paged),
+  :global(html.moving) {
+    scroll-snap-type: none;
+  }
+
+  /* The page's container is at most 1280px wide, in the middle of the screen:
+     the carousel, 80px, and the card, which takes the rest. The design keeps
+     100px clear at each side. Narrower than its 1280px screen, that room goes
+     first, so the card keeps its width for as long as it can, and then the gap
+     closes up. The slides are as wide as the screen, so they scroll wherever
+     the pointer is. */
+  .slides {
+    --carousel: 184px;
+    --edge: max(clamp(24px, (100vw - 1080px) / 2, 100px), (100vw - 1280px) / 2);
+    --beside: calc(var(--carousel) + clamp(24px, 6.25vw, 80px));
+    --margin: 24px;
+    /* The frame's header, and its footer. */
+    --head: calc(var(--margin) + 36px);
+    --foot: 64px;
+    --gutter: 24px;
+    /* Above and below an open article, and Work's content (#411). */
+    --article-block: 64px;
+    position: relative;
+  }
+
+  /* Once the carousel's script gives each slide its place in the loop. */
+  :global(.looping) .slides {
+    height: 600vh;
+    height: 600dvh;
+  }
+
+  :global(.looping) .slide {
+    position: absolute;
+    top: calc(var(--place) * 100vh);
+    top: calc(var(--place) * 100dvh);
+    left: 0;
+    width: 100%;
+  }
+
+  .slide {
+    box-sizing: border-box;
+    display: grid;
+    /* Its card, in the frame's: under the header, over the footer. */
+    grid-template: 100% / 100%;
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--head) var(--edge) var(--foot) calc(var(--edge) + var(--beside));
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* A card's outline is the frame's, which stays still, but it shows when
+     the card has focus. */
+  .slide::after {
+    content: "";
+    grid-area: 1 / 1;
+    z-index: 3;
+    border: 1px solid transparent;
+    pointer-events: none;
+  }
+
+  .slide-card {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: calc(var(--gutter) + 1px);
+    /* So a link to the content in it doesn't scroll past the padding. */
+    scroll-padding-block: calc(var(--gutter) + 1px);
+    overflow: hidden auto;
+  }
+
+  /* More room above and below an open article (#411), clear of the fades at
+     the card's edges. */
+  :global(.slide[data-article]) .slide-card {
+    padding-block: var(--article-block);
+    scroll-padding-block: var(--article-block);
+  }
+
+  /* The card grows with the screen, but its content stays the design's 736px,
+     in the middle of it. */
+  .slide-card > :global(*) {
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    max-width: 736px;
+    margin-inline: auto;
+  }
+
+  /* A card that scrolls can take focus itself, such as from a link to its
+     slide: its outline shows it. */
+  .slide-card:focus-visible {
+    outline: none;
+  }
+
+  .slide:has(> .slide-card:focus-visible)::after {
+    border-color: var(--home-muted);
+  }
+
+  /* With a wheel or trackpad the carousel's script moves between slides. */
+  @media (hover: hover) and (pointer: fine) {
+    .slide-card {
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  /* Content fades out at an edge of the card it goes on past. There's no fade
+     at the content's own ends, nor in browsers without scroll-driven
+     animations. */
+  @property --fade-top {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --fade-bottom {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @supports (animation-timeline: scroll(self)) {
+    .slide-card,
+    .slide-scroll {
+      mask-image: linear-gradient(
+        transparent,
+        #000 var(--fade-top) calc(100% - var(--fade-bottom)),
+        transparent
+      );
+      /* The time is only a stand-in, as scrolling drives these: without one,
+         the build writes 0s, which never shows the steps between. */
+      animation:
+        fade-top 1ms linear both,
+        fade-bottom 1ms linear both;
+      animation-timeline: scroll(self);
+      animation-range:
+        0 32px,
+        calc(100% - 32px) 100%;
+    }
+  }
+
+  @keyframes fade-top {
+    to {
+      --fade-top: 32px;
+    }
+  }
+
+  @keyframes fade-bottom {
+    from {
+      --fade-bottom: 32px;
+    }
+  }
+
+  .intro :global(.intro-text) {
+    box-sizing: border-box;
+    max-width: 540px;
+    padding: 0;
+  }
+
+  /* The frame round the cards, over the slides as they move: the header
+     (Figma node 188:301, where it was in Work's card), with the slide's name
+     at the left, 16px bold, and Work's Résumé button at the right, lined up
+     with the card's content; the card's outline; and the footer. The grid
+     round the card hides the content going in and out of it
+     (gridBackground.astro); without the grid, the header and footer do, on the
+     page's colour. */
+  .frame {
+    box-sizing: border-box;
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    display: grid;
+    grid-template: var(--head) minmax(0, 1fr) var(--foot) / 100%;
+    padding: 0 var(--edge) 0 calc(var(--edge) + var(--beside));
+    pointer-events: none;
+  }
+
+  .frame-head,
+  .frame :global(.slide-footer) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-inline: calc(var(--gutter) + 1px);
+    background-color: var(--home-bg);
+    pointer-events: auto;
+  }
+
+  :global(.gridded) .frame-head,
+  :global(.gridded) .frame :global(.slide-footer) {
+    background: none;
+  }
+
+  /* The name, the breadcrumbs and the Résumé button sit in the middle of
+     the header's row, as the footer's do (Figma node 196:1080). */
+  .frame-head {
+    padding-block: 0;
+  }
+
+  /* The lock shows one label, by whether the visitor has a session
+     (portfolioAccess.ts sets the attribute). */
+  .frame-lock span {
+    display: inline-flex;
+    align-items: center;
+    gap: inherit;
+  }
+
+  :global(html[data-portfolio-unlocked]) .frame-lock {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  :global(html[data-portfolio-unlocked]) .lock-locked,
+  :global(html:not([data-portfolio-unlocked])) .lock-unlocked {
+    display: none;
+  }
+
+  .frame-head > :global([hidden]) {
+    display: none;
+  }
+
+  /* The section picker is for phones; elsewhere the name shows. */
+  .frame-head > :global(.frame-pick) {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .frame-head {
+      padding-inline: 8px;
+    }
+
+    .frame-head > .frame-name {
+      display: none;
+    }
+
+    .frame-head > :global(.frame-pick:not([hidden])) {
+      display: inline-flex;
+    }
+  }
+
+  .frame-name,
+  .crumbs ol {
+    margin: 0 !important;
+    color: var(--home-title);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 24px;
+  }
+
+  .crumbs {
+    min-width: 0;
+  }
+
+  /* On one line: a long title is cut short, never the section. */
+  .crumbs ol {
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .crumbs li {
+    flex: none;
+    margin: 0;
+  }
+
+  /* Back to the parent list is an exo-ds ghost button: a left arrow and
+     its name, without the open article's title (#407). */
+
+  /* The page grid's ruled lines, as the home page had them before the
+     carousel (#390, #400): a double outline, its lines a 4px gap apart and
+     crossing in the corners, the gap filled so nothing shows in it. */
+  .frame-card {
+    position: relative;
+    border: 1px solid var(--exo-color-border-strong);
+    outline: 1px solid var(--exo-color-border-strong);
+    outline-offset: var(--exo-space-1);
+    box-shadow: 0 0 0 var(--exo-space-1) var(--home-bg);
+  }
+
+  /* The inner lines, on across the gap to the outer ones. */
+  .frame-card::before,
+  .frame-card::after {
+    content: "";
+    position: absolute;
+    inset: -1px calc(-1px - var(--exo-space-1));
+    border-block: 1px solid var(--exo-color-border-strong);
+  }
+
+  .frame-card::after {
+    inset: calc(-1px - var(--exo-space-1)) -1px;
+    border-block: none;
+    border-inline: 1px solid var(--exo-color-border-strong);
+  }
+
+  /* Past the outline the lines are dashed, and lighter: 3px dashes, 3px
+     apart. They run under the card, whose outline covers them where they
+     meet it. A gradient, not a dashed border, which WebKit doesn't always
+     paint. */
+  .guides {
+    --double: calc(var(--exo-space-1) + 2px);
+    --out: calc(var(--exo-space-1) + 1px);
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+  }
+
+  .guide {
+    position: absolute;
+  }
+
+  .guide.row {
+    --dashes: linear-gradient(to right, var(--exo-color-border) 50%, transparent 0);
+    left: 0;
+    right: 0;
+    height: var(--double);
+    background:
+      var(--dashes) left top / 6px 1px repeat-x,
+      var(--dashes) left bottom / 6px 1px repeat-x;
+  }
+
+  .guide.col {
+    --dashes: linear-gradient(var(--exo-color-border) 50%, transparent 0);
+    top: 0;
+    bottom: 0;
+    width: var(--double);
+    background:
+      var(--dashes) left top / 1px 6px repeat-y,
+      var(--dashes) right top / 1px 6px repeat-y;
+  }
+
+  .guide.top {
+    top: calc(var(--head) - var(--out));
+  }
+
+  .guide.bottom {
+    bottom: calc(var(--foot) - var(--out));
+  }
+
+  /* One line, as it's no edge of the outline. */
+  .guide.column {
+    left: var(--edge);
+    width: 1px;
+  }
+
+  .guide.left {
+    left: calc(var(--edge) + var(--beside) - var(--out));
+  }
+
+  .guide.right {
+    right: calc(var(--edge) - var(--out));
+  }
+
+  /* No carousel, so no column to mark. */
+  @media (max-width: 900px) {
+    .guide.column {
+      display: none;
+    }
+  }
+
+  /* The slides' headings are for screen readers: the frame shows them. */
+  .slide-title,
+  .slides :global(.card-row-title) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Work's content scrolls in a box inside the card, so the scrollbar is just
+     inside the outline. The card itself doesn't scroll or fade. */
+  #timeline .slide-card {
+    padding: var(--gutter) 6px;
+    overflow: hidden;
+    mask-image: none;
+    animation: none;
+  }
+
+  #timeline .slide-card > .work-box {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    max-width: none;
+  }
+
+  .slide-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* Work's content starts as far inside the outline as an open article's
+       (#411); the box itself, and its scrollbar, keep clear of the corners. */
+    padding: calc(var(--article-block) - var(--gutter)) calc(var(--gutter) - 5px);
+    scroll-padding-block: calc(var(--article-block) - var(--gutter));
+    overflow: hidden auto;
+  }
+
+  .slide-scroll > :global(*) {
+    max-width: 736px;
+    margin-inline: auto;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .slide-scroll {
+      overscroll-behavior-y: contain;
+    }
+  }
+
+  /* The card rows, without the home page's cell padding round them. */
+  .slides :global(.card-row-header) {
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .slides :global(.card-row-track) {
+    padding: 0;
+  }
+
+  /* Notes take the slide's whole width, not the 736px of the other slides'
+     content (#407). */
+  .slides .slide-card > :global(#notes) {
+    max-width: none;
+  }
+
+  /* The design's cards: white, square cornered, and the artwork set in 3px. */
+  .slides :global(.card-art) {
+    --inset: 3px;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .slides :global(.card) {
+    border-radius: 0;
+  }
+
+  .slides :global(.card-art img),
+  .slides :global(.card-label) {
+    border-radius: 0;
+  }
+
+  .slides :global(.note-card) {
+    border-radius: 0;
+    background-color: var(--home-bg);
+    box-shadow: none;
+  }
+
+  :global(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* No carousel: the slides take the whole width, each under its title. */
+  @media (max-width: 900px) {
+    .slides {
+      --edge: 12px;
+      --beside: 0px;
+      --margin: 12px;
+      --gutter: 20px;
+      --article-block: 40px;
+    }
+
+    .intro :global(.intro-text) {
+      max-width: none;
+    }
+
+    .slides {
+      --foot: 48px;
+    }
+  }
+</style>

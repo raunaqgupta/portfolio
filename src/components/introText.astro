@@ -1,0 +1,105 @@
+---
+// The introduction: the heading, what I do, the name with its recorded
+// pronunciation, and how to get in touch, on the home page (#407).
+import Button from "exo-ds/button";
+import Icon from "exo-ds/icon";
+import { SpeakerLoudIcon } from "exo-ds/icon/icons";
+
+interface Props {
+  /** The heading's id, for the section's aria-labelledby. */
+  titleId: string;
+}
+const { titleId } = Astro.props;
+
+const PRONUNCIATION_URL =
+  "https://audio.raunaqgupta.com/Pronunciation%3A%20Raunaq.m4a";
+---
+
+<div class="intro-text">
+  <h1 id={titleId}>This is the personal website of Raunaq Gupta.</h1>
+  <div class="intro-body">
+    <p>
+      I’m a product designer who has delivered enterprise web applications across startups, and
+      larger organizations working alongside product teams, and developers.
+    </p>
+    <div class="name">
+      <p>My name is traditionally pronounced as</p>
+      <Button variant="ghost" size="sm" class="pronounce" aria-label="Play pronunciation: /ˈrɔː.nʌk/">
+        <Icon icon={SpeakerLoudIcon} />
+        <span lang="en-fonipa">/ˈrɔː.nʌk/</span>
+      </Button>
+      <audio preload="none" src={PRONUNCIATION_URL}></audio>
+    </div>
+    <p>
+      Reach out at <a class="mail" href="mailto:mail@raunaqgupta.com">mail@raunaqgupta.com</a> to
+      discuss opportunities.
+    </p>
+  </div>
+</div>
+
+<script>
+  // The ghost button plays the recorded pronunciation, from the start each
+  // time it's pressed.
+  document.querySelectorAll<HTMLElement>(".name").forEach((name) => {
+    const button = name.querySelector<HTMLButtonElement>(".pronounce")!;
+    const audio = name.querySelector("audio")!;
+    button.addEventListener("click", () => {
+      // Rewind only once the clip has loaded: some browsers throw when
+      // seeking before that, which would stop play() from running.
+      try {
+        if (audio.readyState > 0) audio.currentTime = 0;
+      } catch {}
+      audio.play()?.catch((error) => {
+        console.warn("Pronunciation audio didn't play:", error);
+      });
+    });
+  });
+</script>
+
+<style>
+  .intro-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px;
+  }
+
+  .intro-text h1 {
+    margin: 0;
+    color: var(--home-ink);
+    font-family: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: normal;
+  }
+
+  .intro-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .intro-text p {
+    margin: 0;
+    font-size: 14px;
+    line-height: normal;
+  }
+
+  .intro-text a.mail {
+    color: inherit;
+    background-image: none;
+    text-decoration: underline;
+    text-underline-position: from-font;
+  }
+
+  /* The sentence, then exo-ds's ghost Button (as-is) that plays the
+     recording: the speaker icon and the IPA, 4px after the text. */
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+</style>

@@ -11,11 +11,14 @@ export default defineConfig({
   // Astro 7 defaults to 'jsx', which drops whitespace between inline
   // elements; keep the Astro 6 behaviour so text and links stay spaced.
   compressHTML: true,
-  // The portfolio and blog lists are now sections of the home page; each
-  // project and post keeps its own page at /portfolio/[slug] or /blog/[slug].
+  // The portfolio and blog lists are now sections of the home page, and each
+  // project's and post's address (/portfolio/[slug], /blog/[slug]) is the home
+  // page with it open in its section's card (#413).
   redirects: {
     "/portfolio": "/#portfolio",
     "/blog": "/#blog",
+    // The home page's redesign was tried out here before it replaced it (#407).
+    "/alternate": "/",
   },
   integrations: [
     mdx(),

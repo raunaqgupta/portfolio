@@ -1,0 +1,560 @@
+---
+// Every blog post, project and portfolio piece, opened inside the card of the
+// home page's section it was clicked in (#407), in place of that section's
+// list, with a breadcrumb back to the list in the frame's header (#410), over
+// the card: "Blog / <post title>".
+// Each one's address (/blog/[slug], /projects/[slug], /portfolio/[slug]) is
+// the home page with it open (#413), for direct links, modified clicks and
+// visits without JavaScript, and the address bar shows that URL while it's
+// open, so it can be shared and Back goes back to the list. Arriving at one,
+// Back goes to its section's list too.
+//
+// Posts and notes are rendered into the page as templates. Portfolio pieces aren't:
+// their pages sit behind a password (#322), and that would put their content
+// in the public home page. Once the visitor is signed in (portfolioAccess.ts),
+// a portfolio card fetches /portfolio/[slug] with the visitor's session cookie
+// and shows the piece open on that page (#324), with no links to other projects
+// (#368). Locked, a card opens the password dialog (unlockModal.astro, #365)
+// instead, and a correct password then opens the piece. A side project's page
+// at /projects/[slug] is public, so its card loads it the same way, signed in
+// or not (#341); a project card that links to a blog post opens the post.
+//
+// The card scrolls the article as it does the list, and the breadcrumb's
+// section link, Escape and Back all go back to the list, where it was.
+import "exo-ds/tokens.css";
+import "../styles/articleContent.css";
+import ArticleBody from "./articleBody.astro";
+import SlideArticleView from "./slideArticleView.astro";
+import { getBlogPosts } from "../blogPosts";
+import { getNotes, noteTitle } from "../notes";
+import { SITE_NAME } from "../constants";
+
+interface Props {
+  /** The article the page opened with, which needs no template. */
+  open?: string;
+}
+const { open } = Astro.props;
+const articles = [
+  ...(await getBlogPosts()).map(({ entry, href }) => ({ entry, href, title: entry.data.title, note: false })),
+  ...(await getNotes()).map(({ entry, href }) => ({ entry, href, title: noteTitle(entry), note: true })),
+].filter(({ href }) => href !== open);
+---
+
+{
+  /* What the card shows for each post and note: its content, the title the
+     card's own. A note's title is read out, not shown (#404). */
+  articles.map(({ entry, href, title, note }) => (
+    <template
+      data-article={href}
+      data-title={title}
+      data-document-title={`${SITE_NAME} / ${title}`}
+      data-hide-title={note || undefined}
+    >
+      <ArticleBody entry={entry} kind="post" />
+    </template>
+  ))
+}
+
+{/* What an open article puts in its section's card. */}
+<template id="slide-article"><SlideArticleView /></template>
+
+<script>
+  import { PORTFOLIO_PROJECT_PARAM, SITE_NAME } from "../constants";
+  import { requestUnlock } from "../scripts/portfolioUnlock";
+  // A project's gallery plays its animated pictures only on hover.
+  import "../scripts/animatedImages";
+
+  const frame = document.querySelector<HTMLTemplateElement>("template#slide-article");
+
+  // The breadcrumb, in the frame's header (index.astro).
+  const crumbs = document.querySelector<HTMLElement>(".crumbs");
+  const crumbList = crumbs?.querySelector<HTMLAnchorElement>(".crumb-list");
+  // Has the header show the breadcrumb, or the section's name again.
+  const updateHeader = () => document.dispatchEvent(new Event("articlechange"));
+
+  const normalize = (path: string) => path.replace(/\/+$/, "") || "/";
+
+  const templates = new Map(
+    Array.from(
+      document.querySelectorAll<HTMLTemplateElement>("template[data-article]"),
+    ).map((template) => [normalize(template.dataset.article!), template]),
+  );
+
+  // The project cards: each project's path, the URL its card links to (for
+  // the portfolio's, with the ?from=portfolio marker), its title, and whether
+  // it's behind the password (the portfolio's) or not (the projects
+  // section's, #341).
+  interface Project {
+    path: string;
+    href: string;
+    title: string;
+    gated: boolean;
+  }
+  const projects = new Map<string, Project>();
+  for (const link of document.querySelectorAll<HTMLAnchorElement>(
+    "main a[data-portfolio-link], main a[data-project-link]",
+  )) {
+    const path = normalize(link.pathname);
+    if (link.origin !== location.origin || projects.has(path)) continue;
+    projects.set(path, {
+      path,
+      href: link.href,
+      title: link.dataset.projectTitle ?? link.textContent?.trim() ?? "",
+      gated: link.hasAttribute("data-portfolio-link"),
+    });
+  }
+
+  const signedIn = () => document.documentElement.hasAttribute("data-portfolio-unlocked");
+
+  // The page's own title, the home page's even when it arrived with an
+  // article open (#413).
+  const listTitle = document.querySelector("main .slide[data-article]") ? `${SITE_NAME} / Home` : document.title;
+  const slides = Array.from(document.querySelectorAll<HTMLElement>("main .slide"));
+
+  /** The article open, if any: where it is and what to go back to. */
+  interface Open {
+    slide: HTMLElement;
+    card: HTMLElement;
+    view: HTMLElement;
+    path: string;
+    // The list's scroll, and the link that opened it, to go back to.
+    listScroll: number;
+    opener: HTMLElement | null;
+  }
+  let current: Open | null = null;
+  // Bumped on every open, so a project that loads after the visitor has moved
+  // on is dropped.
+  let generation = 0;
+
+  const isArticle = (path: string) => templates.has(path) || projects.has(path);
+
+  function articlePath(link: HTMLAnchorElement) {
+    if (link.origin !== location.origin) return null;
+    const path = normalize(link.pathname);
+    if (templates.has(path)) return path;
+    // Signed out, a portfolio project's link asks for the password first.
+    const project = projects.get(path);
+    if (project && (!project.gated || signedIn())) return path;
+    return null;
+  }
+
+  function cardFor(path: string) {
+    return (
+      Array.from(document.querySelectorAll<HTMLAnchorElement>("main a[href]")).find(
+        (link) =>
+          !link.closest(".slide-article") &&
+          link.origin === location.origin &&
+          normalize(link.pathname) === path,
+      ) ?? null
+    );
+  }
+
+  /** A slide's section: its name, and the link to it. */
+  function section(slide: HTMLElement) {
+    const id = slide.id || slide.querySelector<HTMLElement>("[id]:not(h2)")?.id || "";
+    return { name: slide.dataset.name ?? "", href: `/#${id}` };
+  }
+
+  /** Puts the article view in a slide's card, in place of its list. */
+  function mount(slide: HTMLElement, opener: HTMLElement | null): Open | null {
+    if (current?.slide === slide) return current;
+    if (current) unmount();
+    const card = slide.querySelector<HTMLElement>(".slide-card");
+    if (!frame || !card) return null;
+    const view = (frame.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    const { name, href } = section(slide);
+    if (crumbList) {
+      const label = crumbList.querySelector(".crumb-name");
+      if (label) label.textContent = name;
+      crumbList.href = href;
+    }
+    const listScroll = card.scrollTop;
+    card.append(view);
+    slide.toggleAttribute("data-article", true);
+    updateHeader();
+    current = { slide, card, view, path: "", listScroll, opener };
+    return current;
+  }
+
+  /** Takes the article out of its card, and shows the list where it was. */
+  function unmount(focus = false) {
+    if (!current) return;
+    const { slide, card, view, listScroll, opener, path } = current;
+    current = null;
+    generation++;
+    view.remove();
+    slide.removeAttribute("data-article");
+    updateHeader();
+    card.scrollTop = listScroll;
+    document.title = listTitle;
+    if (focus) (cardFor(path) ?? opener)?.focus({ preventScroll: true });
+  }
+
+  function setTitle(view: HTMLElement, title: string, hidden = false) {
+    const heading = view.querySelector(".title")!;
+    heading.textContent = title;
+    heading.classList.toggle("visually-hidden", hidden);
+  }
+
+  function open(path: string, slide: HTMLElement, opener: HTMLElement | null, initial = false) {
+    const place = mount(slide, opener);
+    if (!place) return;
+    place.path = path;
+    const template = templates.get(path);
+    if (!template) {
+      if (projects.has(path)) openProject(place, path, initial);
+      return;
+    }
+    generation++;
+    const body = place.view.querySelector<HTMLElement>(".body")!;
+    place.view.removeAttribute("aria-busy");
+    body.replaceChildren(template.content.cloneNode(true));
+    setTitle(place.view, template.dataset.title ?? "", template.hasAttribute("data-hide-title"));
+    document.title = template.dataset.documentTitle ?? listTitle;
+    shown(place);
+  }
+
+  // At the article's top, with focus on its title, so the carousel turns to
+  // its slide if it isn't there.
+  function shown(place: Open) {
+    place.card.scrollTop = 0;
+    place.view.querySelector<HTMLElement>(".title")?.focus({ preventScroll: true });
+  }
+
+  // ---- Projects ----
+
+  interface LoadedProject {
+    title: string;
+    documentTitle: string;
+    // The page's styles that this page doesn't already have.
+    css: string;
+    content: DocumentFragment;
+  }
+  const loaded = new Map<string, Promise<LoadedProject>>();
+
+  // Every style rule this page already has, to leave out of a project's.
+  let pageRules: Set<string> | undefined;
+  function knownRules() {
+    if (!pageRules) {
+      pageRules = new Set();
+      for (const sheet of document.styleSheets) {
+        try {
+          for (const rule of sheet.cssRules) pageRules.add(rule.cssText);
+        } catch {}
+      }
+    }
+    return pageRules;
+  }
+
+  // The project page's own styles (Astro inlines them), less those this page
+  // shares, so the project looks as it does on its own page without
+  // restyling anything here. Rules for the page itself (html, body, :root,
+  // such as WideLayout's body padding and width) are left out too: they'd
+  // restyle the home page around it (#371).
+  const PAGE_SELECTOR = /(^|[\s,>+~(])(html|body|:root)(?![\w-])/;
+
+  function contentRules(rules: CSSRuleList, known: Set<string>): string[] {
+    const kept: string[] = [];
+    for (const rule of rules) {
+      if (known.has(rule.cssText)) continue;
+      if (rule instanceof CSSStyleRule) {
+        if (!PAGE_SELECTOR.test(rule.selectorText)) kept.push(rule.cssText);
+      } else if (rule instanceof CSSMediaRule) {
+        const inner = contentRules(rule.cssRules, known);
+        if (inner.length) kept.push(`@media ${rule.conditionText} {\n${inner.join("\n")}\n}`);
+      } else {
+        kept.push(rule.cssText);
+      }
+    }
+    return kept;
+  }
+
+  function projectCss(doc: Document) {
+    const known = knownRules();
+    const rules: string[] = [];
+    for (const style of doc.querySelectorAll("style")) {
+      try {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(style.textContent ?? "");
+        rules.push(...contentRules(sheet.cssRules, known));
+      } catch {}
+    }
+    return rules.join("\n");
+  }
+
+  async function fetchProject(path: string): Promise<LoadedProject> {
+    // Same origin, so the session cookie goes with it. Signed out, the Worker
+    // answers with a redirect to the unlock page, which a manual-redirect
+    // fetch sees as opaque. The pages are served with a trailing slash.
+    const response = await fetch(`${path}/`, {
+      credentials: "same-origin",
+      redirect: "manual",
+      headers: { Accept: "text/html" },
+    });
+    if (
+      response.type === "opaqueredirect" ||
+      response.status !== 200 ||
+      !(response.headers.get("content-type") ?? "").includes("text/html")
+    ) {
+      throw new Error(`Project ${path} unavailable (${response.status})`);
+    }
+    // The page is the home page with the project open in its card (#413).
+    const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+    const view = doc.querySelector("main .slide-article");
+    const source = view?.querySelector(".body > .project");
+    if (!view || !source) throw new Error(`Project ${path} has no content`);
+
+    const title = view.querySelector(".title")?.textContent?.trim() || projects.get(path)?.title || "";
+
+    // Scripts don't come along: they wouldn't run.
+    source.querySelectorAll("script, noscript").forEach((node) => node.remove());
+    const content = document.createDocumentFragment();
+    content.append(...Array.from(source.childNodes, (n) => document.importNode(n, true)));
+
+    return {
+      title,
+      documentTitle: doc.title || `${SITE_NAME} / ${title}`,
+      css: projectCss(doc),
+      content,
+    };
+  }
+
+  function loadProject(path: string) {
+    let promise = loaded.get(path);
+    if (!promise) {
+      promise = fetchProject(path);
+      loaded.set(path, promise);
+      // A failure isn't kept, so the next try fetches again.
+      promise.catch(() => loaded.delete(path));
+    }
+    return promise;
+  }
+
+  // Couldn't load the project in place (signed out after all, offline, ...):
+  // go to its page instead, where the visitor can enter the password. The
+  // history entry already has the project's URL, so this replaces it.
+  const ATTEMPT_KEY = "portfolio-open-attempt";
+  function fallBack(path: string, initial: boolean) {
+    const project = projects.get(path)!;
+    let href = project.href;
+    if (initial) {
+      // Arrived from the project page and still can't load it: going back
+      // there with the marker would only bring the visitor here again, so
+      // the second time, show the project page itself.
+      try {
+        if (sessionStorage.getItem(ATTEMPT_KEY) === path) {
+          sessionStorage.removeItem(ATTEMPT_KEY);
+          href = `${path}/`;
+        } else {
+          sessionStorage.setItem(ATTEMPT_KEY, path);
+        }
+      } catch {
+        href = `${path}/`;
+      }
+    }
+    location.replace(href);
+  }
+
+  async function openProject(place: Open, path: string, initial: boolean) {
+    const project = projects.get(path)!;
+    const now = ++generation;
+    const body = place.view.querySelector<HTMLElement>(".body")!;
+
+    // Loading: the project's title and a status, read out once it's shown.
+    const status = document.createElement("p");
+    status.className = "status";
+    status.setAttribute("role", "status");
+    status.textContent = `Loading ${project.title}…`;
+    body.replaceChildren(status);
+    place.view.setAttribute("aria-busy", "true");
+    setTitle(place.view, project.title);
+    document.title = `${SITE_NAME} / ${project.title}`;
+    shown(place);
+
+    let result: LoadedProject;
+    try {
+      result = await loadProject(path);
+    } catch (error) {
+      if (now === generation) {
+        console.warn(error);
+        fallBack(path, initial);
+      }
+      return;
+    }
+    if (now !== generation || current !== place) return;
+    try {
+      sessionStorage.removeItem(ATTEMPT_KEY);
+    } catch {}
+
+    const article = document.createElement("div");
+    article.className = "project";
+    if (result.css) {
+      const style = document.createElement("style");
+      style.textContent = result.css;
+      article.append(style);
+    }
+    article.append(result.content.cloneNode(true));
+    body.replaceChildren(article);
+    place.view.removeAttribute("aria-busy");
+    setTitle(place.view, result.title);
+    document.title = result.documentTitle;
+    place.card.scrollTop = 0;
+  }
+
+  // ---- Navigation ----
+
+  // Plain clicks on an article link open it in its section's card; modified
+  // clicks, middle clicks and links without JS keep their default navigation.
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+    const link = (e.target as Element).closest<HTMLAnchorElement>("a[href]");
+    if (!link || link.target || link.hasAttribute("download")) return;
+
+    // The breadcrumb's section: back to the list.
+    if (link === crumbList && current) {
+      e.preventDefault();
+      close();
+      return;
+    }
+
+    // In-page anchors inside an article (e.g. a table of contents) scroll its
+    // card without adding history entries, so Back still goes to the list.
+    if (current?.view.contains(link) && link.getAttribute("href")!.startsWith("#")) {
+      const id = decodeURIComponent(link.hash.slice(1));
+      const target = id && document.getElementById(id);
+      if (target && current.view.contains(target)) {
+        e.preventDefault();
+        const { card } = current;
+        const top = target.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - 24;
+        const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        card.scrollTo({ top, behavior: reduce ? "instant" : "smooth" });
+      }
+      return;
+    }
+
+    const slide = link.closest<HTMLElement>("main .slide");
+    if (!slide) return;
+    const path = articlePath(link);
+    if (!path) {
+      // A portfolio card clicked while locked: ask for the password here
+      // (#365), then open the project in place. Closing the dialog leaves the
+      // visitor on the page.
+      const href = link.origin === location.origin && normalize(link.pathname);
+      const project = href ? projects.get(href) : undefined;
+      if (project?.gated && !link.closest(".slide-article")) {
+        e.preventDefault();
+        const url = new URL(project.href);
+        requestUnlock(url.pathname + url.search).then((unlocked) => {
+          if (unlocked) openFromCard(project.path, link.href, slide, link);
+        });
+      }
+      return;
+    }
+
+    e.preventDefault();
+    openFromCard(path, link.href, slide, link);
+  });
+
+  // Escape, from inside an article or its breadcrumb, goes back to the list.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented || !current) return;
+    const on = e.target as HTMLElement;
+    if (!(current.slide.contains(on) || crumbs?.contains(on)) || on.closest("dialog, input, textarea, select")) return;
+    e.preventDefault();
+    close();
+  });
+
+  // Opens an article in its section's card, with its own URL in the address
+  // bar, so it can be shared and Back goes back to the list.
+  function openFromCard(path: string, linkHref: string, slide: HTMLElement, opener: HTMLElement) {
+    // A project's URL keeps its marker, so a shared or reloaded link comes
+    // back here too.
+    const url = projects.get(path)?.href ?? linkHref;
+    const state = { slideArticle: path, slide: slides.indexOf(slide) };
+    if (current) {
+      history.replaceState(state, "", url);
+    } else {
+      history.pushState(state, "", url);
+    }
+    open(path, current?.slide ?? slide, current?.opener ?? opener);
+  }
+
+  /** Back to the list, and to the home page's URL. */
+  function close() {
+    unmount(true);
+    if (history.state?.slideArticle && isArticle(normalize(location.pathname))) {
+      history.back();
+    }
+  }
+
+  window.addEventListener("popstate", () => {
+    const path = normalize(location.pathname);
+    const slide = slides[history.state?.slide ?? -1];
+    if (isArticle(path) && slide) {
+      open(path, slide, cardFor(path));
+    } else if (current) {
+      unmount(true);
+    }
+  });
+
+  // Arrived at an article's address (#413): the page has it open in its
+  // section's card already. It's kept as a template, so it opens again from
+  // the address bar's history, and the entry before it becomes the
+  // section's list, so the breadcrumb, Escape and Back all go there.
+  {
+    const view = document.querySelector<HTMLElement>("main .slide[data-article] .slide-article");
+    const slide = view?.closest<HTMLElement>("main .slide");
+    const card = slide?.querySelector<HTMLElement>(".slide-card");
+    if (view && slide && card) {
+      const path = normalize(view.dataset.path ?? location.pathname);
+      const heading = view.querySelector<HTMLElement>(".title")!;
+      const body = view.querySelector<HTMLElement>(".body")!;
+      const template = document.createElement("template");
+      template.dataset.title = heading.textContent ?? "";
+      template.dataset.documentTitle = document.title;
+      if (heading.classList.contains("visually-hidden")) template.dataset.hideTitle = "";
+      template.content.append(...Array.from(body.childNodes, (n) => n.cloneNode(true)));
+      templates.set(path, template);
+      current = { slide, card, view, path, listScroll: 0, opener: cardFor(path) };
+      const here = location.href;
+      history.replaceState(null, "", section(slide).href);
+      history.pushState({ slideArticle: path, slide: slides.indexOf(slide) }, "", here);
+    }
+  }
+
+  // Sent back from a project page (/?project=<slug>, see #324): open that
+  // project in the portfolio's card. The page's own entry becomes
+  // /#portfolio, so going back to the list, or Back, lands there.
+  {
+    const params = new URLSearchParams(location.search);
+    const slug = params.get(PORTFOLIO_PROJECT_PARAM);
+    if (slug !== null) {
+      const path = normalize(`/portfolio/${slug}`);
+      history.replaceState(null, "", "/#portfolio");
+      const project = projects.get(path);
+      const card = cardFor(path);
+      const slide = card?.closest<HTMLElement>("main .slide");
+      if (project && slide) {
+        history.pushState({ slideArticle: path, slide: slides.indexOf(slide) }, "", project.href);
+        open(path, slide, card, true);
+      }
+    }
+  }
+</script>
+
+<style>
+  /* With an article open, its section's card shows only that, from the top. */
+  :global(.slide[data-article] .slide-card) {
+    justify-content: flex-start;
+  }
+
+  :global(.slide[data-article] .slide-card > :not(.slide-article)) {
+    display: none;
+  }
+
+  .body :global(.status) {
+    margin: 0;
+    color: var(--color-body-secondary);
+  }
+</style>

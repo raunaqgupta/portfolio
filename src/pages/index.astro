@@ -418,14 +418,14 @@ const notes = await getNotes();
     font-weight: 400;
   }
 
+  /* The site's own link underline (baseLayout.astro) is the only one: it
+     grows on hover. */
   .crumb-list {
     color: var(--home-muted);
-    text-decoration: none;
   }
 
   .crumb-list:hover {
     color: var(--home-ink);
-    text-decoration: underline;
   }
 
   .frame-card {

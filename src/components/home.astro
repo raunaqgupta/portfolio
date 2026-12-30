@@ -16,6 +16,7 @@
 // The article's page passes `article`, its content in the slot, and its own
 // title, description and the like for the head (`head`).
 import CardRow from "@components/cardRow.astro";
+import Select from "exo-ds/select";
 import GridBackground from "@components/gridBackground.astro";
 import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
@@ -56,6 +57,8 @@ const sectionNames: Record<ArticleSection, { name: string; href: string }> = {
   notes: { name: "Notes", href: "/#notes" },
 };
 const crumb = article && sectionNames[article.section];
+// The slides' names, in their order below, for the phone header's picker.
+const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "Notes"];
 ---
 
 <BaseLayout {...(head as { title: string })}>
@@ -70,6 +73,15 @@ const crumb = article && sectionNames[article.section];
       <div class="frame">
         <header class="frame-head">
           <p class="frame-name" aria-hidden="true" hidden={!!article}>{crumb ? crumb.name : "Raunaq Gupta"}</p>
+          {/* On phones the name is a picker that goes to any section (#407).
+              Its options are the slides, in order. */}
+          <Select
+            class="frame-pick"
+            size="sm"
+            aria-label="Section"
+            options={sectionOrder.map((label, i) => ({ value: String(i), label }))}
+            defaultValue={String(crumb ? sectionOrder.indexOf(crumb.name) : 0)}
+          />
           {/* In place of the name while the slide has an article open (#410):
               a left arrow and its section, a link back to the list.
               slideArticle.astro fills it in. */}
@@ -173,6 +185,13 @@ const crumb = article && sectionNames[article.section];
   const crumbs = document.querySelector<HTMLElement>(".crumbs");
   const resume = document.querySelector<HTMLElement>(".frame-resume");
   const lock = document.querySelector<HTMLElement>(".frame-lock");
+  const pick = document.querySelector<HTMLElement>(".frame-pick");
+  const pickControl = pick?.querySelector<HTMLSelectElement>("select");
+  const slides = [...document.querySelectorAll<HTMLElement>("main .slide")];
+  pickControl?.addEventListener("change", () => {
+    const slide = slides[Number(pickControl.value)];
+    if (slide) document.dispatchEvent(new CustomEvent("slidego", { detail: slide }));
+  });
   function show(slide: HTMLElement | null) {
     if (!slide) return;
     const article = slide.hasAttribute("data-article");
@@ -183,6 +202,8 @@ const crumb = article && sectionNames[article.section];
     if (crumbs) crumbs.hidden = !article;
     if (resume) resume.hidden = !slide.hasAttribute("data-resume");
     if (lock) lock.hidden = !slide.hasAttribute("data-lock");
+    if (pick) pick.hidden = article;
+    if (pickControl) pickControl.value = String(slides.indexOf(slide));
   }
   document.addEventListener("slidechange", (event) => show((event as CustomEvent<HTMLElement>).detail));
   const showCurrent = () => show(document.querySelector<HTMLElement>(".slide[data-current]"));
@@ -460,6 +481,25 @@ const crumb = article && sectionNames[article.section];
 
   .frame-head > :global([hidden]) {
     display: none;
+  }
+
+  /* The section picker is for phones; elsewhere the name shows. */
+  .frame-head > :global(.frame-pick) {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .frame-head {
+      padding-inline: 8px;
+    }
+
+    .frame-head > .frame-name {
+      display: none;
+    }
+
+    .frame-head > :global(.frame-pick:not([hidden])) {
+      display: inline-flex;
+    }
   }
 
   .frame-name,

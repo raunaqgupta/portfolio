@@ -158,6 +158,15 @@ const { symbols } = Astro.props;
     scrollToPlace(place);
   }
 
+  // Another control asks for a slide, as the phone header's section picker
+  // does (home.astro). It opens at its top, as by a symbol (#407).
+  document.addEventListener("slidego", (event) => {
+    const index = slides.indexOf((event as CustomEvent<HTMLElement>).detail);
+    if (index < 0 || index === current) return;
+    cards[index].scrollTop = 0;
+    scrollToPlace(wrap(index - first));
+  });
+
   // Clicking the symbol right above the front one goes to the section
   // before, and the one right below it to the section after (#415).
   items.forEach((item) =>

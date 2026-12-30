@@ -87,6 +87,9 @@ const { symbols } = Astro.props;
       const opacity = depth <= 0.25 ? 1 - 2 * depth : Math.max(0.15, 0.5 - 0.7 * (depth - 0.25));
       item.style.transform = `translateY(${RADIUS * Math.sin(angle) * scale}px) scale(${scale})`;
       item.style.opacity = String(opacity);
+      // Only the one in front is in colour: the others lose it as they turn
+      // away, all of it by the places next to the front (#409).
+      item.style.filter = `grayscale(${Math.min(1, depth * 4)})`;
       item.style.zIndex = String(Math.round((1 - depth) * 100));
       item.classList.toggle("active", i === current);
     });

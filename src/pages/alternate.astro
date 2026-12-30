@@ -3,7 +3,7 @@
 // the home page's sections as slides, beside a carousel of their 3D symbols.
 // Each slide fills the screen, and the page always comes to rest on one. A
 // slide with more than fits scrolls by itself first; only once it's at its end
-// does the page go on to the next. The symbols stand in for the section
+// does the page go on to the next, and from the last to the first. The symbols stand in for the section
 // titles, which are only shown on mobile, where there's no carousel. Not
 // indexed, nor in the sitemap.
 import CardRow from "@components/cardRow.astro";
@@ -11,7 +11,6 @@ import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
 import PostList from "@components/postList.astro";
 import SectionCarousel from "@components/sectionCarousel.astro";
-import SocialLinks from "@components/socialLinks.astro";
 import Timeline from "@components/timeline.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
@@ -59,14 +58,10 @@ const notes = await getNotes();
         <PostList />
       </section>
 
-      <div class="slide last">
+      <div class="slide">
         <CardRow title="Notes" id="notes" scroll>
           {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
         </CardRow>
-        <footer class="footer">
-          <p>© Raunaq Gupta</p>
-          <SocialLinks />
-        </footer>
       </div>
     </main>
     <ArticleModal />
@@ -84,7 +79,6 @@ const notes = await getNotes();
     --home-line: #e3e9ef;
     --home-line-strong: #c9d3dd;
     --home-ink: #333;
-    --home-ink-strong: #000;
     --home-muted: #666;
     margin: 0;
     background-color: var(--page-bg);
@@ -99,7 +93,6 @@ const notes = await getNotes();
       --home-line: var(--exo-color-border);
       --home-line-strong: var(--color-body-secondary);
       --home-ink: var(--color-heading);
-      --home-ink-strong: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
   }
@@ -118,6 +111,21 @@ const notes = await getNotes();
     --edge: max(32px, (100vw - 1048px) / 2);
     --beside: calc(152px + clamp(32px, 7.5vw, 96px));
     --gutter: 32px;
+    position: relative;
+  }
+
+  /* Once the carousel's script gives each slide its place in the loop. */
+  :global(.looping) .alternate {
+    height: 600vh;
+    height: 600dvh;
+  }
+
+  :global(.looping) .slide {
+    position: absolute;
+    top: calc(var(--place) * 100vh);
+    top: calc(var(--place) * 100dvh);
+    left: 0;
+    width: 100%;
   }
 
   .slide {
@@ -142,16 +150,6 @@ const notes = await getNotes();
     .slide {
       overscroll-behavior-y: contain;
     }
-  }
-
-  /* The footer takes the place of the last slide's bottom padding, so the
-     notes stay at the middle. */
-  .slide.last {
-    padding-bottom: 0;
-  }
-
-  .last > :global(.card-row) {
-    margin-block: auto;
   }
 
   .intro :global(.intro-text) {
@@ -234,21 +232,6 @@ const notes = await getNotes();
     box-shadow: none;
   }
 
-  .footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 96px;
-  }
-
-  .footer p {
-    margin: 0;
-    color: var(--color-body-secondary);
-    font-size: 14px;
-    font-weight: 300;
-    line-height: normal;
-  }
-
   :global(.visually-hidden) {
     position: absolute;
     width: 1px;
@@ -269,10 +252,6 @@ const notes = await getNotes();
 
     .slide {
       padding-block: 48px;
-    }
-
-    .footer {
-      height: 48px;
     }
 
     .intro :global(.intro-text) {

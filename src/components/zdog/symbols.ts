@@ -95,23 +95,54 @@ export const SYMBOLS = {
     },
   },
 
-  // The timeline: its diamonds on a rod.
+  // A résumé: a sheet with a folded corner, and on both sides a picture beside
+  // the name, over lines of text.
   work: {
-    motion: "turn",
-    tilt: -14,
-    from: 20,
+    motion: "sway",
+    tilt: -12,
+    from: 0,
     build(s, addTo) {
-      const rod = (g: Zdog.Anchor, y0: number, y1: number) => s.column(g, "ink", 10, y0, 2.5, y1, 2.5);
-      const diamond = (color: Ink, y: number, r: number) => [
-        (g: Zdog.Anchor) => s.column(g, color, 4, y - r, 0, y, r),
-        (g: Zdog.Anchor) => s.column(g, color, 4, y, r, y + r, 0),
-      ];
-      s.stack(addTo, "y", [
-        (g) => rod(g, -74, -64),
-        ...diamond("cyan", -44, 21),
-        ...diamond("magenta", 0, 21),
-        ...diamond("ink", 44, 21),
-        (g) => rod(g, 64, 74),
+      const [x, y, fold] = [46, 60, 24];
+      const print = (z: number) => (g: Zdog.Anchor) => {
+        const block = (color: Ink, left: number, top: number, w: number, h: number) =>
+          s.box(g, color, { x: w, y: h, z: 3 }, { x: left + w / 2, y: top + h / 2, z });
+        block("magenta", -34, -46, 20, 20);
+        block("ink", -8, -44, 22, 6);
+        block("ink", -8, -33, 14, 6);
+        block("ink", -34, -12, 68, 6);
+        block("ink", -34, 3, 68, 6);
+        block("ink", -34, 18, 68, 6);
+        block("ink", -34, 33, 42, 6);
+      };
+      s.stack(addTo, "z", [
+        print(-6.5),
+        (g) =>
+          s.extrusion(
+            g,
+            "cyan",
+            [
+              { x: -x, y: -y },
+              { x: x - fold, y: -y },
+              { x, y: fold - y },
+              { x, y },
+              { x: -x, y },
+            ],
+            10,
+          ),
+        (g) => {
+          print(6.5)(g);
+          s.extrusion(
+            g,
+            "magenta",
+            [
+              { x: x - fold, y: -y },
+              { x, y: fold - y },
+              { x: x - fold, y: fold - y },
+            ],
+            4,
+            { z: 7 },
+          );
+        },
       ]);
     },
   },

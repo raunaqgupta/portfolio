@@ -1,13 +1,14 @@
 ---
 // The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418
 // and 179:1606): every section's symbol on a ring that stands upright and
-// turns with the page. The symbol of the slide on screen is at the front, and
-// the others are behind it, smaller and translucent the farther back they
-// are. The buttons above and below move one slide back and forward.
+// turns with the page. The symbol of the slide on screen is at the front, with
+// the one before it above and the one after it below, smaller and translucent.
+// The rest are out of sight until the ring brings them round.
 //
-// The script also gives the page's slides (alternate.astro) their keyboard
-// scrolling. The symbols are decoration: each section has its own heading for
-// screen readers. Not shown on mobile.
+// The script also runs the page's slides (alternate.astro): it joins the last
+// to the first, and moves between them with the wheel and the keyboard. The
+// symbols are decoration: each section has its own heading for screen readers.
+// Not shown on mobile.
 import LogoRing from "@components/logoRing.astro";
 import SectionSymbol from "@components/sectionSymbol.astro";
 import type { SymbolName } from "./zdog/symbols";
@@ -19,17 +20,13 @@ interface Props {
 const { symbols } = Astro.props;
 ---
 
-<nav class="carousel" aria-label="Sections">
-  <button type="button" class="carousel-previous" aria-label="Previous section" disabled></button>
-  <div class="ring" aria-hidden="true">
-    {
-      symbols.map((symbol) => (
-        <div class="ring-item">{symbol === "logo" ? <LogoRing /> : <SectionSymbol name={symbol} />}</div>
-      ))
-    }
-  </div>
-  <button type="button" class="carousel-next" aria-label="Next section"></button>
-</nav>
+<div class="carousel" aria-hidden="true">
+  {
+    symbols.map((symbol) => (
+      <div class="ring-item">{symbol === "logo" ? <LogoRing /> : <SectionSymbol name={symbol} />}</div>
+    ))
+  }
+</div>
 
 <script>
   // The ring's radius, before perspective, and how much smaller the back of it
@@ -40,55 +37,75 @@ const { symbols } = Astro.props;
   const carousel = document.querySelector<HTMLElement>(".carousel")!;
   const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
   const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
-  const previous = carousel.querySelector<HTMLButtonElement>(".carousel-previous")!;
-  const next = carousel.querySelector<HTMLButtonElement>(".carousel-next")!;
+  const count = slides.length;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  // The slides loop. The page is as tall as all of them, and each has a place
+  // in it. Whenever the page comes to rest, the places are dealt out again so
+  // that the slide on screen is in the middle one, with others on both sides,
+  // and the page is scrolled to match, which can't be seen.
+  const MIDDLE = Math.floor((count - 1) / 2);
+  const wrap = (i: number) => ((i % count) + count) % count;
+  const height = () => slides[0].offsetHeight;
+  /** The slide in the page's first place. */
+  let first = 0;
   let current = 0;
-  // Where a press is taking the page, so quick presses add up.
+  // The place a scroll is taking the page to, so quick ones add up.
   let target: number | null = null;
+
+  /** Put a slide in the middle place, and the page on it. */
+  function center(index: number) {
+    first = wrap(index - MIDDLE);
+    current = index;
+    slides.forEach((slide, i) => slide.style.setProperty("--place", String(wrap(i - first))));
+    window.scrollTo({ top: MIDDLE * height(), behavior: "instant" });
+  }
 
   /** Turn the ring to a slide, or part of the way between two. */
   function turn(position: number) {
     items.forEach((item, i) => {
-      const angle = ((i - position) / items.length) * 2 * Math.PI;
+      const angle = ((i - position) / count) * 2 * Math.PI;
       // 0 at the front of the ring, 1 at the back.
       const depth = (1 - Math.cos(angle)) / 2;
+      // Faded a little by the places above and below the front, a sixth of the
+      // way round, and gone a quarter of the way round.
+      const opacity = depth <= 0.25 ? 1 - 2.2 * depth : 0.45 - 1.8 * (depth - 0.25);
+      const shown = opacity > 0.01;
+      // Not displayed, so its drawing stops too.
+      item.style.display = shown ? "" : "none";
+      if (!shown) return;
       const scale = 1 / (1 + PERSPECTIVE * depth);
-      const y = RADIUS * Math.sin(angle) * scale;
-      item.style.transform = `translate(calc(var(--lean) * ${-depth}), ${y}px) scale(${scale})`;
-      item.style.opacity = String(Math.max(1 - 2.2 * depth, 0.45 - 0.25 * depth));
+      item.style.transform = `translateY(${RADIUS * Math.sin(angle) * scale}px) scale(${scale})`;
+      item.style.opacity = String(opacity);
       item.style.zIndex = String(Math.round((1 - depth) * 100));
       item.classList.toggle("active", i === current);
     });
   }
 
   function update() {
-    const position = window.scrollY / slides[0].offsetHeight;
-    current = Math.max(0, Math.min(slides.length - 1, Math.round(position)));
-    previous.disabled = current === 0;
-    next.disabled = current === slides.length - 1;
-    turn(position);
+    const place = window.scrollY / height();
+    current = wrap(first + Math.round(place));
+    turn(first + place);
   }
 
   /**
-   * Move a slide forward or back, to its top, or scrolling back, to its end, so
-   * a tall slide reads on from there.
+   * Move a slide forward, to its top, or back, to its end, so that a slide
+   * taller than the screen reads on from there.
    */
-  function move(by: 1 | -1, scrolling = false) {
-    const to = (target ?? current) + by;
-    if (!slides[to]) return;
-    target = to;
-    slides[to].scrollTop = scrolling && by < 0 ? slides[to].scrollHeight : 0;
-    window.scrollTo({
-      top: slides[to].offsetTop,
-      behavior: reduceMotion.matches ? "instant" : "smooth",
-    });
+  function move(by: 1 | -1) {
+    const place = (target ?? Math.round(window.scrollY / height())) + by;
+    if (place < 0 || place >= count) return;
+    target = place;
+    const slide = slides[wrap(first + place)];
+    slide.scrollTop = by < 0 ? slide.scrollHeight : 0;
+    window.scrollTo({ top: place * height(), behavior: reduceMotion.matches ? "instant" : "smooth" });
   }
 
-  previous.addEventListener("click", () => move(-1));
-  next.addEventListener("click", () => move(1));
-  window.addEventListener("scrollend", () => (target = null));
+  function rest() {
+    target = null;
+    const place = Math.round(window.scrollY / height());
+    if (place !== MIDDLE) center(wrap(first + place));
+  }
 
   let frame = 0;
   const schedule = () => {
@@ -99,6 +116,22 @@ const { symbols } = Astro.props;
   };
   window.addEventListener("scroll", schedule, { passive: true });
   window.addEventListener("resize", schedule);
+  if ("onscrollend" in window) {
+    window.addEventListener("scrollend", rest);
+  } else {
+    // Browsers without scrollend: once it has been still for a moment.
+    let timer = 0;
+    (window as Window).addEventListener("scroll", () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(rest, 150);
+    });
+  }
+
+  // The places change, so a remembered scroll position means nothing.
+  history.scrollRestoration = "manual";
+  document.documentElement.classList.add("looping");
+  const linked = location.hash && document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".slide");
+  center(linked ? slides.indexOf(linked) : 0);
   update();
   carousel.classList.add("ready");
 
@@ -120,7 +153,7 @@ const { symbols } = Astro.props;
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || on.closest("dialog")) return;
       const now = performance.now();
       const by = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1);
-      const slide = slides[target ?? current];
+      const slide = slides[target === null ? current : wrap(first + target)];
       const more = hasMore(slide, by);
       // After a pause, or when it keeps up its speed, which momentum doesn't.
       const fresh =
@@ -141,7 +174,7 @@ const { symbols } = Astro.props;
       if (event.cancelable) event.preventDefault();
       if (fresh && Math.abs(by) >= 4) {
         gesture.busy = now;
-        move(by > 0 ? 1 : -1, true);
+        move(by > 0 ? 1 : -1);
       }
     },
     { passive: false },
@@ -154,7 +187,7 @@ const { symbols } = Astro.props;
     const on = event.target as HTMLElement;
     if (on.closest("dialog, input, textarea, select, audio, video")) return;
     if (event.key === " " && on.closest("button")) return;
-    const slide = slides[target ?? current];
+    const slide = slides[target === null ? current : wrap(first + target)];
     const page = slide.clientHeight * 0.85;
     const by = {
       ArrowDown: 80,
@@ -168,7 +201,7 @@ const { symbols } = Astro.props;
     if (hasMore(slide, by)) {
       slide.scrollBy({ top: by, behavior: reduceMotion.matches ? "instant" : "smooth" });
     } else if (!event.repeat) {
-      move(by > 0 ? 1 : -1, true);
+      move(by > 0 ? 1 : -1);
     }
   });
 </script>
@@ -178,29 +211,13 @@ const { symbols } = Astro.props;
     /* The symbol's 152px, and the room round it to turn in. */
     --symbol: 152px;
     --bleed: 16px;
-    /* How far the back of the ring leans out to the left of the front, less
-       where the screen's edge is close. */
-    --lean: min(112px, var(--edge) + 48px);
     position: fixed;
-    top: 0;
-    bottom: 0;
+    top: calc(50% - var(--symbol) / 2);
     left: var(--edge);
     z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    /* Clears the symbols above and below the front one. */
-    gap: 123px;
-    width: var(--symbol);
-    pointer-events: none;
-  }
-
-  .ring {
-    position: relative;
-    flex: none;
     width: var(--symbol);
     height: var(--symbol);
+    pointer-events: none;
   }
 
   .ring-item {
@@ -217,8 +234,7 @@ const { symbols } = Astro.props;
   }
 
   /* Only the front symbol can be dragged. */
-  .ring-item.active,
-  button {
+  .ring-item.active {
     pointer-events: auto;
   }
 
@@ -229,57 +245,10 @@ const { symbols } = Astro.props;
     max-height: none;
   }
 
-  /* The design's 24px icons, in the page's ink. */
-  button {
-    position: relative;
-    flex: none;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: none;
-    color: var(--home-ink-strong);
-    cursor: pointer;
-  }
-
-  button::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-color: currentColor;
-    mask: var(--icon) center / 24px 24px no-repeat;
-  }
-
-  /* A larger area to click than the icon. */
-  button::after {
-    content: "";
-    position: absolute;
-    inset: -10px;
-  }
-
-  .carousel-previous {
-    --icon: url("/icons/section-previous.svg");
-  }
-
-  .carousel-next {
-    --icon: url("/icons/section-next.svg");
-  }
-
-  button:disabled {
-    opacity: 0.25;
-    cursor: default;
-  }
-
-  button:focus-visible {
-    outline: 2px solid var(--color-highlight);
-    outline-offset: 2px;
-  }
-
-  /* The ring and its buttons are 446px tall. */
-  @media (max-height: 480px) {
+  /* The three symbols are 358px tall. */
+  @media (max-height: 400px) {
     .carousel {
-      scale: 0.65;
+      scale: 0.7;
     }
   }
 

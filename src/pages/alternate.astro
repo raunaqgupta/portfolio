@@ -141,6 +141,12 @@ const notes = await getNotes();
     scroll-snap-stop: always;
   }
 
+  /* A slide that scrolls can take focus itself, such as from a link to it. It
+     fills the screen, so an outline round it says nothing. */
+  .slide:focus-visible {
+    outline: none;
+  }
+
   .slide > :global(*) {
     flex: none;
   }

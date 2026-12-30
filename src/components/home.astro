@@ -76,10 +76,10 @@ const crumb = article && sectionNames[article.section];
           <nav class="crumbs" aria-label="Breadcrumb" hidden={!article}>
             <ol>
               <li>
-                <a class="crumb-list" href={crumb?.href ?? "/"}>
+                <Button variant="ghost" size="sm" class="crumb-list" href={crumb?.href ?? "/"}>
                   <Icon icon={ArrowLeftIcon} />
                   <span class="crumb-name">{crumb?.name}</span>
-                </a>
+                </Button>
               </li>
             </ol>
           </nav>
@@ -489,20 +489,8 @@ const crumb = article && sectionNames[article.section];
     margin: 0;
   }
 
-  /* The site's own link underline (baseLayout.astro) is the only one: it
-     grows on hover. */
-  /* Back to the parent list: a left arrow and its name, without the open
-     article's title (#407). */
-  .crumb-list {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--home-muted);
-  }
-
-  .crumb-list:hover {
-    color: var(--home-ink);
-  }
+  /* Back to the parent list is an exo-ds ghost button: a left arrow and
+     its name, without the open article's title (#407). */
 
   /* The page grid's ruled lines, as the home page had them before the
      carousel (#390, #400): a double outline, its lines a 4px gap apart and

@@ -4,3 +4,6 @@ dist/
 
 .dev.vars
 .wrangler/
+
+# Written by Astro on every build and dev run
+.astro/

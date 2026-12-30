@@ -10,6 +10,8 @@
 // The script also runs the page's slides (index.astro): it joins the last
 // to the first, and moves between them with the wheel and the keyboard. The
 // symbols are decoration: each section has its own heading for screen readers.
+// The ones right above and below the front one can be clicked to go to the
+// section before or after (#415).
 // Not shown on mobile.
 import LogoRing from "@components/logoRing.astro";
 import SectionSymbol from "@components/sectionSymbol.astro";
@@ -93,6 +95,9 @@ const { symbols } = Astro.props;
       item.style.filter = `grayscale(${Math.min(1, depth * 4)})`;
       item.style.zIndex = String(Math.round((1 - depth) * 100));
       item.classList.toggle("active", i === current);
+      // The ones right before and after it can be clicked, to go there (#415).
+      item.classList.toggle("before", i === wrap(current - 1));
+      item.classList.toggle("after", i === wrap(current + 1));
     });
     // The page's frame shows the slide's name (index.astro).
     if (current !== announced) {
@@ -152,6 +157,15 @@ const { symbols } = Astro.props;
     cards[wrap(first + place)].scrollTop = 0;
     scrollToPlace(place);
   }
+
+  // Clicking the symbol right above the front one goes to the section
+  // before, and the one right below it to the section after (#415).
+  items.forEach((item) =>
+    item.addEventListener("click", () => {
+      if (item.classList.contains("before")) move(-1);
+      else if (item.classList.contains("after")) move(1);
+    }),
+  );
 
   /**
    * Once the page is still, put the slide it's nearest to in the middle
@@ -320,9 +334,17 @@ const { symbols } = Astro.props;
     visibility: hidden;
   }
 
-  /* Only the front symbol can be dragged. */
-  .ring-item.active {
+  /* Only the front symbol can be dragged, and only the ones right above and
+     below it clicked (#415). */
+  .ring-item.active,
+  .ring-item.before,
+  .ring-item.after {
     pointer-events: auto;
+  }
+
+  .ring-item.before,
+  .ring-item.after {
+    cursor: pointer;
   }
 
   .ring-item :global(.logo-ring) {

@@ -171,8 +171,32 @@ const { scope = "main" } = Astro.props;
     box-shadow: none;
   }
 
+  /* The page behind is dimmed, as it was before the viewer moved here. */
   :global(.slides) dialog::backdrop {
-    background: none;
+    background: rgb(0 0 0 / 0.3);
+  }
+
+  /* Its buttons sit in the header's row above it, so the picture gets the
+     whole marked area (#407). */
+  :global(.slides) dialog[open] {
+    overflow: visible;
+  }
+
+  :global(.slides) .heading {
+    position: absolute;
+    bottom: 100%;
+    left: -1px;
+    right: -1px;
+    height: var(--head);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* The header's own name or path would sit under them, so it hides while
+     the viewer is open. */
+  :global(body:has(dialog.image-viewer[open]) .frame-head) {
+    visibility: hidden;
   }
 
   .heading {

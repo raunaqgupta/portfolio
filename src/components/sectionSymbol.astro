@@ -32,7 +32,8 @@ const size = 152 + 2 * BLEED;
   const palette = (): Palette => ({
     ink: (dark.matches ? [226, 229, 234] : [44, 50, 58]) as Rgb,
     magenta: [255, 64, 223],
-    cyan: [64, 232, 255],
+    // The blue the logo ring's lettering shows: its cyan over its magenta.
+    blue: [64, 185, 247],
     paper: [255, 226, 190],
   });
 

@@ -1,12 +1,12 @@
 // The home page's symbols (#407), one for each section after the
 // introduction, which has the logo and its ring. All are in the logo's
-// colours: its dark (light in dark mode), and the ring's magenta and cyan.
+// colours: its dark (light in dark mode), and the ring's magenta and the blue of its lettering.
 // Each fits in a circle of radius 76 round the origin.
 
 import Zdog from "zdog";
 import { Solids, type Rgb } from "./solids";
 
-type Ink = "ink" | "magenta" | "cyan" | "paper";
+type Ink = "ink" | "magenta" | "blue" | "paper";
 export type Palette = Record<Ink, Rgb>;
 type Build = (solids: Solids<Ink>, addTo: Zdog.Anchor) => ((time: number) => void) | void;
 
@@ -60,7 +60,7 @@ export const SYMBOLS = {
         (g) =>
           s.stack(g, "x", [
             (g) => s.box(g, "ink", block, { x: -24, y: 24 }),
-            (g) => s.box(g, "cyan", block, { x: 24, y: 24 }),
+            (g) => s.box(g, "blue", block, { x: 24, y: 24 }),
           ]),
       ]);
     },
@@ -82,14 +82,14 @@ export const SYMBOLS = {
           ]),
         (g) =>
           s.stack(g, "z", [
-            (g) => s.box(g, "cyan", { x: 18, y: 18, z: 4 }, { y: 1, z: -21 }),
+            (g) => s.box(g, "blue", { x: 18, y: 18, z: 4 }, { y: 1, z: -21 }),
             (g) =>
               s.stack(g, "y", [
                 (g) => s.box(g, "magenta", { x: 112, y: 29, z: 36 }, { y: -16 }),
                 (g) => s.box(g, "ink", { x: 110, y: 5, z: 34 }, { y: 1 }),
                 (g) => s.box(g, "magenta", { x: 112, y: 43, z: 36 }, { y: 25 }),
               ]),
-            (g) => s.box(g, "cyan", { x: 18, y: 18, z: 4 }, { y: 1, z: 21 }),
+            (g) => s.box(g, "blue", { x: 18, y: 18, z: 4 }, { y: 1, z: 21 }),
           ]),
       ]);
     },
@@ -119,7 +119,7 @@ export const SYMBOLS = {
         (g) =>
           s.extrusion(
             g,
-            "cyan",
+            "blue",
             [
               { x: -x, y: -y },
               { x: x - fold, y: -y },
@@ -158,7 +158,7 @@ export const SYMBOLS = {
       s.stack(pencil, "y", [
         (g) => s.column(g, "magenta", 24, -72, 12, -58, 13),
         (g) => s.column(g, "ink", 24, -58, 13.5, -46, 13.5),
-        (g) => s.column(g, "cyan", 6, -46, 15, 36, 15),
+        (g) => s.column(g, "blue", 6, -46, 15, 36, 15),
         (g) => s.column(g, "paper", 24, 36, 13.5, 62, 4.5),
         (g) => s.column(g, "ink", 24, 62, 4.5, 74, 0),
       ]);
@@ -166,17 +166,17 @@ export const SYMBOLS = {
     },
   },
 
-  // A speech bubble, with its three dots on both sides.
+  // A speech bubble, with its three magenta dots on both sides.
   notes: {
     motion: "sway",
     tilt: -12,
     from: -24,
     build(s, addTo) {
       const dots = (z: number) => (g: Zdog.Anchor) =>
-        s.stack(g, "x", [-26, 0, 26].map((x) => (g) => s.extrusion(g, "ink", disc(7.5), 5, { x, y: -8, z })));
+        s.stack(g, "x", [-26, 0, 26].map((x) => (g) => s.extrusion(g, "magenta", disc(7.5), 5, { x, y: -8, z })));
       s.stack(addTo, "z", [
         dots(-15.5),
-        (g) => s.extrusion(g, "cyan", bubble(118, 80, 20), 26, { y: -8 }),
+        (g) => s.extrusion(g, "blue", bubble(118, 80, 20), 26, { y: -8 }),
         dots(15.5),
       ]);
     },

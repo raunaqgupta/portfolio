@@ -1,21 +1,22 @@
 ---
-// The home page, after the Figma frame "raunaqgupta.com" (#360): one 800px
-// column between two gutters, every section a row ruled off with a hairline
-// across the full width and the column outlined at its sides. Top to
-// bottom: an empty header row, the artwork beside the introduction,
-// projects, portfolio, the timeline, the blog, notes and the footer.
-import LogoRing from "@components/logoRing.astro";
+// The home page (#407; Figma nodes 179:1113, 179:1418 and 179:1606,
+// and 182:2643 for how the page and its sections fill the screen):
+// the home page's sections as slides, beside a carousel of their 3D symbols.
+// Each slide fills the screen, and the page always comes to rest on one. Its
+// content is in an outlined card, as tall as the screen less a margin above and
+// below, and as wide as the page has room for. Content taller than that scrolls
+// inside the card, and only once it's at its end does the page go on to the
+// next slide, and from the last to the first. The symbols stand in for the
+// section titles, which are only shown on mobile, where there's no carousel.
 import CardRow from "@components/cardRow.astro";
 import IntroText from "@components/introText.astro";
 import NoteCard from "@components/noteCard.astro";
 import PostList from "@components/postList.astro";
-import SocialLinks from "@components/socialLinks.astro";
+import SectionCarousel from "@components/sectionCarousel.astro";
 import Timeline from "@components/timeline.astro";
-import TimelineBackdrop from "@components/timelineBackdrop.astro";
 import Button from "exo-ds/button";
 import Icon from "exo-ds/icon";
 import { DownloadIcon } from "exo-ds/icon/icons";
-import Container from "exo-ds/container";
 import ArticleModal from "@components/articleModal.astro";
 import UnlockModal from "@components/unlockModal.astro";
 import Modal from "@components/modal.astro";
@@ -23,251 +24,323 @@ import BaseLayout from "../layouts/baseLayout.astro";
 import { HOME_DESCRIPTION, projects } from "../homeContent";
 import { getNotes } from "../notes";
 import { SITE_URL } from "../constants";
-import "../styles/pageGrid.css";
 
 const notes = await getNotes();
 ---
 
 <BaseLayout title="Home" description={HOME_DESCRIPTION} canonicalUrl={SITE_URL}>
   <body>
-    <main class="home">
-      <div class="row row-top" aria-hidden="true"><div class="col"></div></div>
-
-      <div class="row row-pre" aria-hidden="true"><div class="col"></div></div>
-
-      <div class="row" id="home">
-        <section class="col cell intro" aria-labelledby="intro-title">
-          <div class="artwork">
-            <LogoRing />
-          </div>
+    <main class="slides">
+      <SectionCarousel symbols={["logo", "projects", "portfolio", "work", "blog", "notes"]} />
+      <section class="slide intro" id="home" aria-labelledby="intro-title">
+        <div class="slide-card">
           <IntroText titleId="intro-title" />
-        </section>
-      </div>
+        </div>
+      </section>
 
-      <div class="row">
-        <div class="col cell">
+      <div class="slide">
+        <div class="slide-card">
           <CardRow title="Projects" id="projects" items={projects} />
         </div>
       </div>
 
-      <div class="row">
-        <div class="col cell">
+      <div class="slide">
+        <div class="slide-card">
           <CardRow title="Portfolio" id="portfolio" collections={["o11y", "planetscale"]} />
         </div>
       </div>
 
-      <div class="row row-timeline">
-        {/* Old links to the section, such as cached /resume redirects. */}
-        <span id="resume"></span>
-        <TimelineBackdrop />
-        <section class="col cell section" id="timeline" aria-labelledby="timeline-title">
-          <div class="section-header">
-            <h2 class="section-title" id="timeline-title">Work</h2>
+      <section class="slide" id="timeline" aria-labelledby="timeline-title">
+        <div class="slide-card">
+          <div class="slide-header">
+            <h2 class="slide-title" id="timeline-title">Work</h2>
             <Button variant="ghost" size="sm" href="/resume.raunaqgupta.pdf" download="Raunaq Gupta - Resume.pdf">
               <Icon icon={DownloadIcon} />
               Résumé
             </Button>
           </div>
-          <article class="timeline-sheet">
-            <Timeline />
-          </article>
-        </section>
-      </div>
+          <Timeline />
+        </div>
+      </section>
 
-      <div class="row">
-        {/* The blog as in the Figma cell: exo-ds Containers, as-is, for a
-            header that sticks to the top of the screen while the list
-            scrolls past, and the list below it. */}
-        <section class="col cell blog" id="blog" aria-labelledby="blog-title">
-          <Container as="header" class="section-header blog-header">
-            <h2 class="section-title" id="blog-title">Blog</h2>
-          </Container>
-          <Container as="div" class="blog-content">
-            <PostList />
-          </Container>
-        </section>
-      </div>
+      <section class="slide" id="blog" aria-labelledby="blog-title">
+        <div class="slide-card">
+          <h2 class="slide-title" id="blog-title">Blog</h2>
+          <PostList />
+        </div>
+      </section>
 
-      <div class="row">
-        <div class="col cell">
-          {/* Short posts, in full and without titles, a card each (#404). The
-              date links to the note's page. */}
-          <CardRow title="Notes" id="notes" scroll>
-            {
-              notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)
-            }
+      <div class="slide">
+        <div class="slide-card">
+          <CardRow title="Notes" id="notes">
+            {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
           </CardRow>
         </div>
       </div>
-
-      <div class="row row-post" aria-hidden="true"><div class="col"></div></div>
-
-      <footer class="row row-end">
-        <div class="col section footer">
-          <p>© Raunaq Gupta</p>
-          <SocialLinks />
-        </div>
-      </footer>
     </main>
     <ArticleModal />
     {/* The password for the portfolio projects (#365). */}
     <UnlockModal />
-    {/* Images in notes, and in the article modal's projects and posts, open
-        here (#345). */}
     <Modal scope="dialog.article-modal .body, #notes .note" />
   </body>
 </BaseLayout>
 
 <style>
-  /* The design's colours: hairlines, ink and a white page, with dark-mode
-     counterparts from the site's palette. Shared with the card rows. */
+  /* The home page's colours, on the design's grey page with white cards. */
   :global(body) {
+    --page-bg: #f6f8fa;
     --home-bg: #fff;
-    --home-line: var(--exo-color-border);
-    --home-line-strong: #d8d8d8;
+    --home-line: #e3e9ef;
+    --home-line-strong: #c9d3dd;
     --home-ink: #333;
     --home-muted: #666;
     margin: 0;
-    background-color: var(--home-bg);
+    background-color: var(--page-bg);
     color: var(--home-ink);
     font-family: var(--font-inter), "Helvetica Neue", Helvetica, Arial, sans-serif;
   }
 
   @media (prefers-color-scheme: dark) {
     :global(body) {
+      --page-bg: var(--color-bg);
       --home-bg: var(--color-bg);
-      --home-line-strong: var(--exo-color-border);
+      --home-line: var(--exo-color-border);
+      --home-line-strong: var(--color-body-secondary);
       --home-ink: var(--color-heading);
       --home-muted: var(--color-body-secondary);
     }
   }
 
-  .row-top .col {
-    height: 64px;
+  /* The page rests on one slide at a time. Its own scroll bar is hidden: the
+     carousel shows the place, and a card that scrolls has a bar of its own. */
+  :global(html) {
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
   }
 
-  /* Content cells are white (the page background in dark mode), covering
-     the timeline's drifting backdrop, which shows only in the gutters. */
-  .cell {
-    background-color: var(--home-bg);
+  /* Where the carousel's script does all the scrolling, and while it does. */
+  :global(html.paged) {
+    overflow: hidden;
   }
 
-  /* The intro: the artwork in a 210px cell ruled off on its right, then the
-     text. */
-  .intro {
-    display: flex;
-    align-items: stretch;
+  :global(html.paged),
+  :global(html.moving) {
+    scroll-snap-type: none;
   }
 
-  .artwork {
+  /* The page's container is at most 1280px wide, in the middle of the screen:
+     the carousel, 80px, and the card, which takes the rest. The design keeps
+     100px clear at each side. Narrower than its 1280px screen, that room goes
+     first, so the card keeps its width for as long as it can, and then the gap
+     closes up. The slides are as wide as the screen, so they scroll wherever
+     the pointer is. */
+  .slides {
+    --carousel: 184px;
+    --edge: max(clamp(24px, (100vw - 1080px) / 2, 100px), (100vw - 1280px) / 2);
+    --beside: calc(var(--carousel) + clamp(24px, 6.25vw, 80px));
+    --margin: 24px;
+    --gutter: 24px;
+    position: relative;
+  }
+
+  /* Once the carousel's script gives each slide its place in the loop. */
+  :global(.looping) .slides {
+    height: 600vh;
+    height: 600dvh;
+  }
+
+  :global(.looping) .slide {
+    position: absolute;
+    top: calc(var(--place) * 100vh);
+    top: calc(var(--place) * 100dvh);
+    left: 0;
+    width: 100%;
+  }
+
+  .slide {
+    box-sizing: border-box;
+    display: grid;
+    grid-template: 100% / 100%;
+    height: 100vh;
+    height: 100dvh;
+    padding: var(--margin) var(--edge) var(--margin) calc(var(--edge) + var(--beside));
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* The card's outline, over the card rather than on it, as the card's edges
+     fade out its content. */
+  .slide::after {
+    content: "";
+    grid-area: 1 / 1;
+    border: 1px solid var(--home-line);
+    border-radius: 24px;
+    pointer-events: none;
+  }
+
+  .slide-card {
     box-sizing: border-box;
     display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    grid-area: 1 / 1;
+    min-width: 0;
+    padding: calc(var(--gutter) + 1px);
+    /* So a link to the content in it doesn't scroll past the padding. */
+    scroll-padding-block: calc(var(--gutter) + 1px);
+    overflow: hidden auto;
+    border-radius: 24px;
+  }
+
+  /* The card grows with the screen, but its content stays the design's 736px,
+     in the middle of it. */
+  .slide-card > :global(*) {
+    box-sizing: border-box;
     flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 210px;
-    padding: 24px;
-    border-right: 1px solid var(--exo-color-border);
+    width: 100%;
+    max-width: 736px;
+    margin-inline: auto;
   }
 
-  .artwork :global(.logo-ring) {
-    width: 142px;
-    height: 142px;
-    max-width: none;
-    max-height: none;
+  /* A card that scrolls can take focus itself, such as from a link to its
+     slide: its outline shows it. */
+  .slide-card:focus-visible {
+    outline: none;
   }
 
-  .section {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: 24px;
+  .slide:has(> .slide-card:focus-visible)::after {
+    border-color: var(--home-line-strong);
   }
 
-  .section :global(h2.section-title),
-  .home :global(.card-row-title) {
-    margin: 0;
-    color: var(--home-ink);
-    font-family: inherit;
-    font-size: 24px;
-    font-weight: 700;
-    line-height: normal;
+  /* With a wheel or trackpad the carousel's script moves between slides. */
+  @media (hover: hover) and (pointer: fine) {
+    .slide-card {
+      overscroll-behavior-y: contain;
+    }
   }
 
-  /* The timeline's row holds the drifting "work" backdrop across its full
-     width, behind the column. */
-  .row-timeline {
-    position: relative;
+  /* Content fades out at an edge of the card it goes on past. There's no fade
+     at the content's own ends, nor in browsers without scroll-driven
+     animations. */
+  @property --fade-top {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
   }
 
-  /* The columns sit above the drifting rows, which show only in the
-     gutters. */
-  .row-timeline > .col,
-  .row-timeline::before,
-  .row-timeline::after {
-    position: relative;
-    z-index: 1;
+  @property --fade-bottom {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
   }
 
-  /* The timeline at its full length, with no outline; its type follows the
-     Figma timeline cell (see timeline.astro and timelineEntry.astro). */
-  .timeline-sheet {
+  @supports (animation-timeline: scroll(self)) {
+    .slide-card {
+      mask-image: linear-gradient(
+        transparent,
+        #000 var(--fade-top) calc(100% - var(--fade-bottom)),
+        transparent
+      );
+      /* The time is only a stand-in, as scrolling drives these: without one,
+         the build writes 0s, which never shows the steps between. */
+      animation:
+        fade-top 1ms linear both,
+        fade-bottom 1ms linear both;
+      animation-timeline: scroll(self);
+      animation-range:
+        0 32px,
+        calc(100% - 32px) 100%;
+    }
+  }
+
+  @keyframes fade-top {
+    to {
+      --fade-top: 32px;
+    }
+  }
+
+  @keyframes fade-bottom {
+    from {
+      --fade-bottom: 32px;
+    }
+  }
+
+  .intro :global(.intro-text) {
     box-sizing: border-box;
-    font-size: 16px;
+    max-width: 540px;
+    padding: 0;
   }
 
-  /* The blog: its header, padded 24px, sticks to the top of the screen
-     over the cell's white while the list scrolls; the list is padded 24px
-     at the sides and bottom. */
-  .blog {
+  /* The titles are for screen readers here: the symbols stand in for them. */
+  @media (min-width: 901px) {
+    .slide-title,
+    .slides :global(.card-row-title) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .slide-header {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    margin-bottom: 24px;
   }
 
-  .blog :global(.blog-header) {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 24px;
+  /* The card rows, without the home page's cell padding round them. */
+  .slides :global(.card-row-header) {
+    justify-content: flex-end;
+    padding: 0;
+  }
+
+  .slides :global(.card-row-nav:not([hidden])) {
+    margin-bottom: 8px;
+  }
+
+  .slides :global(.card-row-track) {
+    padding: 0;
+  }
+
+  /* Where a row scrolls sideways, it runs to the card's edges, with 8px above
+     and below for the cards' focus rings. */
+  @media (max-width: 700px) {
+    .slides :global(.card-row-track) {
+      margin: -8px calc(-1 * var(--gutter));
+      padding: 8px var(--gutter);
+      scroll-padding-inline: var(--gutter);
+    }
+  }
+
+  .slides :global(.card-row-list) {
+    grid-auto-columns: 100cqi;
+  }
+
+  /* The design's cards: white, 16px corners, and the artwork set in 3px with
+     corners to match. */
+  .slides :global(.card-art) {
+    --inset: 3px;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .slides :global(.card) {
+    border-radius: 16px;
+  }
+
+  .slides :global(.card-art img),
+  .slides :global(.card-label) {
+    border-radius: 13px;
+  }
+
+  .slides :global(.note-card) {
+    border-radius: 16px;
     background-color: var(--home-bg);
-  }
-
-  .blog :global(.blog-content) {
-    padding: 0 24px 24px;
-  }
-
-  .blog h2.section-title {
-    margin: 0;
-    color: var(--home-ink);
-    font-family: inherit;
-    font-size: 24px;
-    font-weight: 700;
-    line-height: normal;
-  }
-
-  /* The title, with any actions at the right. */
-  .home :global(.section-header) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  /* The name at the left, the profile links at the right. */
-  .footer {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  /* Light grey Inter at 14px. The copyright sign is the plain one (no
-     emoji selector), so it's set in the same weight as the name. */
-  .footer p {
-    margin: 0;
-    color: var(--color-body-secondary);
-    font-size: 14px;
-    font-weight: 300;
-    line-height: normal;
+    box-shadow: none;
   }
 
   :global(.visually-hidden) {
@@ -280,17 +353,44 @@ const notes = await getNotes();
     white-space: nowrap;
   }
 
-  /* On phones the artwork sits above the text, ruled off below it. */
-  @media only screen and (max-width: 600px) {
-    .intro {
-      flex-direction: column;
+  /* No carousel: the slides take the whole width, each under its title. */
+  @media (max-width: 900px) {
+    .slides {
+      --edge: 12px;
+      --beside: 0px;
+      --margin: 12px;
+      --gutter: 20px;
     }
 
-    .artwork {
-      justify-content: flex-start;
-      width: auto;
-      border-right: none;
-      border-bottom: 1px solid var(--exo-color-border);
+    .intro :global(.intro-text) {
+      max-width: none;
+    }
+
+    .slide-title,
+    .slides :global(.card-row-title) {
+      margin: 0;
+      color: var(--home-ink);
+      font-family: inherit;
+      font-size: 24px;
+      font-weight: 700;
+      line-height: normal;
+    }
+
+    #blog .slide-title {
+      margin-bottom: 24px;
+    }
+
+    .slide-header,
+    .slides :global(.card-row-header) {
+      justify-content: space-between;
+    }
+
+    .slides :global(.card-row-header) {
+      margin-bottom: 16px;
+    }
+
+    .slides :global(.card-row-nav:not([hidden])) {
+      margin-bottom: 0;
     }
   }
 </style>

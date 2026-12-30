@@ -1,5 +1,5 @@
 ---
-// The alternate home page's carousel (#407; Figma nodes 179:1113, 179:1418,
+// The home page's carousel (#407; Figma nodes 179:1113, 179:1418,
 // 179:1606 and 182:2643): every section's symbol on a ring that stands upright
 // and turns with the page. It's seen straight on and in perspective, so the
 // symbols are all in one column, and the farther back they are, the smaller and
@@ -7,7 +7,7 @@
 // ones before it above and the ones after it below. The one at the back is
 // behind it.
 //
-// The script also runs the page's slides (alternate.astro): it joins the last
+// The script also runs the page's slides (index.astro): it joins the last
 // to the first, and moves between them with the wheel and the keyboard. The
 // symbols are decoration: each section has its own heading for screen readers.
 // Not shown on mobile.
@@ -44,7 +44,7 @@ const { symbols } = Astro.props;
   const cards = slides.map((slide) => slide.querySelector<HTMLElement>(".slide-card")!);
   const count = slides.length;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // Without a touch screen, only this script scrolls the page (alternate.astro).
+  // Without a touch screen, only this script scrolls the page (index.astro).
   // Otherwise the browser takes some turns of a wheel itself, moves part of the
   // way to the next slide, and then snaps back.
   const touch = window.matchMedia("(any-pointer: coarse)");

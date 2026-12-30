@@ -1,4 +1,4 @@
-// The alternate home page's symbols (#407), one for each section after the
+// The home page's symbols (#407), one for each section after the
 // introduction, which has the logo and its ring. All are in the logo's
 // colours: its dark (light in dark mode), and the ring's magenta and cyan.
 // Each fits in a circle of radius 76 round the origin.

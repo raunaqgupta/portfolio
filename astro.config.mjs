@@ -18,13 +18,14 @@ export default defineConfig({
   redirects: {
     "/portfolio": "/#portfolio",
     "/blog": "/#blog",
+    // The home page's redesign was tried out here before it replaced it (#407).
+    "/alternate": "/",
   },
   integrations: [
     mdx(),
     sitemap({
-      // Project pages sit behind a password (#322), and the alternate home
-      // page (#407) isn't indexed; keep them out.
-      filter: (page) => !/^\/(portfolio|alternate)\//.test(new URL(page).pathname),
+      // Project pages sit behind a password (#322); keep them out.
+      filter: (page) => !new URL(page).pathname.startsWith("/portfolio/"),
     }),
     sentry({
       project: "javascript-astro",

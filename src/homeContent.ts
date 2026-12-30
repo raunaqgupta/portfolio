@@ -1,4 +1,4 @@
-// What the home page and its alternate (#407) both show.
+// What the home page (#407) shows.
 import type { CardRowItem } from "@components/cardRow.astro";
 
 export const HOME_DESCRIPTION =

@@ -1,0 +1,95 @@
+---
+// An article's content, as it shows in its section's card on the home page
+// (#407, #413), for each kind of article:
+// - "post": a blog post, its date and its text, or a note (#404);
+// - "project" and "portfolio": the hero, then the text. A portfolio piece's
+//   images load through the password gate (#322);
+// - "collection": the hero, then the text;
+// - "internal": the text, then its date and category.
+// The title isn't here: it's the card's (slideArticleView.astro).
+import { render, type CollectionEntry } from "astro:content";
+import PostDetails from "@components/PostDetails.astro";
+import Prose from "@components/Prose.astro";
+import Note from "@components/note.astro";
+import Hero from "@components/hero.astro";
+import Imgmdx from "@components/img.mdx.astro";
+import Ulmdx from "@components/ul.mdx.astro";
+import Codemdx from "@components/Code.mdx.astro";
+import { CATEGORIES } from "../constants";
+import { formatDate, gatedImageUrl } from "../utils";
+
+export type ArticleKind = "post" | "project" | "portfolio" | "collection" | "internal";
+
+interface Props {
+  entry: CollectionEntry<"articles">;
+  kind: ArticleKind;
+}
+const { entry, kind } = Astro.props;
+const { Content } = await render(entry);
+const { data } = entry;
+const isNote = data.category === CATEGORIES.MICRO;
+---
+
+{
+  kind === "post" && (
+    <article class="post">
+      <PostDetails>
+        <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time>
+      </PostDetails>
+      {isNote ? (
+        <Note entry={entry} />
+      ) : (
+        <Prose>
+          <Content components={{ img: Imgmdx, pre: Codemdx }} />
+        </Prose>
+      )}
+    </article>
+  )
+}
+{
+  (kind === "project" || kind === "portfolio") && (
+    <Fragment>
+      {/* A portfolio piece's is 4:3, like the cards that share its images. */}
+      <Hero
+        imageUrl={kind === "portfolio" ? gatedImageUrl(data.hero, `/portfolio/${entry.id}`) : data.hero}
+        aspectRatio={kind === "portfolio" ? 4 / 3 : undefined}
+      />
+      <Prose>
+        <Content components={{ img: Imgmdx, ul: Ulmdx, code: Codemdx }} />
+      </Prose>
+    </Fragment>
+  )
+}
+{
+  kind === "collection" && (
+    <Fragment>
+      <Hero imageUrl={data.hero} aspectRatio={1.5} />
+      <Content components={{ img: Imgmdx }} />
+    </Fragment>
+  )
+}
+{
+  kind === "internal" && (
+    <Fragment>
+      <Prose>
+        <Content components={{ img: Imgmdx }} />
+      </Prose>
+      <PostDetails>
+        <span class="details">
+          {formatDate(data.date)} - <span class="category">{data.category}</span>
+        </span>
+      </PostDetails>
+    </Fragment>
+  )
+}
+
+<style>
+  .details {
+    font-size: 0.9rem;
+    color: var(--color-text-secondary);
+  }
+
+  .category {
+    text-transform: capitalize;
+  }
+</style>

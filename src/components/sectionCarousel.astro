@@ -202,7 +202,11 @@ const { symbols } = Astro.props;
   const setPaged = () => root.classList.toggle("paged", !touch.matches);
   setPaged();
   touch.addEventListener("change", setPaged);
-  const linked = location.hash && document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".slide");
+  // The section in the address, or the one with an article open, as at an
+  // article's own address (#413).
+  const linked =
+    (location.hash && document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".slide")) ||
+    document.querySelector<HTMLElement>("main .slide[data-article]");
   center(linked ? slides.indexOf(linked) : 0);
   update();
   carousel.classList.add("ready");

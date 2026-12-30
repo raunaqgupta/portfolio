@@ -3,16 +3,17 @@
 // home page's section it was clicked in (#407), in place of that section's
 // list, with a breadcrumb back to the list in the frame's header (#410), over
 // the card: "Blog / <post title>".
-// Each one's own page (/blog/[slug], /projects/[slug], /portfolio/[slug])
-// stays the target for direct links, modified clicks and visits without
-// JavaScript, and the address bar shows that URL while it's open, so it can be
-// shared and Back goes back to the list.
+// Each one's address (/blog/[slug], /projects/[slug], /portfolio/[slug]) is
+// the home page with it open (#413), for direct links, modified clicks and
+// visits without JavaScript, and the address bar shows that URL while it's
+// open, so it can be shared and Back goes back to the list. Arriving at one,
+// Back goes to its section's list too.
 //
-// Posts are rendered into the page as templates. Portfolio pieces aren't:
+// Posts and notes are rendered into the page as templates. Portfolio pieces aren't:
 // their pages sit behind a password (#322), and that would put their content
 // in the public home page. Once the visitor is signed in (portfolioAccess.ts),
 // a portfolio card fetches /portfolio/[slug] with the visitor's session cookie
-// and shows that page's content (#324), with no links to other projects
+// and shows the piece open on that page (#324), with no links to other projects
 // (#368). Locked, a card opens the password dialog (unlockModal.astro, #365)
 // instead, and a correct password then opens the piece. A side project's page
 // at /projects/[slug] is public, so its card loads it the same way, signed in
@@ -20,55 +21,42 @@
 //
 // The card scrolls the article as it does the list, and the breadcrumb's
 // section link, Escape and Back all go back to the list, where it was.
-import { render } from "astro:content";
 import "exo-ds/tokens.css";
 import "../styles/articleContent.css";
-import PostDetails from "@components/PostDetails.astro";
-import Prose from "@components/Prose.astro";
-import Imgmdx from "@components/img.mdx.astro";
-import Codemdx from "@components/Code.mdx.astro";
+import ArticleBody from "./articleBody.astro";
+import SlideArticleView from "./slideArticleView.astro";
 import { getBlogPosts } from "../blogPosts";
+import { getNotes, noteTitle } from "../notes";
 import { SITE_NAME } from "../constants";
-import { formatDate } from "../utils";
 
-const posts = await Promise.all(
-  (await getBlogPosts()).map(async ({ entry, href }) => ({
-    href,
-    title: entry.data.title,
-    date: entry.data.date,
-    Content: (await render(entry)).Content,
-  })),
-);
+interface Props {
+  /** The article the page opened with, which needs no template. */
+  open?: string;
+}
+const { open } = Astro.props;
+const articles = [
+  ...(await getBlogPosts()).map(({ entry, href }) => ({ entry, href, title: entry.data.title, note: false })),
+  ...(await getNotes()).map(({ entry, href }) => ({ entry, href, title: noteTitle(entry), note: true })),
+].filter(({ href }) => href !== open);
 ---
 
 {
-  /* Mirrors /blog/[slug]'s NarrowLayout: the date and the post. The title is
-     the modal's. */
-  posts.map(({ href, title, date, Content }) => (
+  /* What the card shows for each post and note: its content, the title the
+     card's own. A note's title is read out, not shown (#404). */
+  articles.map(({ entry, href, title, note }) => (
     <template
       data-article={href}
       data-title={title}
       data-document-title={`${SITE_NAME} / ${title}`}
+      data-hide-title={note || undefined}
     >
-      <article class="post">
-        <PostDetails>
-          <time datetime={date.toISOString()}>{formatDate(date)}</time>
-        </PostDetails>
-        <Prose>
-          <Content components={{ img: Imgmdx, pre: Codemdx }} />
-        </Prose>
-      </article>
+      <ArticleBody entry={entry} kind="post" />
     </template>
   ))
 }
 
 {/* What an open article puts in its section's card. */}
-<template id="slide-article">
-  <article class="slide-article">
-    <h2 class="title" tabindex="-1"></h2>
-    <div class="body article-content"></div>
-  </article>
-</template>
+<template id="slide-article"><SlideArticleView /></template>
 
 <script>
   import { PORTFOLIO_PROJECT_PARAM, SITE_NAME } from "../constants";
@@ -119,7 +107,9 @@ const posts = await Promise.all(
 
   const signedIn = () => document.documentElement.hasAttribute("data-portfolio-unlocked");
 
-  const listTitle = document.title;
+  // The page's own title, the home page's even when it arrived with an
+  // article open (#413).
+  const listTitle = document.querySelector("main .slide[data-article]") ? `${SITE_NAME} / Home` : document.title;
   const slides = Array.from(document.querySelectorAll<HTMLElement>("main .slide"));
 
   /** The article open, if any: where it is and what to go back to. */
@@ -200,26 +190,27 @@ const posts = await Promise.all(
     if (focus) (cardFor(path) ?? opener)?.focus({ preventScroll: true });
   }
 
-  function setTitle(view: HTMLElement, title: string) {
+  function setTitle(view: HTMLElement, title: string, hidden = false) {
     if (crumbTitle) crumbTitle.textContent = title;
-    view.querySelector(".title")!.textContent = title;
+    const heading = view.querySelector(".title")!;
+    heading.textContent = title;
+    heading.classList.toggle("visually-hidden", hidden);
   }
 
   function open(path: string, slide: HTMLElement, opener: HTMLElement | null, initial = false) {
     const place = mount(slide, opener);
     if (!place) return;
     place.path = path;
-    if (projects.has(path)) {
-      openProject(place, path, initial);
+    const template = templates.get(path);
+    if (!template) {
+      if (projects.has(path)) openProject(place, path, initial);
       return;
     }
-    const template = templates.get(path);
-    if (!template) return;
     generation++;
     const body = place.view.querySelector<HTMLElement>(".body")!;
     place.view.removeAttribute("aria-busy");
     body.replaceChildren(template.content.cloneNode(true));
-    setTitle(place.view, template.dataset.title ?? "");
+    setTitle(place.view, template.dataset.title ?? "", template.hasAttribute("data-hide-title"));
     document.title = template.dataset.documentTitle ?? listTitle;
     shown(place);
   }
@@ -308,22 +299,16 @@ const posts = await Promise.all(
     ) {
       throw new Error(`Project ${path} unavailable (${response.status})`);
     }
+    // The page is the home page with the project open in its card (#413).
     const doc = new DOMParser().parseFromString(await response.text(), "text/html");
-    const main = doc.querySelector("main");
-    if (!main) throw new Error(`Project ${path} has no content`);
+    const view = doc.querySelector("main .slide-article");
+    const source = view?.querySelector(".body > .project");
+    if (!view || !source) throw new Error(`Project ${path} has no content`);
 
-    const title =
-      main.querySelector(".article-title, h1")?.textContent?.trim() || projects.get(path)?.title || "";
+    const title = view.querySelector(".title")?.textContent?.trim() || projects.get(path)?.title || "";
 
-    // The page's own image viewer and scripts don't come along: scripts
-    // wouldn't run, and the viewer needs them. Its heading doesn't either:
-    // the title is the view's.
-    main
-      .querySelectorAll(":scope > dialog, :scope > .heading, :scope > .article-title, script, noscript")
-      .forEach((node) => node.remove());
-    // ArticleLayout puts the content in an .article-content of its own; the
-    // view's body is one already.
-    const source = main.querySelector(":scope > .article-content") ?? main;
+    // Scripts don't come along: they wouldn't run.
+    source.querySelectorAll("script, noscript").forEach((node) => node.remove());
     const content = document.createDocumentFragment();
     content.append(...Array.from(source.childNodes, (n) => document.importNode(n, true)));
 
@@ -514,6 +499,31 @@ const posts = await Promise.all(
     }
   });
 
+  // Arrived at an article's address (#413): the page has it open in its
+  // section's card already. It's kept as a template, so it opens again from
+  // the address bar's history, and the entry before it becomes the
+  // section's list, so the breadcrumb, Escape and Back all go there.
+  {
+    const view = document.querySelector<HTMLElement>("main .slide[data-article] .slide-article");
+    const slide = view?.closest<HTMLElement>("main .slide");
+    const card = slide?.querySelector<HTMLElement>(".slide-card");
+    if (view && slide && card) {
+      const path = normalize(view.dataset.path ?? location.pathname);
+      const heading = view.querySelector<HTMLElement>(".title")!;
+      const body = view.querySelector<HTMLElement>(".body")!;
+      const template = document.createElement("template");
+      template.dataset.title = heading.textContent ?? "";
+      template.dataset.documentTitle = document.title;
+      if (heading.classList.contains("visually-hidden")) template.dataset.hideTitle = "";
+      template.content.append(...Array.from(body.childNodes, (n) => n.cloneNode(true)));
+      templates.set(path, template);
+      current = { slide, card, view, path, listScroll: 0, opener: cardFor(path) };
+      const here = location.href;
+      history.replaceState(null, "", section(slide).href);
+      history.pushState({ slideArticle: path, slide: slides.indexOf(slide) }, "", here);
+    }
+  }
+
   // Sent back from a project page (/?project=<slug>, see #324): open that
   // project in the portfolio's card. The page's own entry becomes
   // /#portfolio, so going back to the list, or Back, lands there.
@@ -542,27 +552,6 @@ const posts = await Promise.all(
 
   :global(.slide[data-article] .slide-card > :not(.slide-article)) {
     display: none;
-  }
-
-  .slide-article {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-
-  /* Figma's 20px regular title. The content is styled by
-     articleContent.css, shared with the article pages. */
-  .title {
-    margin: 0;
-    color: var(--home-title);
-    font-family: inherit;
-    font-size: 20px;
-    font-weight: 400;
-    line-height: 1.25;
-  }
-
-  .title:focus {
-    outline: none;
   }
 
   .body :global(.status) {

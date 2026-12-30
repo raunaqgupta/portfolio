@@ -98,7 +98,7 @@ const notes = await getNotes();
 
       <div class="slide" data-name="Notes">
         <div class="slide-card">
-          <CardRow title="Notes" id="notes" masonry>
+          <CardRow title="Notes" id="notes" threeUp>
             {notes.map(({ entry, href }) => <NoteCard entry={entry} href={href} />)}
           </CardRow>
         </div>

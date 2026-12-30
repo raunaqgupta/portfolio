@@ -2,9 +2,9 @@
 // A home page section of cards (Figma "section.projects" and
 // "section.portfolio", #360): the title at the top left, and below it every
 // card in a grid, two to a row (#394), and on mobile one to a row, one under
-// the other (#407). With `masonry`, as the notes are, the cards are in as
-// many columns as fit, up to three, in order left to right then top to
-// bottom, each card right under the one above it whatever their heights
+// the other (#407). With `threeUp`, as the notes are, the cards are in a
+// grid three to a row, in order left to right then top to bottom, each row
+// as tall as its tallest card; fewer to a row only where three don't fit
 // (#407).
 // The header and the grid are exo-ds Containers, as-is, as in the blog
 // (Figma cells 90:197 and 90:216), each padded 24px.
@@ -49,11 +49,11 @@ interface Props {
   collections?: string[];
   /** Cards given directly, shown after any from collections. */
   items?: CardRowItem[];
-  /** Up to three columns, as many as fit, with the cards stacked in each. */
-  masonry?: boolean;
+  /** Three to a row, each row as tall as its tallest card. */
+  threeUp?: boolean;
 }
 
-const { title, id, collections = [], items: given = [], masonry = false } = Astro.props;
+const { title, id, collections = [], items: given = [], threeUp = false } = Astro.props;
 
 const fromCollections: CardRowItem[] = (
   await Promise.all(
@@ -83,7 +83,7 @@ const headingId = id ? `${id}-title` : undefined;
     <h2 class="card-row-title" id={headingId}>{title}</h2>
   </Container>
   <Container as="div" class="card-row-track">
-    <ol class:list={["card-row-list", { masonry }]}>
+    <ol class:list={["card-row-list", { "three-up": threeUp }]}>
       {
         items.map((item) => (
           <li class="card-row-item">
@@ -121,34 +121,6 @@ const headingId = id ? `${id}-title` : undefined;
 </section>
 
 <script>
-  // Masonry (#407): the cards go left to right, then top to bottom, the
-  // first ones across the top and each next one under the card above it in
-  // its column, whatever their heights. The rows are 1px; each card spans
-  // its height and the gap below it. Laid out again whenever a card's height
-  // or the number of columns changes, as when pictures load.
-  document.querySelectorAll<HTMLElement>(".card-row-list.masonry").forEach((list) => {
-    const items = Array.from(list.querySelectorAll<HTMLElement>(":scope > .card-row-item"));
-    let frame = 0;
-    const layout = () => {
-      frame = 0;
-      const style = getComputedStyle(list);
-      const columns = style.gridTemplateColumns.split(" ").length;
-      const gap = parseFloat(style.getPropertyValue("--masonry-gap")) || 0;
-      const next = new Array<number>(columns).fill(1);
-      items.forEach((item, i) => {
-        const column = i % columns;
-        const span = Math.ceil(item.getBoundingClientRect().height + gap);
-        item.style.gridColumn = `${column + 1}`;
-        item.style.gridRow = `${next[column]} / span ${span}`;
-        next[column] += span;
-      });
-    };
-    // A frame later, so the new rows don't count as a resize loop.
-    const sized = new ResizeObserver(() => (frame ||= requestAnimationFrame(layout)));
-    sized.observe(list);
-    items.forEach((item) => sized.observe(item));
-  });
-
   // The card's box tilts in 3D toward the cursor while the card is hovered,
   // as the intro card did (codepen.io/rawknuckles/pen/GGrWYJ, #292): up to
   // 3deg on each axis, the side under the cursor dipping away. Only for a
@@ -210,7 +182,8 @@ const headingId = id ? `${id}-title` : undefined;
     padding: 24px 24px 16px;
   }
 
-  /* Its width, without padding, sizes the masonry columns (100cqi). */
+  /* Its width, without padding, decides how many notes fit in a row
+     (100cqi). */
   .card-row :global(.card-row-track) {
     container-type: inline-size;
     padding: 8px 24px 24px;
@@ -228,39 +201,35 @@ const headingId = id ? `${id}-title` : undefined;
   }
 
   @media not (max-width: 700px) {
-    .card-row-list:not(.masonry) {
+    .card-row-list:not(.three-up) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  /* Masonry: as many columns as fit cards at least 200px wide, up to three.
-     The rows are 1px, and the script spans each card over its height and
-     the gap below it. */
-  .card-row-list.masonry {
-    --masonry-gap: 16px;
+  /* Three to a row, 16px apart both ways; fewer only where three cards
+     would be under 200px wide. Each row is as tall as its tallest card, and
+     the cards stretch to it (the grid's default). */
+  .card-row-list.three-up {
     grid-template-columns: repeat(
       clamp(1, round(down, (100cqi + 16px) / (200px + 16px)), 3),
       minmax(0, 1fr)
     );
-    grid-auto-rows: 1px;
-    row-gap: 0;
-    align-items: start;
   }
 
   /* Browsers without round(): one column, then two, then three. */
   @supports not (width: round(down, 1px, 1px)) {
-    .card-row-list.masonry {
+    .card-row-list.three-up {
       grid-template-columns: minmax(0, 1fr);
     }
 
     @container (min-width: 416px) {
-      .card-row-list.masonry {
+      .card-row-list.three-up {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
 
     @container (min-width: 632px) {
-      .card-row-list.masonry {
+      .card-row-list.three-up {
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }

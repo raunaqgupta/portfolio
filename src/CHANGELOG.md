@@ -4,6 +4,16 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Home Page: Steady Scrolling on iPad
+
+**Severity:** High  
+**Timestamp:** 2026-12-30T17:30:00-08:00  
+**Heading:** Bug Fix
+
+In Safari on iPad the home page opened on Blog, stopped short of a section and then jumped, and on a trackpad scrolled twice at once. The page no longer scrolls on any device: the carousel's script moves the slides, with a finger too, by one slide a swipe (#417). Safari's toolbar stays put as a result.
+
+---
+
 ## Notes, Shared on LinkedIn and X
 
 **Severity:** Medium  

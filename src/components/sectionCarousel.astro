@@ -8,10 +8,10 @@
 // behind it.
 //
 // The script also runs the page's slides (index.astro): it joins the last
-// to the first, and moves between them with the wheel and the keyboard. The
-// symbols are decoration: each section has its own heading for screen readers.
-// The ones right above and below the front one can be clicked to go to the
-// section before or after (#415).
+// to the first, and moves between them with a finger, the wheel and the
+// keyboard. The symbols are decoration: each section has its own heading for
+// screen readers. The ones right above and below the front one can be clicked
+// to go to the section before or after (#415).
 // Not shown on mobile.
 import LogoRing from "@components/logoRing.astro";
 import SectionSymbol from "@components/sectionSymbol.astro";
@@ -42,7 +42,6 @@ const { symbols } = Astro.props;
   const carousel = document.querySelector<HTMLElement>(".carousel")!;
   const items = [...carousel.querySelectorAll<HTMLElement>(".ring-item")];
   const slides = [...document.querySelectorAll<HTMLElement>(".slide")];
-  // What scrolls when a slide has more than fits.
   // What scrolls in each slide: its card, or a box in it that scrolls instead
   // (Work's, so its scrollbar is inside the box).
   const cards = slides.map(
@@ -50,36 +49,44 @@ const { symbols } = Astro.props;
   );
   const count = slides.length;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // Without a touch screen, only this script scrolls the page (index.astro).
-  // Otherwise the browser takes some turns of a wheel itself, moves part of the
-  // way to the next slide, and then snaps back.
-  const touch = window.matchMedia("(any-pointer: coarse)");
-  const root = document.documentElement;
 
-  // The slides loop. The page is as tall as all of them, and each has a place
-  // in it. Whenever the page comes to rest, the places are dealt out again so
-  // that the slide on screen is in the middle one, with others on both sides,
-  // and the page is scrolled to match, which can't be seen.
-  const MIDDLE = Math.floor((count - 1) / 2);
+  // The page itself never scrolls: this script moves the slides, on touch
+  // screens too (#417). When it scrolled them, Safari on iPad got in the way: it
+  // followed a slide it had snapped to when the places were dealt out again,
+  // changed the page's height on the way as its toolbar shrank, and told where
+  // the finger was too late for the page to follow it.
+  const root = document.documentElement;
+  const main = document.querySelector<HTMLElement>(".slides")!;
   const wrap = (i: number) => ((i % count) + count) % count;
   const height = () => slides[0].offsetHeight;
-  /** The slide in the page's first place. */
-  let first = 0;
+  /** The slide on screen, or part of the way between two. The slides loop, so
+      it can be any number: with six slides, 6 is the first again, and so is -6. */
+  let position = 0;
   let current = 0;
   let announced = -1;
-  // The place a scroll is taking the page to, so quick ones add up.
+  // The position the slides are on their way to, so quick moves add up.
   let target: number | null = null;
+  /** The slide on screen, or the one on its way there. */
+  const heading = () => wrap(target ?? Math.round(position));
 
-  /** Put a slide in the middle place, and the page on it. */
-  function center(index: number) {
-    first = wrap(index - MIDDLE);
-    current = index;
-    slides.forEach((slide, i) => slide.style.setProperty("--place", String(wrap(i - first))));
-    window.scrollTo({ top: MIDDLE * height(), behavior: "instant" });
+  /** Put the slides, and the ring, in their places for a position. */
+  function show(to: number) {
+    position = to;
+    current = wrap(Math.round(position));
+    slides.forEach((slide, i) => {
+      // How many slides down it is. They're all below the one on screen, where
+      // the browser can find them, but for one on its way in or out at the top.
+      let down = wrap(i - position);
+      if (down > count - 1) down -= count;
+      // Even when that's none: without a translation, Safari would lay the slide
+      // out anew and drop a scroll that a finger has already begun in it.
+      slide.style.translate = `0 ${down * 100}%`;
+    });
+    turn();
   }
 
-  /** Turn the ring to a slide, or part of the way between two. */
-  function turn(position: number) {
+  /** Turn the ring to the slide on screen, or part of the way between two. */
+  function turn() {
     items.forEach((item, i) => {
       const angle = ((i - position) / count) * 2 * Math.PI;
       // 0 at the front of the ring, 1 at the back.
@@ -107,12 +114,6 @@ const { symbols } = Astro.props;
     }
   }
 
-  function update() {
-    const place = window.scrollY / height();
-    current = wrap(first + Math.round(place));
-    turn(first + place);
-  }
-
   const DURATION = 500;
   let animation = 0;
 
@@ -120,42 +121,45 @@ const { symbols } = Astro.props;
     cancelAnimationFrame(animation);
     animation = 0;
     target = null;
-    root.classList.remove("moving");
   }
 
-  /**
-   * Scroll the page to a place. The browser's own smooth scrolling can be cut
-   * short, and its snapping then goes back to the slide it came from.
-   */
-  function scrollToPlace(place: number) {
+  /** Move the slides to a position, at the same pace in every browser. */
+  function go(to: number) {
     cancelAnimationFrame(animation);
-    target = place;
-    // No snapping on the way.
-    root.classList.add("moving");
-    const from = window.scrollY / height();
+    target = to;
+    const from = position;
     const start = performance.now();
     const step = (now: number) => {
       const time = reduceMotion.matches ? 1 : Math.min(1, Math.max(0, now - start) / DURATION);
-      const eased = 1 - (1 - time) ** 3;
-      window.scrollTo({ top: (from + (place - from) * eased) * height(), behavior: "instant" });
       if (time < 1) {
+        show(from + (to - from) * (1 - (1 - time) ** 3));
         animation = requestAnimationFrame(step);
       } else {
-        stop();
-        rest();
+        settle(to);
       }
     };
     animation = requestAnimationFrame(step);
   }
 
   /**
+   * Stop at a slide, and put the others back at their tops, so each opens there
+   * however it's reached next: a symbol, a link, a finger (#414).
+   */
+  function settle(index: number) {
+    stop();
+    show(wrap(index));
+    cards.forEach((card, i) => {
+      if (i !== current) card.scrollTop = 0;
+    });
+  }
+
+  /**
    * Move a slide forward or back. Either way it opens at its top (#414).
    */
   function move(by: 1 | -1) {
-    const place = (target ?? Math.round(window.scrollY / height())) + by;
-    if (place < 0 || place >= count) return;
-    cards[wrap(first + place)].scrollTop = 0;
-    scrollToPlace(place);
+    const to = (target ?? Math.round(position)) + by;
+    cards[wrap(to)].scrollTop = 0;
+    go(to);
   }
 
   // Another control asks for a slide, as the phone header's section picker
@@ -164,7 +168,9 @@ const { symbols } = Astro.props;
     const index = slides.indexOf((event as CustomEvent<HTMLElement>).detail);
     if (index < 0 || index === current) return;
     cards[index].scrollTop = 0;
-    scrollToPlace(wrap(index - first));
+    // The shorter way round.
+    const by = wrap(index - current);
+    go(Math.round(position) + (by > count / 2 ? by - count : by));
   });
 
   // Clicking the symbol right above the front one goes to the section
@@ -176,77 +182,112 @@ const { symbols } = Astro.props;
     }),
   );
 
-  /**
-   * Once the page is still, put the slide it's nearest to in the middle
-   * place, and the others back at their tops, so each opens there however
-   * it's reached next: a symbol, a link, a finger (#414).
-   */
-  function rest() {
-    if (animation) return;
-    const place = window.scrollY / height();
-    if (Math.abs(place - MIDDLE) * height() > 1) center(wrap(first + Math.round(place)));
-    cards.forEach((card, i) => {
-      if (i !== current) card.scrollTop = 0;
-    });
-  }
-
-  let frame = 0;
-  const schedule = () => {
-    frame ||= requestAnimationFrame(() => {
-      frame = 0;
-      update();
-    });
-  };
-  window.addEventListener("scroll", schedule, { passive: true });
-  window.addEventListener("resize", () => {
-    // Nothing else keeps the slide in place when its height changes.
-    if (!touch.matches && !animation) center(current);
-    schedule();
-  });
-  // A finger takes over from a slide on its way.
-  window.addEventListener("touchstart", () => animation && stop(), { passive: true });
   // Tabbing to a link in another slide goes to that slide.
   document.addEventListener("focusin", (event) => {
     const slide = slides.indexOf((event.target as HTMLElement).closest<HTMLElement>(".slide")!);
-    if (slide < 0 || slide === wrap(first + (target ?? MIDDLE))) return;
-    stop();
-    center(slide);
-    schedule();
+    if (slide < 0 || slide === heading()) return;
+    settle(slide);
+    main.scrollTop = 0;
   });
-  if ("onscrollend" in window) {
-    window.addEventListener("scrollend", rest);
-  } else {
-    // Browsers without scrollend: once it has been still for a moment.
-    let timer = 0;
-    (window as Window).addEventListener("scroll", () => {
-      clearTimeout(timer);
-      timer = window.setTimeout(rest, 150);
-    });
-  }
+  // The browser scrolls to a slide it wants to show, such as for a link to a
+  // section or text found in the page: go to that slide instead.
+  main.addEventListener("scroll", () => {
+    if (!main.scrollTop) return;
+    const to = Math.round(position + main.scrollTop / height());
+    main.scrollTop = 0;
+    settle(to);
+  });
 
-  // The places change, so a remembered scroll position means nothing.
-  history.scrollRestoration = "manual";
-  root.classList.add("looping");
-  const setPaged = () => root.classList.toggle("paged", !touch.matches);
-  setPaged();
-  touch.addEventListener("change", setPaged);
+  root.classList.add("paged");
   // The section in the address, or the one with an article open, as at an
   // article's own address (#413).
   const linked =
     (location.hash && document.getElementById(location.hash.slice(1))?.closest<HTMLElement>(".slide")) ||
     document.querySelector<HTMLElement>("main .slide[data-article]");
-  center(linked ? slides.indexOf(linked) : 0);
-  update();
+  show(linked ? slides.indexOf(linked) : 0);
+  main.scrollTop = 0;
   carousel.classList.add("ready");
 
   /** Whether a card has more to show that way. */
   const hasMore = (card: HTMLElement, by: number) =>
     by > 0 ? card.scrollTop + card.clientHeight < card.scrollHeight - 1 : card.scrollTop > 1;
 
+  // A finger scrolls inside the card or, from outside it or at the card's end,
+  // moves the slides with it, by one at most (#417). Let go, they go on to the
+  // next or back, whichever they're flicked to or nearer.
+  const FLICK = 0.3; // px per ms
+  type Drag = {
+    x: number;
+    y: number;
+    /** Whether it moves the slides, or the browser scrolls with it; null until
+        that's known. */
+    slides: boolean | null;
+    /** The slide it started on, and how far from it the slides were. */
+    start: number;
+    offset: number;
+    /** Where the finger was lately. */
+    moves: { y: number; time: number }[];
+  };
+  let drag: Drag | null = null;
+
+  document.addEventListener(
+    "touchstart",
+    (event) => {
+      letGo();
+      // Two fingers pinch, and one moves round a page that's zoomed in.
+      if (event.touches.length > 1 || (window.visualViewport?.scale ?? 1) > 1.01) return;
+      if ((event.target as HTMLElement).closest("dialog")) return;
+      const { clientX: x, clientY: y } = event.touches[0];
+      drag = { x, y, slides: null, start: 0, offset: 0, moves: [] };
+    },
+    { passive: true },
+  );
+  document.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!drag || drag.slides === false) return;
+      const { clientX: x, clientY: y } = event.touches[0];
+      const by = drag.y - y;
+      if (drag.slides === null) {
+        const across = Math.abs(drag.x - x);
+        if (!by && !across) return;
+        const card = cards[heading()];
+        const inside = card.contains(event.target as HTMLElement) && hasMore(card, by);
+        // Once the browser is scrolling, it can't be stopped.
+        drag.slides = event.cancelable && Math.abs(by) > across && !inside;
+        if (!drag.slides) return;
+        // Take over from a slide on its way.
+        drag.start = target ?? Math.round(position);
+        drag.offset = position - drag.start;
+        stop();
+      }
+      event.preventDefault();
+      drag.moves = [...drag.moves.filter(({ time }) => event.timeStamp - time < 100), { y, time: event.timeStamp }];
+      show(drag.start + Math.max(-1, Math.min(1, drag.offset + by / height())));
+    },
+    { passive: false },
+  );
+
+  function letGo(time = Infinity) {
+    const last = drag;
+    drag = null;
+    if (!last?.slides) return;
+    const offset = position - last.start;
+    // A finger that rested before it let go doesn't flick.
+    const [from, to] = [last.moves[0], last.moves[last.moves.length - 1]];
+    const speed = time - to.time < 100 ? (from.y - to.y) / Math.max(1, to.time - from.time) : 0;
+    let by = Math.round(offset);
+    // A flick back the way it came returns to the slide it started on.
+    if (Math.abs(speed) > FLICK) by = Math.sign(speed) === Math.sign(offset) ? Math.sign(offset) : 0;
+    go(last.start + by);
+  }
+  document.addEventListener("touchend", (event) => letGo(event.timeStamp));
+  document.addEventListener("touchcancel", () => letGo());
+
   // One gesture of a wheel or
   // trackpad either scrolls inside the card or, when it starts at the card's
   // end, moves one slide. The rest of that gesture, such as a trackpad's
-  // momentum, does nothing more. Touch keeps the browser's snapping.
+  // momentum, does nothing more.
   const PAUSE = 180;
   const gesture = { last: 0, delta: 0, busy: 0, sum: 0, inside: false, moved: false };
   document.addEventListener(
@@ -256,7 +297,7 @@ const { symbols } = Astro.props;
       if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY) || on.closest("dialog")) return;
       const now = performance.now();
       const by = event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 40 : 1);
-      const card = cards[target === null ? current : wrap(first + target)];
+      const card = cards[heading()];
       const more = hasMore(card, by);
       // After a pause, or when it keeps up its speed, which momentum doesn't.
       const fresh =
@@ -297,7 +338,7 @@ const { symbols } = Astro.props;
     const on = event.target as HTMLElement;
     if (on.closest("dialog, input, textarea, select, audio, video")) return;
     if (event.key === " " && on.closest("button")) return;
-    const card = cards[target === null ? current : wrap(first + target)];
+    const card = cards[heading()];
     const page = card.clientHeight * 0.85;
     const by = {
       ArrowDown: 80,

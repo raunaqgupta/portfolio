@@ -12,6 +12,8 @@ This directory contains utility files, type definitions, and documentation for t
 
 - **issues.md** - Tracks all open issues that need to be addressed. Each issue has a title, severity, timestamp, heading, and description.
 - **CHANGELOG.md** - Records all changes made to the codebase in reverse chronological order. Each change has a title, severity, timestamp, heading, and description.
+- **case-study-structure.md** - The section structure, headings and placeholder rules every portfolio case study follows.
+- **case-study-template.mdx** - A copyable case study skeleton that follows case-study-structure.md. It sits outside `src/content`, so it never builds.
 
 ## Usage
 

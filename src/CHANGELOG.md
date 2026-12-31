@@ -4,6 +4,16 @@ This file shows all changes made to the codebase in reverse chronological order.
 
 ---
 
+## Home Page: Simpler Work Symbol
+
+**Severity:** Low  
+**Timestamp:** 2026-12-31T11:00:00-08:00  
+**Heading:** Design
+
+The Work section's 3D symbol is now a plain sheet with a cut corner and three diamonds, like the timeline's markers, in place of a detailed résumé (#419).
+
+---
+
 ## Home Page: Steady Scrolling on iPad
 
 **Severity:** High  

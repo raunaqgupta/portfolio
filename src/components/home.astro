@@ -254,13 +254,9 @@ const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "
     scrollbar-width: none;
   }
 
-  /* Where the carousel's script does all the scrolling, and while it does. */
+  /* With the carousel's script, which moves the slides, it doesn't scroll
+     (#417). */
   :global(html.paged) {
-    overflow: hidden;
-  }
-
-  :global(html.paged),
-  :global(html.moving) {
     scroll-snap-type: none;
   }
 
@@ -284,16 +280,16 @@ const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "
     position: relative;
   }
 
-  /* Once the carousel's script gives each slide its place in the loop. */
-  :global(.looping) .slides {
-    height: 600vh;
-    height: 600dvh;
+  /* Once the carousel's script puts each slide in its place in the loop. */
+  :global(.paged) .slides {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
   }
 
-  :global(.looping) .slide {
+  :global(.paged) .slide {
     position: absolute;
-    top: calc(var(--place) * 100vh);
-    top: calc(var(--place) * 100dvh);
+    top: 0;
     left: 0;
     width: 100%;
   }
@@ -308,16 +304,6 @@ const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "
     padding: var(--head) var(--edge) var(--foot) calc(var(--edge) + var(--beside));
     scroll-snap-align: start;
     scroll-snap-stop: always;
-  }
-
-  /* A card's outline is the frame's, which stays still, but it shows when
-     the card has focus. */
-  .slide::after {
-    content: "";
-    grid-area: 1 / 1;
-    z-index: 3;
-    border: 1px solid transparent;
-    pointer-events: none;
   }
 
   .slide-card {
@@ -351,20 +337,22 @@ const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "
   }
 
   /* A card that scrolls can take focus itself, such as from a link to its
-     slide: its outline shows it. */
+     slide: its outline, which is the frame's, shows it. */
   .slide-card:focus-visible {
     outline: none;
   }
 
-  .slide:has(> .slide-card:focus-visible)::after {
-    border-color: var(--home-muted);
+  .slides:has(.slide-card:focus-visible) .frame::after {
+    content: "";
+    position: absolute;
+    grid-area: 2 / 1 / 3 / 2;
+    inset: 0;
+    border: 1px solid var(--home-muted);
   }
 
-  /* With a wheel or trackpad the carousel's script moves between slides. */
-  @media (hover: hover) and (pointer: fine) {
-    .slide-card {
-      overscroll-behavior-y: contain;
-    }
+  /* The carousel's script moves between slides. */
+  :global(.paged) .slide-card {
+    overscroll-behavior-y: contain;
   }
 
   /* Content fades out at an edge of the card it goes on past. There's no fade
@@ -667,10 +655,8 @@ const sectionOrder = ["Raunaq Gupta", "Projects", "Portfolio", "Work", "Blog", "
     margin-inline: auto;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .slide-scroll {
-      overscroll-behavior-y: contain;
-    }
+  :global(.paged) .slide-scroll {
+    overscroll-behavior-y: contain;
   }
 
   /* The card rows, without the home page's cell padding round them. */

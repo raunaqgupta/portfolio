@@ -47,6 +47,14 @@ const disc = (r: number) =>
     return { x: r * Math.cos(a), y: r * Math.sin(a) };
   });
 
+/** A square standing on its corner, `r` from its middle to each corner. */
+const diamond = (r: number) => [
+  { x: 0, y: -r },
+  { x: r, y: 0 },
+  { x: 0, y: r },
+  { x: -r, y: 0 },
+];
+
 export const SYMBOLS = {
   // Building blocks: two side by side with a third on top.
   projects: {
@@ -95,54 +103,32 @@ export const SYMBOLS = {
     },
   },
 
-  // A résumé: a sheet with a folded corner, and on both sides a picture beside
-  // the name, over lines of text.
+  // A résumé (Figma node 207:3274, #419): a sheet with a cut corner, and the
+  // timeline's diamond markers down the middle of both sides.
   work: {
     motion: "sway",
     tilt: -12,
     from: 0,
     build(s, addTo) {
-      const [x, y, fold] = [46, 60, 24];
-      const print = (z: number) => (g: Zdog.Anchor) => {
-        const block = (color: Ink, left: number, top: number, w: number, h: number) =>
-          s.box(g, color, { x: w, y: h, z: 3 }, { x: left + w / 2, y: top + h / 2, z });
-        block("magenta", -34, -46, 20, 20);
-        block("ink", -8, -44, 22, 6);
-        block("ink", -8, -33, 14, 6);
-        block("ink", -34, -12, 68, 6);
-        block("ink", -34, 3, 68, 6);
-        block("ink", -34, 18, 68, 6);
-        block("ink", -34, 33, 42, 6);
-      };
+      const [x, y] = [45.5, 60];
+      const diamonds = (z: number) => (g: Zdog.Anchor) =>
+        s.stack(g, "y", [-20.5, 0, 20.5].map((y) => (g) => s.extrusion(g, "magenta", diamond(7.1), 5, { y, z })));
       s.stack(addTo, "z", [
-        print(-6.5),
+        diamonds(-7.5),
         (g) =>
           s.extrusion(
             g,
             "blue",
             [
               { x: -x, y: -y },
-              { x: x - fold, y: -y },
-              { x, y: fold - y },
+              { x: x - 20, y: -y },
+              { x, y: 18 - y },
               { x, y },
               { x: -x, y },
             ],
             10,
           ),
-        (g) => {
-          print(6.5)(g);
-          s.extrusion(
-            g,
-            "magenta",
-            [
-              { x: x - fold, y: -y },
-              { x, y: fold - y },
-              { x: x - fold, y: fold - y },
-            ],
-            4,
-            { z: 7 },
-          );
-        },
+        diamonds(7.5),
       ]);
     },
   },
